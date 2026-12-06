@@ -183,6 +183,127 @@ fn emrys_in(folder: String, arguments: List(String)) -> Terminal {
   }
 }
 
+/// Run the release file, build/release/emrys-v<version>.mjs, copied alone to
+/// a new folder, in that folder (client record 0002). Build it first:
+/// node tools/bundle
+pub fn release_file_alone(arguments: List(String)) -> Terminal {
+  let folder = new_folder()
+  let copy = copy_of_release_file(folder)
+  let terminal = node_in(folder, copy, arguments)
+  let _ = simplifile.delete(folder)
+  terminal
+}
+
+/// Run the release file, copied alone to a new folder, and then the source
+/// build, at the root of a new repository with these files.
+pub fn release_file_and_source_build(
+  files: List(#(String, String)),
+  arguments: List(String),
+) -> #(Terminal, Terminal) {
+  let folder = new_folder()
+  let copy = copy_of_release_file(folder)
+  let repository = new_folder()
+  write_files(repository, files)
+  let release = node_in(repository, copy, arguments)
+  let source = emrys_in(repository, arguments)
+  let _ = simplifile.delete(repository)
+  let _ = simplifile.delete(folder)
+  #(release, source)
+}
+
+/// Install the package of npm, build/release/emrys-<version>.tgz, with
+/// `npm install -g` in a new folder, and run its command emrys there
+/// (client record 0004). Build it first: node tools/bundle
+pub fn npm_package_installed(arguments: List(String)) -> Terminal {
+  let prefix = new_folder()
+  let assert Ok(_) =
+    shellout.command(
+      run: "npm",
+      with: ["install", "-g", "--silent", "--prefix", prefix, package_file()],
+      in: prefix,
+      opt: [],
+    )
+  let terminal = program_in(prefix, prefix <> "/bin/emrys", arguments)
+  let _ = simplifile.delete(prefix)
+  terminal
+}
+
+/// Run the package of npm with `npx`, and then the release file, at the root
+/// of a new repository with these files. The lines "npm notice" of npm are
+/// left out: they are not the text of emrys.
+pub fn npx_and_release_file(
+  files: List(#(String, String)),
+  arguments: List(String),
+) -> #(Terminal, Terminal) {
+  let folder = new_folder()
+  let copy = copy_of_release_file(folder)
+  let repository = new_folder()
+  write_files(repository, files)
+  let npx =
+    program_in(repository, "npx", [
+      "--yes",
+      "--package",
+      package_file(),
+      "emrys",
+      ..arguments
+    ])
+  let release = node_in(repository, copy, arguments)
+  let _ = simplifile.delete(repository)
+  let _ = simplifile.delete(folder)
+  #(Terminal(..npx, output: without_npm_notices(npx.output)), release)
+}
+
+fn without_npm_notices(output: String) -> String {
+  string.split(output, "\n")
+  |> list.filter(fn(line) { !string.starts_with(line, "npm notice") })
+  |> string.join("\n")
+}
+
+fn package_file() -> String {
+  let assert Ok(here) = simplifile.current_directory()
+  here <> "/../build/release/emrys-" <> version_of_app() <> ".tgz"
+}
+
+/// The version of app/gleam.toml.
+pub fn version_of_app() -> String {
+  let assert Ok(toml) = simplifile.read("../app/gleam.toml")
+  let assert Ok(#(_, rest)) = string.split_once(toml, "\nversion = \"")
+  let assert Ok(#(version, _)) = string.split_once(rest, "\"")
+  version
+}
+
+fn program_in(
+  folder: String,
+  program: String,
+  arguments: List(String),
+) -> Terminal {
+  case shellout.command(run: program, with: arguments, in: folder, opt: []) {
+    Ok(output) -> Terminal(output:, exit_code: 0)
+    Error(#(exit_code, output)) -> Terminal(output:, exit_code:)
+  }
+}
+
+fn copy_of_release_file(folder: String) -> String {
+  let name = "emrys-v" <> version_of_app() <> ".mjs"
+  let assert Ok(Nil) =
+    simplifile.copy_file("../build/release/" <> name, folder <> "/" <> name)
+  folder <> "/" <> name
+}
+
+fn node_in(folder: String, file: String, arguments: List(String)) -> Terminal {
+  case
+    shellout.command(
+      run: "node",
+      with: [file, ..arguments],
+      in: folder,
+      opt: [],
+    )
+  {
+    Ok(output) -> Terminal(output:, exit_code: 0)
+    Error(#(exit_code, output)) -> Terminal(output:, exit_code:)
+  }
+}
+
 /// The run ended with this exit code. The chain continues with the terminal.
 pub fn have_exit_code(
   result: MatchResult(Terminal),

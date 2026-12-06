@@ -1,6 +1,15 @@
 # Makes a GitHub release for each tag v<version> that tools/publish --release
-# pushes to the public repository. The notes list the public commits since
-# the last tag. It runs only in the public repository.
+# pushes to the public repository, with one asset: emrys-v<version>.mjs, the
+# release file that runs with Node (client record 0002). It also publishes the
+# same file to npm, as the package emrys (client record 0004). It builds the
+# file and the package, runs them on Linux and on Windows with no Gleam and no
+# source of emrys, then publishes to npm, and only then makes the release: a
+# failed step makes no release, and the tag stays. A run again skips what is
+# already done. The notes list the public commits since the last tag. It runs
+# only in the public repository.
+#
+# npm publishes with trusted publishing: npmjs.com names this file,
+# release.yml, and the repository asmorger/emrys, and no token is kept.
 name: Release
 
 on:
@@ -11,25 +20,163 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     if: github.repository == 'asmorger/emrys'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          gleam-version: "1.19.2"
+      - run: npm ci
+      # It refuses a tag that is not the version of app/gleam.toml, and names both.
+      - run: node tools/bundle "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-file
+          path: |
+            build/release/emrys-${{ github.ref_name }}.mjs
+            build/release/emrys-*.tgz
+          if-no-files-found: error
+
+  # The release file and the package alone, with no checkout: no Gleam and no
+  # source of emrys.
+  test:
+    needs: build
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        node: [22]
+        include:
+          - os: ubuntu-24.04
+            node: 20
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
+      - name: With no command, the list of commands
+        run: |
+          node "release/emrys-$GITHUB_REF_NAME.mjs" > out.txt
+          cat out.txt
+          grep -q "emrys brief advance <name> --by <person>" out.txt
+      - name: emrys ready in a new repository
+        run: |
+          file="$PWD/release/emrys-$GITHUB_REF_NAME.mjs"
+          mkdir -p other/docs && cd other
+          git init -q -b main
+          printf 'features:\n  - id: alpha\n    name: Alpha\n    outcome: A person does a thing.\n    horizon: now\n' > docs/feature-map.yml
+          status=0
+          node "$file" ready > out.txt 2>&1 || status=$?
+          cat out.txt
+          [ "$status" = 1 ]
+          grep -q "No specification file in" out.txt
+      - name: npm install -g, then emrys
+        run: |
+          npm install -g "./release/emrys-${GITHUB_REF_NAME#v}.tgz"
+          emrys > out.txt
+          cat out.txt
+          grep -q "emrys brief advance <name> --by <person>" out.txt
+          [ "$(emrys --version)" = "emrys ${GITHUB_REF_NAME#v}" ]
+      - name: npx emrys ready in a new repository
+        if: runner.os == 'Linux'
+        run: |
+          package="$PWD/release/emrys-${GITHUB_REF_NAME#v}.tgz"
+          npm uninstall -g emrys
+          cd other
+          status=0
+          npx --yes --package "$package" emrys ready > out.txt 2>&1 || status=$?
+          cat out.txt
+          [ "$status" = 1 ]
+          grep -q "No specification file in" out.txt
+
+  npm:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: The version of npm
+        run: |
+          npm --version
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"
+      - name: Publish to npm
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if npm view "emrys@$version" version > /dev/null 2>&1; then
+            echo "npm already has emrys $version: nothing to publish."
+          else
+            npm publish "./release/emrys-$version.tgz"
+          fi
+
+  release:
+    needs: npm
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
       - name: Write the notes
         run: |
           previous="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
           {
+            echo "## Install"
+            echo
+            echo "emrys is the package [emrys](https://www.npmjs.com/package/emrys) on npm:"
+            echo
+            echo '```'
+            echo "npm install -g emrys"
+            echo "emrys"
+            echo '```'
+            echo
+            echo "Or download \`emrys-$GITHUB_REF_NAME.mjs\` below, and run it with Node:"
+            echo
+            echo '```'
+            echo "node emrys-$GITHUB_REF_NAME.mjs"
+            echo '```'
+            echo
+            echo "emrys is tested with Node 22 and later. It needs git, and no other program."
+            echo
             echo "## Changes"
             echo
             git log --format='- %s' ${previous:+"$previous.."}"$GITHUB_REF_NAME"
-            echo
-            echo "emrys is not packaged yet: build it from source with the steps in the README."
           } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
+      # With an asset, gh makes a draft, uploads the asset, then publishes:
+      # a failed upload leaves a draft, which the public does not see.
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME exists already: nothing to make."
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "release/emrys-$GITHUB_REF_NAME.mjs"
+          fi

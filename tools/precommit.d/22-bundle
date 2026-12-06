@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# The release file, build/release/emrys-v<version>.mjs: the specifications of
+# packaging run it (client record 0002).
+node tools/bundle > /dev/null

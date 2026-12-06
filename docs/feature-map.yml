@@ -60,5 +60,5 @@ features:
   - id: packaging
     name: Install emrys
     outcome: A person installs emrys and runs it with no build.
-    horizon: later
+    horizon: now
     after: [usage]

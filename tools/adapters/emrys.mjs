@@ -73,14 +73,15 @@ if (mode === "results") {
   }
 }
 
-// Builds emrys for Node and runs the tests of the suite: the last line of JSON is the report.
+// Builds emrys for Node, and its release file, and runs the tests of the suite: the last line of
+// JSON is the report. The specifications of packaging run the release file (client record 0002).
 function ran() {
-  const build = spawnSync("gleam", ["build", "--target", "javascript", "--no-print-progress"], {
-    cwd: `${root}app`,
+  const build = spawnSync(process.execPath, [`${root}tools/bundle`], {
+    cwd: root,
     stdio: ["ignore", "ignore", "inherit"],
   });
   if (build.status !== 0) {
-    stop(1, `${suite} adapter: the Node build failed. Try: (cd app && gleam build --target javascript)`);
+    stop(1, `${suite} adapter: the Node build failed. Try: node tools/bundle`);
   }
   const run = spawnSync("gleam", ["test", "--", "--json", "--only", suite], {
     cwd: `${root}specs`,

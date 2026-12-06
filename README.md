@@ -17,8 +17,9 @@ their sentences (engine records 0009, 0011 and 0020).
 
 emrys builds itself with its own process: the briefs, the records, the
 feature map, the specifications and the gate of this repository are
-the ones it checks. It is not packaged yet (the feature `packaging`),
-and it has not run on Windows. It does not compare an API contract yet
+the ones it checks. Each release publishes the package `emrys` to npm,
+and carries the same command as one file (the feature `packaging`); the
+release runs both on Linux and on Windows first. It does not compare an API contract yet
 (the feature `contract`).
 
 | Path | What it is |
@@ -33,15 +34,35 @@ and it has not run on Windows. It does not compare an API contract yet
 | `site/` | The documentation site: VitePress, with written pages, and reference pages generated from emrys when it is built |
 | `docs/` | The feature map, the briefs in work, the records of reasons, the findings, and the architecture model (`docs/architecture/`, LikeC4) |
 
+## Install
+
+Install emrys from npm, and run it at the root of your repository:
+
+```
+npm install -g emrys
+emrys
+emrys ready
+```
+
+To run it once with no install: `npx emrys`. Each release on
+[the page of the releases](https://github.com/asmorger/emrys/releases)
+also carries the same command as one file, `emrys-v<version>.mjs`: run it
+with `node emrys-v<version>.mjs`.
+
+emrys is tested with Node.js 22 and later. It needs git, and no other
+program: no Gleam, and no source of emrys.
+
 ## Requirements
 
-To use the command: Node.js 22 or later.
+To use the command: Node.js 22 or later, and git.
 
 To develop: Gleam 1.19 or later, Erlang/OTP 27 or later, Node.js and
-`npm ci` (for the LikeC4 command line and VitePress), git, and bash
-(for the gate).
+`npm ci` (for the LikeC4 command line, VitePress and esbuild), git, and
+bash (for the gate).
 
-## To start
+## To develop
+
+Build emrys from source:
 
 ```
 npm ci
@@ -51,6 +72,9 @@ tools/precommit
 node app/bin/emrys.mjs ready
 node app/bin/emrys.mjs map next
 ```
+
+To build the release file, `build/release/emrys-v<version>.mjs`, and the
+package of npm, `build/release/emrys-<version>.tgz`, run `node tools/bundle`.
 
 To read the documentation site on your machine, run `npm run site:dev`
 and open the address that it prints.

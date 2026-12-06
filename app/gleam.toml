@@ -1,5 +1,5 @@
 name = "emrys"
-version = "0.1.0"
+version = "0.2.0"
 description = "Commands for a development process where agents type and people approve"
 licences = ["MIT"]
 

@@ -41,5 +41,5 @@ sentences of its specifications.
 
 ## The name
 
-Emrys is a Welsh name of Merlin. The project is young, at version 0.1.0,
+Emrys is a Welsh name of Merlin. The project is young, at version 0.2.0,
 and it builds itself with its own process.

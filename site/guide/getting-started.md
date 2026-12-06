@@ -8,13 +8,21 @@ Node.js 22 or later, and git.
 
 ## Get emrys
 
-emrys is not packaged yet ([Install emrys](/reference/features/packaging)
-is a later feature). Until then, build it from source with the steps in
-the README of [the emrys repository](https://github.com/asmorger/emrys).
+Install emrys from npm:
 
-`node app/bin/emrys.mjs` with no arguments prints the list of commands.
-In the pages of this site, `emrys` means
-`node <path to emrys>/app/bin/emrys.mjs`.
+```sh
+npm install -g emrys
+emrys
+```
+
+`emrys` with no arguments prints the list of commands. To run it once
+with no install, use `npx emrys`.
+
+Each [release](https://github.com/asmorger/emrys/releases) also carries
+the same command as one file, `emrys-v<version>.mjs`: run it with
+`node emrys-v<version>.mjs`. emrys is tested with Node.js 22 and later.
+What a release holds is on the page of the feature
+[Install emrys](/reference/features/packaging).
 
 ## Prepare your repository
 

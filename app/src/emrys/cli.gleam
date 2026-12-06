@@ -26,7 +26,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-pub const version = "0.1.0"
+pub const version = "0.2.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is

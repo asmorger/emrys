@@ -15,8 +15,18 @@ import support/spec.{feature}
 import support/terminal.{
   Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
   emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_on_branch,
-  emrys_standard_output, emrys_with_files, have_exit_code, have_output, today,
+  emrys_standard_output, emrys_with_files, have_exit_code, have_output,
+  npm_package_installed, npx_and_release_file, release_file_alone,
+  release_file_and_source_build, today, version_of_app,
 }
+
+const map_of_another_repository =
+  "features:
+  - id: alpha
+    name: Alpha
+    outcome: A person does a thing.
+    horizon: now
+"
 
 const map_check_two_now =
   "features:
@@ -730,6 +740,72 @@ pub fn tests() {
             |> have_output()
             |> be_equal("valid\n")
             |> or_fail_with("the document should pass the schema")
+          },
+        ),
+      ]),
+      feature("packaging", [
+        it(
+          "emrys-v<version>.mjs: a person runs the release file, alone in a new folder, with no arguments, and sees the same list of commands as from a source build (node app/bin/emrys.mjs), with exit code 0",
+          fn() {
+            release_file_alone([])
+            |> should
+            |> be_equal(emrys([]))
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("emrys brief advance <name> --by <person>")
+            |> or_fail_with(
+              "the release file should give the list of the source build",
+            )
+          },
+        ),
+        it(
+          "emrys-v<version>.mjs ready: a person runs emrys ready from the release file in their own repository, not the emrys repository, and gets the same result as a source build in that repository: it checks that repository's files and needs nothing from the emrys source",
+          fn() {
+            let #(release, source) =
+              release_file_and_source_build(
+                [#("docs/feature-map.yml", map_of_another_repository)],
+                ["ready"],
+              )
+            release
+            |> should
+            |> be_equal(source)
+            |> have_output()
+            |> contain_string("todo  No specification file in")
+            |> or_fail_with(
+              "the release file should check the files of that repository, as the source build does",
+            )
+          },
+        ),
+        it(
+          "npm install -g emrys-<version>.tgz: a person installs the package of the release, then runs emrys with no arguments, sees the same list of commands as from the release file, with exit code 0, and emrys --version gives the version that they installed",
+          fn() {
+            #(npm_package_installed([]), npm_package_installed(["--version"]))
+            |> should
+            |> be_equal(#(
+              release_file_alone([]),
+              Terminal("emrys " <> version_of_app() <> "\n", 0),
+            ))
+            |> or_fail_with(
+              "the command emrys of the package should give the list of the release file, and the installed version",
+            )
+          },
+        ),
+        it(
+          "npx emrys ready: a person with nothing installed runs the package of the release with npx in their own repository, and gets the same result as emrys ready from the release file in that repository: it checks the files of that repository",
+          fn() {
+            let #(npx, release) =
+              npx_and_release_file(
+                [#("docs/feature-map.yml", map_of_another_repository)],
+                ["ready"],
+              )
+            npx
+            |> should
+            |> be_equal(release)
+            |> have_output()
+            |> contain_string("todo  No specification file in")
+            |> or_fail_with(
+              "npx should check the files of that repository, as the release file does",
+            )
           },
         ),
       ]),
