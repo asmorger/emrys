@@ -1,6 +1,6 @@
 brief   docs/briefs/x.md
 status  proposed
 next    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>
-skill   .agents/skills/plan/SKILL.md
+skill   emrys-plan
 who     developer, then Product Owner
 exit code 0

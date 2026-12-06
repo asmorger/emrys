@@ -26,6 +26,7 @@ pub type Id {
   FindingList
   FindingNew
   Help
+  Install
   MapCheck
   MapNext
   MapRender
@@ -34,6 +35,7 @@ pub type Id {
   RecordNew
   SpecCheck
   SpecSearch
+  Uninstall
   Version
 }
 
@@ -139,6 +141,12 @@ pub fn all() -> List(Command) {
           "person",
           True,
           "The person who made the decision. An agent does not decide a status.",
+        ),
+        Flag(
+          "--fast-forward",
+          "",
+          False,
+          "Take a draft through each status of the planning on one word of the Product Owner.",
         ),
       ],
       ["Do the bookkeeping of a decision: status, commit, branch."],
@@ -306,6 +314,18 @@ pub fn all() -> List(Command) {
       NotACommand,
     ),
     Command(
+      Install,
+      ["install"],
+      [],
+      [],
+      [
+        "Write the skills of emrys for your agent. It asks",
+        "where, and which folder structure.",
+      ],
+      "emrys install",
+      NotACommand,
+    ),
+    Command(
       MapCheck,
       ["map", "check"],
       [],
@@ -390,6 +410,18 @@ pub fn all() -> List(Command) {
       ["Search the specification files, case ignored."],
       "emrys spec search refusal",
       ShowForm,
+    ),
+    Command(
+      Uninstall,
+      ["uninstall"],
+      [],
+      [],
+      [
+        "Remove the skills of emrys. It asks where, and which",
+        "folder structure. emrys itself stays installed.",
+      ],
+      "emrys uninstall",
+      NotACommand,
     ),
     Command(
       Version,

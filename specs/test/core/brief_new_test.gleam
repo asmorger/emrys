@@ -33,7 +33,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "ok    created docs/briefs/y.md\n      Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).",
+            "ok    created docs/briefs/y.md\n      Next: the Product Owner writes Part 1 with the skill emrys-brief.",
           )
           |> or_fail_with("the brief should be created")
         },

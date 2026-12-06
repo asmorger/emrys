@@ -124,3 +124,17 @@ fn without_last_lines(text: String) -> String {
     False -> text
   }
 }
+
+/// The feature has a pending specification in a stack, from its adapter. A
+/// stack with no adapter has none. The error is the fault of an adapter.
+pub fn has_pending(files: Files, feature: String) -> Result(Bool, String) {
+  list.try_fold(adapter.all(files), False, fn(found, stack) {
+    case found, stack {
+      True, _ -> Ok(True)
+      False, NoAdapter(..) -> Ok(False)
+      False, Adapter(command:, ..) ->
+        adapter.ask(files, command, ["render", feature, "pending"])
+        |> result.map(fn(text) { string.trim(text) != "" })
+    }
+  })
+}

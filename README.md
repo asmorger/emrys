@@ -44,6 +44,12 @@ emrys
 emrys ready
 ```
 
+Then give your agent the skills of emrys: `emrys install` asks where
+(your profile or the current folder) and which folder structure
+(`.agents/skills` or `.claude/skills`), and writes the six skills:
+`emrys-brief` to `emrys-close`, and `emrys-fast-forward`, which takes a
+brief to `specified` in one review. `emrys uninstall` removes them again.
+
 To run it once with no install: `npx emrys`. Each release on
 [the page of the releases](https://github.com/asmorger/emrys/releases)
 also carries the same command as one file, `emrys-v<version>.mjs`: run it

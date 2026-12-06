@@ -19,7 +19,12 @@ pub fn files(content: List(#(String, String))) -> Files {
     write: fn(path, _) { panic as { "a write of " <> path } },
     git: fn(_) { Error("no git") },
     remove: fn(path) { panic as { "a deletion of " <> path } },
+    remove_folder: fn(path) { panic as { "a removal of " <> path } },
     run: fn(words) { panic as { "a run of " <> string.join(words, " ") } },
+    home: fn() { "/home/person" },
+    here: fn() { "/home/person/repository" },
+    terminal: fn() { False },
+    ask: fn(text) { panic as { "a question: " <> text } },
   )
 }
 

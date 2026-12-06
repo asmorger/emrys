@@ -166,7 +166,7 @@ fn records(files: Files, level: String) -> List(Condition) {
         <> " gives the form of a feature id and of a pending specification",
       "No record in "
         <> folder
-        <> " says how to write a feature id and a pending specification. The Specify skill needs it.",
+        <> " says how to write a feature id and a pending specification. The skill emrys-specify needs it.",
     ),
     // A record can be proposed while its brief is in work.
     ..list.map(proposed, fn(found) {

@@ -52,7 +52,7 @@ model {
     edge = container 'Edge' {
       description 'Reads and writes files, starts programs, and gives the core its Files'
       metadata {
-        paths 'app/src/emrys.gleam app/src/emrys_ffi.mjs'
+        paths 'app/src/emrys.gleam app/src/emrys_ffi.mjs app/src/emrys_ffi.erl'
         uses 'argv gleam/ shellout simplifile'
       }
     }
@@ -92,6 +92,9 @@ model {
   repository = system 'The repository' {
     description 'The briefs, the records, the feature map, the specifications and the findings'
   }
+  skills = system 'The skills of the person' {
+    description 'The folder .agents/skills or .claude/skills, in the profile of the person or a project: emrys install writes the skills of emrys there (engine record 0024), and emrys uninstall removes them, and a folder only when it is empty (engine record 0025)'
+  }
   git = system 'git' {
     #external
     style {
@@ -107,6 +110,8 @@ model {
 
   edge -> repository 'reads and writes'
   edge -> git 'starts'
+  edge -> skills 'writes on emrys install, removes on emrys uninstall'
+  agent -> skills 'reads'
   edge -> adapter 'starts the command of the settings'
   specs -> tools 'run on'
   adapter -> tools 'runs gleam'

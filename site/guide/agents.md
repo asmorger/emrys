@@ -21,16 +21,30 @@ the rules. The most important rules:
 
 ## The skills
 
-One skill for each step, in `.agents/skills/`. Each skill ends at the
-point where a person decides, with the one question of that decision.
+One skill for each step. Each skill ends at the point where a person
+decides, with the one question of that decision. `emrys install` writes
+them into your profile or the current folder, in `.agents/skills/` or in
+`.claude/skills/` for Claude Code. Their names start with `emrys-`, so
+that they do not collide with other skills. `emrys uninstall` removes
+them again, and only them.
 
 | Step | Skill | Starts from | Stops at |
 | --- | --- | --- | --- |
-| Brief | `brief` | A request from the Product Owner | Status `proposed` |
-| Plan | `plan` | Status `proposed` | The plan, for the Product Owner |
-| Specify | `specify` | Status `accepted` | The page of pending specifications, for the Product Owner |
-| Implement | `implement` | Status `specified` | It continues with Close |
-| Close | `close` | All specifications pass | The approval of the implementation |
+| Brief | `emrys-brief` | A request from the Product Owner | Status `proposed` |
+| Plan | `emrys-plan` | Status `proposed` | The plan, for the Product Owner |
+| Specify | `emrys-specify` | Status `accepted` | The page of pending specifications, for the Product Owner |
+| Implement | `emrys-implement` | Status `specified` | It continues with Close |
+| Close | `emrys-close` | All specifications pass | The approval of the implementation |
+| Fast-forward | `emrys-fast-forward` | A request from the Product Owner, who asks for this route | One review of the brief, the plan and the page of pending specifications |
+
+## The fast-forward
+
+When you would take most of what the agent suggests, ask for a
+fast-forward: `fast-forward a brief for <feature>`. The agent follows
+`emrys-fast-forward`. It drafts the brief, the plan and the stubs, marks
+its assumptions, and asks you one question. Read the review as you
+would read the three: one word covers three decisions, and each commit
+says so. See [the process](./process#the-fast-forward).
 
 ## A session
 

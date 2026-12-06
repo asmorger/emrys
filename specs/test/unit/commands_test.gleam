@@ -58,7 +58,7 @@ pub fn tests() {
       |> list.map(commands.use_form)
       |> should
       |> be_equal([
-        "Use: emrys brief advance <name> --by <person>",
+        "Use: emrys brief advance <name> --by <person> [--fast-forward]",
         "Use: emrys brief close <name>",
         "Use: emrys brief new <name> [feature]",
         "Use: emrys brief next <name>",
@@ -103,7 +103,7 @@ pub fn tests() {
       |> be_equal(Answer(
         "emrys: commands for a process where agents type and people approve
 
-  emrys brief advance <name> --by <person>
+  emrys brief advance <name> --by <person> [--fast-forward]
                                   Do the bookkeeping of a decision: status, commit, branch.
   emrys brief check [name ...]    Check some briefs, or all briefs.
   emrys brief close <name>        Check the endings of a brief, and delete it.
@@ -126,6 +126,8 @@ pub fn tests() {
   emrys help [command ...] [--json]
                                   List the commands, or the help of one command.
                                   With --json, the commands as an OpenCLI document.
+  emrys install                   Write the skills of emrys for your agent. It asks
+                                  where, and which folder structure.
   emrys map check                 Check the Feature Map.
   emrys map next                  Print which work can start now.
   emrys map render                Print the map as a table.
@@ -135,6 +137,8 @@ pub fn tests() {
                                   Create a record from the template.
   emrys spec check                Check the feature id of each specification file.
   emrys spec search <word>        Search the specification files, case ignored.
+  emrys uninstall                 Remove the skills of emrys. It asks where, and which
+                                  folder structure. emrys itself stays installed.
   emrys version                   Print the version.
 
 Exit codes:

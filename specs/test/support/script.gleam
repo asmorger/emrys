@@ -179,6 +179,7 @@ fn files_in(root: String) -> files.Files {
     // A case is not in git.
     git: fn(_) { Error("") },
     remove: fn(_) { Error(Nil) },
+    remove_folder: fn(_) { Error(Nil) },
     // The adapters of a case print its files ENGINE and CLIENT. With no such
     // file, the adapter ends with a fault.
     run: fn(words) {
@@ -190,5 +191,10 @@ fn files_in(root: String) -> files.Files {
         _ -> Error(Nil)
       }
     },
+    // A case has no person to answer.
+    home: fn() { "/home/person" },
+    here: fn() { root },
+    terminal: fn() { False },
+    ask: fn(text) { panic as { "a question: " <> text } },
   )
 }

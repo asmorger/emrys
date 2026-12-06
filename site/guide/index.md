@@ -25,6 +25,8 @@ emrys gives the commands of that process:
   specifications.
 - **The bookkeeping of a decision**: the status, the commit with the name
   of the person who decided, and the branches.
+- **The skills of each step**, installed for your agent with
+  `emrys install`.
 
 The [command reference](/reference/commands) lists each command, and the
 [feature pages](/reference/features/) give what each one does, in the
@@ -41,5 +43,5 @@ sentences of its specifications.
 
 ## The name
 
-Emrys is a Welsh name of Merlin. The project is young, at version 0.2.0,
+Emrys is a Welsh name of Merlin. The project is young, at version 0.3.0,
 and it builds itself with its own process.

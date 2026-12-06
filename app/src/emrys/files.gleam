@@ -27,6 +27,18 @@ pub type Files {
     git: fn(List(String)) -> Result(String, String),
     /// Delete one file.
     remove: fn(String) -> Result(Nil, Nil),
+    /// Remove one folder only when it is empty, and an error otherwise (engine
+    /// record 0025).
+    remove_folder: fn(String) -> Result(Nil, Nil),
+    /// The home folder of the person, as an absolute path (engine record 0024).
+    home: fn() -> String,
+    /// The current folder, as an absolute path.
+    here: fn() -> String,
+    /// A person is at a terminal and can answer a question.
+    terminal: fn() -> Bool,
+    /// Print this text, and read one line of the answer, with no line ending.
+    /// An error at the end of input.
+    ask: fn(String) -> Result(String, Nil),
   )
 }
 

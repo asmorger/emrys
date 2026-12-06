@@ -13,19 +13,19 @@ Opened: <YYYY-MM-DD>
 <One sentence that a person can check and that is true only when the work is complete.>
 
 ## Goals
-- <What this change does. Write no ending here: the Close skill adds it.>
+- <What this change does. Write no ending here: the skill emrys-close adds it.>
 
 ## Non-goals
-- <What this change does not do. At least one item. Write no ending here: the Close skill adds it.>
+- <What this change does not do. At least one item. Write no ending here: the skill emrys-close adds it.>
 
 ## Examples from the domain
-<Real input and expected output, as rows. Give the source of each row. If the agent suggested a result at the Product Owner's request, the source says so: "suggested by the agent, accepted by <name>, <date>". Do not write Given / When / Then here. Write no ending here: the Close skill adds it at the end of the expected result.>
+<Real input and expected output, as rows. Give the source of each row. If the agent suggested a result at the Product Owner's request, the source says so: "suggested by the agent, accepted by <name>, <date>". Do not write Given / When / Then here. Write no ending here: the skill emrys-close adds it at the end of the expected result.>
 
 | Source | Input | Expected result |
 |--------|-------|-----------------|
 
 ## Open questions
-- <Only questions that can wait and that do not change the approach. Delete this section if there are none. Write no ending here: the Close skill adds it, with the answer of the Product Owner.>
+- <Only questions that can wait and that do not change the approach. Delete this section if there are none. Write no ending here: the skill emrys-close adds it, with the answer of the Product Owner.>
 
 <!-- PART 2: PLAN. Owner: developer. It follows each change to Part 1. -->
 
@@ -46,13 +46,13 @@ Opened: <YYYY-MM-DD>
 - Breaking: <yes or no. Yes when a row of "Contract changes" is breaking: a remove, a rename, a retype, or a new request field that cannot be absent on an endpoint that exists.>
 
 ## Contract changes
-<Owner: architect. One row for each change that you expect to the API that the line "Contract" of "## Stacks" names. No rows when "Contract" is no. The columns are explained in `.agents/skills/plan/SKILL.md`.>
+<Owner: architect. One row for each change that you expect to the API that the line "Contract" of "## Stacks" names. No rows when "Contract" is no. The columns are explained in the skill emrys-plan.>
 
 | Change | Kind | Endpoint | Name | Type | From |
 |--------|------|----------|------|------|------|
 
 ## Decisions
-- <Decision and its reason, in one line. Write no ending here: the Close skill adds it.>
+- <Decision and its reason, in one line. Write no ending here: the skill emrys-close adds it.>
 
 ## Risks
 - <Risk> -> <control>

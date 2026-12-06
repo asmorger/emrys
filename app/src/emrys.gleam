@@ -39,10 +39,11 @@ fn files() -> Files {
       simplifile.read(root.from_current(before, path))
       |> result.replace_error(Nil)
     },
+    // An absolute folder stays as it is, as in `read` (engine record 0025).
     list: fn(folder) {
-      simplifile.get_files(in: before <> folder)
+      simplifile.get_files(in: root.from_current(before, folder))
       |> result.unwrap([])
-      |> list.map(string.drop_start(_, string.length(before)))
+      |> list.map(root.to_root(before, _))
     },
     changed: fn() { changed(folder) },
     on_main: fn(path) { on_main(folder, path) },
@@ -60,6 +61,15 @@ fn files() -> Files {
       simplifile.delete_file(root.from_current(before, path))
       |> result.replace_error(Nil)
     },
+    remove_folder: fn(path) { remove_folder(root.from_current(before, path)) },
+    home:,
+    here: fn() {
+      simplifile.current_directory()
+      |> result.unwrap(".")
+      |> string.replace("\\", "/")
+    },
+    terminal:,
+    ask:,
   )
 }
 
@@ -127,6 +137,26 @@ fn git(root: String, arguments: List(String)) -> Result(String, Nil) {
   shellout.command(run: "git", with: arguments, in: root, opt: [])
   |> result.replace_error(Nil)
 }
+
+/// The home folder of the person, with "/" between its folders.
+@external(erlang, "emrys_ffi", "home")
+@external(javascript, "./emrys_ffi.mjs", "home")
+fn home() -> String
+
+/// Remove a folder only when it is empty (engine record 0025).
+@external(erlang, "emrys_ffi", "remove_folder")
+@external(javascript, "./emrys_ffi.mjs", "removeFolder")
+fn remove_folder(path: String) -> Result(Nil, Nil)
+
+@external(erlang, "emrys_ffi", "terminal")
+@external(javascript, "./emrys_ffi.mjs", "terminal")
+fn terminal() -> Bool
+
+/// Print the text, and read one line from the standard input (client record
+/// 0005).
+@external(erlang, "emrys_ffi", "ask")
+@external(javascript, "./emrys_ffi.mjs", "ask")
+fn ask(text: String) -> Result(String, Nil)
 
 @external(erlang, "erlang", "halt")
 @external(javascript, "./emrys_ffi.mjs", "exit")

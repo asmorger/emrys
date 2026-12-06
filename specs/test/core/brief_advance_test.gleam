@@ -46,7 +46,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/plan/SKILL.md\nwho     developer, then Product Owner",
+            "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner",
           )
           |> or_fail_with("the draft should be proposed and committed")
         },
@@ -93,7 +93,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "ok    docs/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by P)\" (2 file(s))\nok    merged plan/x into main (specified by P)\nok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+            "ok    docs/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by P)\" (2 file(s))\nok    merged plan/x into main (specified by P)\nok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
           )
           |> or_fail_with("the planning should be merged")
         },

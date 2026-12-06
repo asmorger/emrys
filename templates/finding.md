@@ -2,7 +2,7 @@
 
 Date: <YYYY-MM-DD>
 Found by: <person or agent, and the harness>
-During: <increment and step, for example: increment 1, Plan skill>
+During: <increment and step, for example: increment 1, skill emrys-plan>
 About: <one of: command, skill, template, rule, guidance, test tool, other>
 Status: open
 

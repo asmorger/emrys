@@ -1,5 +1,5 @@
 ---
-name: close
+name: emrys-close
 description: >
   Close a change: keep the context that must stay as records, then
   delete the brief. Use when all specifications of a change pass.

@@ -79,7 +79,7 @@ pub fn tests() {
             emrys_with_files([], ["ready"])
             |> should
             |> be_equal(Terminal(
-              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\ntodo  tools/settings.env has no CLIENT_ADAPTER.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The Specify skill needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The Specify skill needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\ntodo  tools/settings.env has no CLIENT_ADAPTER.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
               1,
             ))
             |> or_fail_with("each condition should be to do")
@@ -105,7 +105,7 @@ pub fn tests() {
             |> should
             |> be_equal(#(
               Terminal(
-                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by A Person)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/plan/SKILL.md\nwho     developer, then Product Owner\n",
+                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by A Person)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner\n",
                 0,
               ),
               "Brief x: proposed (decided by A Person)\n",
@@ -380,7 +380,7 @@ pub fn tests() {
             |> should
             |> be_equal(#(
               Terminal(
-                "ok    created docs/briefs/x.md\n      Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).\n",
+                "ok    created docs/briefs/x.md\n      Next: the Product Owner writes Part 1 with the skill emrys-brief.\n",
                 0,
               ),
               Ok("# x\nStatus: draft\nFeature: q\nOpened: " <> today() <> "\n"),
@@ -428,7 +428,7 @@ pub fn tests() {
             |> should
             |> be_equal(#(
               Terminal(
-                "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.\n",
+                "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.\n",
                 0,
               ),
               Ok(
@@ -683,6 +683,44 @@ pub fn tests() {
           },
         ),
       ]),
+      feature("fast-forward", [
+        it(
+          "emrys brief advance --fast-forward: shows the three statuses and the three commits of a draft, each marked \"fast-forward\", and the commits are in git",
+          fn() {
+            emrys_and_git(
+              "",
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("tools/settings.env", "ENGINE_ADAPTER='node adapter.mjs'\n"),
+                // The engine adapter shows one pending specification.
+                #(
+                  "adapter.mjs",
+                  "if (process.argv.slice(2).join(' ') === 'render none pending') console.log('- a stub');\n",
+                ),
+              ],
+              [
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                ),
+              ],
+              ["brief", "advance", "x", "--by", "A Person", "--fast-forward"],
+              ["log", "--format=%s", "plan/x"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by A Person, fast-forward)\" (1 file(s))\nok    docs/briefs/x.md: proposed -> accepted\nok    committed on plan/x: \"Brief x: accepted (decided by A Person, fast-forward)\" (1 file(s))\nok    docs/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by A Person, fast-forward)\" (1 file(s))\nok    merged plan/x into main (specified by A Person, fast-forward)\nok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.\n",
+                0,
+              ),
+              "Brief x: specified (decided by A Person, fast-forward)\nBrief x: accepted (decided by A Person, fast-forward)\nBrief x: proposed (decided by A Person, fast-forward)\nx\n",
+            ))
+            |> or_fail_with(
+              "each commit should name the person and the fast-forward",
+            )
+          },
+        ),
+      ]),
       feature("usage", [
         it(
           "emrys: shows the commands to a person who runs emrys with no command",
@@ -806,6 +844,47 @@ pub fn tests() {
             |> or_fail_with(
               "npx should check the files of that repository, as the release file does",
             )
+          },
+        ),
+      ]),
+      feature("skills", [
+        it(
+          "emrys install with no terminal (its input is a pipe): writes nothing, says that emrys install asks two questions and needs a terminal, with exit code 2",
+          fn() {
+            let #(terminal, written) =
+              emrys_and_file(
+                [],
+                ["install"],
+                ".agents/skills/emrys-brief/SKILL.md",
+              )
+            #(terminal, written)
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "emrys install asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
+                2,
+              ),
+              Error(Nil),
+            ))
+            |> or_fail_with("with no terminal, emrys install should refuse")
+          },
+        ),
+        it(
+          "emrys uninstall with no terminal (its input is a pipe): removes nothing, says that emrys uninstall asks two questions and needs a terminal, with exit code 2",
+          fn() {
+            let skill = ".agents/skills/emrys-brief/SKILL.md"
+            let #(terminal, kept) =
+              emrys_and_file([#(skill, "a skill\n")], ["uninstall"], skill)
+            #(terminal, kept)
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "emrys uninstall asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
+                2,
+              ),
+              Ok("a skill\n"),
+            ))
+            |> or_fail_with("with no terminal, emrys uninstall should refuse")
           },
         ),
       ]),

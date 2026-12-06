@@ -53,14 +53,14 @@ pub fn kind(ids: List(String), settings_text: String) -> Kind {
 
 fn proposed_entered() -> List(String) {
   [
-    "This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.",
+    "This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.",
   ]
 }
 
 fn accepted_entered() -> List(String) {
   [
     "Owner of this step: developer, after the Product Owner agrees with the plan.",
-    "Next: write the specifications as stubs with the Specify skill, then STOP for the Product Owner.",
+    "Next: write the specifications as stubs with the skill emrys-specify, then STOP for the Product Owner.",
   ]
 }
 
@@ -77,7 +77,7 @@ fn draft_step(name: String, _: Bool) -> List(String) {
     "next    The Product Owner completes Part 1 and decides \"proposed\". Then: emrys brief advance "
       <> name
       <> " --by <Product Owner>",
-    "skill   .agents/skills/brief/SKILL.md",
+    "skill   emrys-brief",
     "who     Product Owner",
   ]
 }
@@ -87,7 +87,7 @@ fn proposed_step(name: String, _: Bool) -> List(String) {
     "next    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance "
       <> name
       <> " --by <Product Owner>",
-    "skill   .agents/skills/plan/SKILL.md",
+    "skill   emrys-plan",
     "who     developer, then Product Owner",
   ]
 }
@@ -99,7 +99,7 @@ fn accepted_step(name: String, _: Bool) -> List(String) {
     "        The Product Owner decides \"specified\". Then: emrys brief advance "
       <> name
       <> " --by <Product Owner>",
-    "skill   .agents/skills/specify/SKILL.md",
+    "skill   emrys-specify",
     "who     developer, then Product Owner",
   ]
 }
@@ -113,11 +113,11 @@ fn specified_step(name: String, waits: Bool) -> List(String) {
       "who     a person approves the merge",
     ]
     False -> [
-      "next    Write code until the specifications pass. Then close the brief with the Close skill, and",
+      "next    Write code until the specifications pass. Then close the brief with the skill emrys-close, and",
       "        land it: emrys brief advance "
         <> name
         <> " --by <the architect or the lead developer>",
-      "skill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md",
+      "skill   emrys-implement, then emrys-close",
       "who     developer. The architect or the lead developer approves the implementation pull request.",
     ]
   }

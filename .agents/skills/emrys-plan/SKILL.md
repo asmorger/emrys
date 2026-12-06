@@ -1,5 +1,5 @@
 ---
-name: plan
+name: emrys-plan
 description: >
   Write Part 2 of a brief: verified facts, stacks, contract changes,
   review triggers, decisions, and risks. Use when a brief has the status "proposed" and a developer
@@ -91,7 +91,7 @@ source and date. Then continue.
    - Breaking: yes when "Contract changes" has a breaking row.
      `emrys brief check` compares this line with the table.
 6. Write each decision in one line, with its reason. Write no ending:
-   the Close skill adds it.
+   the skill emrys-close adds it.
 7. Write each risk with its control.
 8. Run `emrys brief check <name>`. It prints the Product Owner's
    load: the example rows, the non-goals, and the open questions that
@@ -111,7 +111,7 @@ On their word, run `emrys brief advance <name> --by "<their name>"`.
 It sets "accepted" and commits with their name. Correct each fault.
 
 The command prints the next step, its skill, and who does it. If the
-person you work with has that role, continue with the Specify skill now: they
+person you work with has that role, continue with the skill emrys-specify now: they
 do not need to name the step. If not, stop and give them that line for
 the next person.
 

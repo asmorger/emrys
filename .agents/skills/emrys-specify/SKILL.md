@@ -1,5 +1,5 @@
 ---
-name: specify
+name: emrys-specify
 description: >
   Write the executable specifications of a change as stubs, before the
   code, so that the Product Owner can read them. Use when a brief has
@@ -70,7 +70,7 @@ creates the branch `impl/<name>`. With `PULL_REQUESTS=yes`, it names the
 pull request to open, and a person merges it.
 
 The command prints the next step, its skill, and who does it. If the
-person you work with has that role, continue with the Implement skill now: they
+person you work with has that role, continue with the skill emrys-implement now: they
 do not need to name the step. If not, stop and give them that line for
 the next person.
 

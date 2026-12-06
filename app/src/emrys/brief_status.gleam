@@ -26,14 +26,17 @@ pub fn change(
   use text <- result.try(
     files.read(path) |> result.replace_error([path <> " does not exist."]),
   )
-  use features <- result.try(
-    feature_map.read(files) |> result.map_error(fn(fault) { [fault] }),
-  )
-  let work =
-    feature_work.kind(
-      list.map(features, fn(feature) { feature.id }),
-      files.read(settings.path) |> result.unwrap(""),
-    )
+  of_text(files, path, text, new)
+}
+
+/// The change of this text of the brief, which may not be written yet.
+pub fn of_text(
+  files: Files,
+  path: String,
+  text: String,
+  new: String,
+) -> Result(Change, List(String)) {
+  use work <- result.try(kind_of(files))
   case kind.move(work, text, new) {
     Ok(entered) ->
       Ok(
@@ -78,4 +81,15 @@ fn explain(
       ..list.map(faults, fn(fault) { "      - " <> fault })
     ]
   }
+}
+
+/// The kind of work of a brief, for the features of the map and the settings.
+pub fn kind_of(files: Files) -> Result(Kind, List(String)) {
+  use features <- result.try(
+    feature_map.read(files) |> result.map_error(fn(fault) { [fault] }),
+  )
+  Ok(feature_work.kind(
+    list.map(features, fn(feature) { feature.id }),
+    files.read(settings.path) |> result.unwrap(""),
+  ))
 }

@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// skills: write app/src/emrys/skill_texts.gleam, the texts of the skills of
+// emrys, from .agents/skills/emrys-<name>/SKILL.md (engine record 0024).
+// `emrys install` writes them from that module: the package of npm is one
+// file. Run it after each change of a skill. A unit test fails when the
+// module and the files differ.
+//
+// Usage: node tools/skills
+"use strict";
+const { readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const root = join(__dirname, "..");
+// The order of the work.
+const names = ["emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement", "emrys-close", "emrys-fast-forward"];
+
+const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+const entries = names.map((name) => {
+  const skill = readFileSync(join(root, ".agents", "skills", name, "SKILL.md"), "utf8").replaceAll("\r\n", "\n");
+  return `  #(\n    ${quoted(name)},\n    ${quoted(skill)},\n  ),\n`;
+});
+const text = `//// The texts of the skills of emrys, by name, in the order of the work.
+//// Written by node tools/skills from .agents/skills/<name>/SKILL.md (engine
+//// record 0024): do not change this file, change the skill and run the tool.
+
+pub const all = [
+${entries.join("")}]
+`;
+writeFileSync(join(root, "app", "src", "emrys", "skill_texts.gleam"), text);
+console.log("skills: ok, app/src/emrys/skill_texts.gleam");

@@ -1,0 +1,624 @@
+//// The texts of the skills of emrys, by name, in the order of the work.
+//// Written by node tools/skills from .agents/skills/<name>/SKILL.md (engine
+//// record 0024): do not change this file, change the skill and run the tool.
+
+pub const all = [
+  #(
+    "emrys-brief",
+    "---
+name: emrys-brief
+description: >
+  Write Part 1 of a brief with the Product Owner, before any plan or code.
+  Use when a person wants to start a change to a feature, or says
+  \"write a brief\", \"start a change\", or \"scope this\".
+---
+
+# Brief (Part 1: intent)
+
+User: the Product Owner. You help them write the intent of one change.
+You do not plan the solution, and you do not read the code.
+
+## Before you start
+
+1. Run `emrys map render`. Find the feature of this change.
+2. If the feature is not in `docs/feature-map.yml`, ask the Product Owner
+   to add it. Only the Product Owner decides the features and their order.
+3. Run `emrys brief new <name> <feature>`. The name is lower case
+   words with hyphens.
+4. Run `emrys context <name>` and read the files that it prints.
+
+## Steps
+
+The Product Owner approves the intent. They do not need to compose it.
+Propose, then ask.
+
+1. Write a draft of \"Why\", \"Done when\", the goals, and the non-goals in
+   one pass. Use what you have: the request of the Product Owner, the
+   outcome of the feature in the map, and the specifications and records
+   that `emrys context` printed. Show the draft, and say which
+   lines are your assumptions.
+2. Ask the Product Owner to correct or approve the draft. Write a line
+   in the brief only after they agree with it. If you cannot draft a
+   line from what you have, ask one question for it. Do not guess.
+3. \"Done when\" is one sentence that a person can check. If it has \"and\"
+   two times, the change is probably two changes: propose the split.
+4. Propose at least one non-goal. A good non-goal is something that a
+   reader would expect this change to do.
+5. Propose the input of each example: the situations that the goals and
+   the non-goals name, and the edges between them. The Product Owner
+   gives the expected result of each row. You may recommend a rule, a
+   word that a person sees, or a name. Write each row with its source.
+   If the Product Owner cannot give a result, write that as an open
+   question.
+6. Suggest an expected result only when the Product Owner asks for it.
+   Then:
+   - Say the result in words: what is refused, what is kept, what a
+     person sees. A calculated number comes from the Product Owner or
+     from a source that they name, never from you.
+   - Show the rows one at a time, and ask for a yes or a correction on
+     each one. One \"yes\" for the whole table is not an answer: an easy
+     approval is the risk of a suggested result.
+   - Write the source of the row as \"suggested by the agent, accepted
+     by <name>, <date>\".
+7. Run `emrys brief check <name>` and tell the Product Owner the
+   load that it prints: the example rows, the non-goals, and the open
+   questions. These are the decisions that they must judge now and
+   again at the page of pending specifications. If it warns, propose a
+   split.
+8. Ask the Product Owner one question: \"Is Part 1 complete? Do you
+   propose this brief?\" \"Proposed\" is their decision. On their word, run
+   `emrys brief advance <name> --by \"<their name>\"`. It sets the
+   status, creates the branch `plan/<name>`, and commits with their
+   name. Correct each fault that it prints.
+
+## Stop
+
+Stop at the question of step 8, and wait for the answer. Do not run
+the command before the Product Owner answers.
+
+The command prints the next step, its skill, and who does it. If the
+person you work with has that role, continue with the skill emrys-plan now: they
+do not need to name the step. If not, stop and give them that line for
+the next person.
+
+## Do not
+
+- Do not write Given / When / Then. Rows of examples only.
+- Do not describe a solution, a screen layout, or a data structure.
+- Do not write the expected result of an example without the Product
+  Owner's request. You may propose its input.
+- Do not ask the Product Owner to compose a line that you can draft.
+- Do not write a line of your draft into the brief before the Product
+  Owner agrees with it.
+- Do not read an old or deleted brief as a requirement.
+- Do not write Part 2 in this step. It is written with the skill emrys-plan.
+  A brief can change later, at any status (`AGENTS.md`).
+
+## If a step does not work
+
+The process can be wrong. If a command, this skill, or
+the template is wrong or unclear, do not go around it without a record.
+Run `emrys finding new <slug>` and write what happened.
+",
+  ),
+  #(
+    "emrys-plan",
+    "---
+name: emrys-plan
+description: >
+  Write Part 2 of a brief: verified facts, stacks, contract changes,
+  review triggers, decisions, and risks. Use when a brief has the status \"proposed\" and a developer
+  wants to plan it.
+---
+
+# Plan (Part 2: proof that the change is possible)
+
+User: a developer or an architect. Part 1 belongs to the Product Owner.
+If Part 1 has a problem or a gap, tell the Product Owner and propose a
+change. Write it in Part 1 only with their words or agreement, with the
+source and date. Then continue.
+
+## Before you start
+
+1. Run `emrys brief next <name>`. The status must be \"proposed\".
+2. Run `emrys context <name>` and read the files that it prints.
+   Read them now, in this step, also if you remember them from earlier
+   work. The list includes the specifications of each feature that
+   this feature comes after in the map.
+
+## Steps
+
+1. List each fact that the plan depends on: what exists in the code,
+   what a tool can do, what the data contains. For each fact, run a
+   command or read a file in this step. Record the command or the file
+   and line, and the result, in \"Verified facts\". A fact is something
+   that you checked now. It is not something that is probably true,
+   and it is not something that you remember. Write \"Read\" only for a
+   file that you opened.
+   If a fact that the plan needs is the format of a test tool's files,
+   its report, or its folder layout, stop and ask the Product Owner
+   whether the change belongs to the product or to the engineering
+   practice of the team. emrys reads the tests only through an adapter
+   (engine records 0009, 0011 and 0019).
+2. List each word of the domain that this change gives a new meaning
+   (for example \"complete\", when items can stop counting). Search all
+   specification files for each word: `emrys spec search \"<word>\"`.
+   It reads only specification files, not build output. Each specification that
+   uses the old meaning goes in \"Verified facts\", and in the Stacks
+   line of its stack. A sentence can go wrong while its rows still
+   pass: no gate finds that. The Specify step changes the sentence and
+   adds an example that fails under the old meaning.
+3. Fill \"Stacks\": one line for each stack that `STACKS` in
+   `tools/settings.env` names, or Engine and Client when it names none
+   (engine record 0020). Each line starts with yes or no, and says which
+   specifications of that stack change. `AGENTS.md` and the stack records
+   say what each stack is here.
+   - Contract: the API between the engine and the client, when the brief
+     has this line. Write \"no\" when `CONTRACT_COMPARE` in
+     `tools/settings.env` is \"no\".
+4. If \"Contract\" is yes, fill \"Contract changes\": one row for each
+   change that you expect to the API. The architect owns this table.
+
+   | Column | What to write |
+   | --- | --- |
+   | Change | `add`, `remove`, `rename`, or `retype` |
+   | Kind | `endpoint`, `request-field`, `response-field`, or `code` (a reason code that the engine returns) |
+   | Endpoint | A method and a path: `POST /api/checklists/{id}/items`. For a field or a code, the endpoint that carries it. |
+   | Name | Endpoint: `-`. Field: a JSON path, `items[].isTicked`. The name of a list ends in `[]`, also a list of strings: `items[]`, type `string[]`. Code: `checklist.no-items`. |
+   | Type | Endpoint: its status codes, `204, 409`. Field: `string`, `number`, `integer`, `boolean` or `object`, with `[]` for a list and `?` for a value that can be absent. Code: its status, `409`. A `remove` row can have `-`. |
+   | From | `rename`: the old name. `retype`: the old type. `add` and `remove`: `-`. |
+
+   Count the rows by kind, for example \"3 change(s): 2 add, 1 remove\":
+   emrys does not check this table yet (feature contract). A row is **breaking** when it is a remove, a rename or a retype, or
+   when it adds a request field that cannot be absent to an endpoint
+   that exists. A field of an endpoint that the same table adds breaks
+   no client. A breaking row is a review trigger (step 5). If the code needs a change that is not in the
+   table, change the table first: it is what the architect approved.
+   `emrys brief close` compares the table with the code, also
+   when \"Contract\" is no. A row of the kind `code` is not compared:
+   the engine specifications assert each reason code.
+5. Fill \"Review triggers\". Each line starts with yes or no. A yes
+   calls the architect into the review. A brief has no size: these two
+   lines say who must look, and the load (step 8) says how much the
+   Product Owner must judge.
+   - Architecture: yes when the change needs a new record in
+     `docs/records/engine` or `docs/records/client`, or changes the
+     architecture model (`MODEL_DIR` in `tools/settings.env`, by
+     default `docs/architecture/`). A change of the model needs a
+     record too, with the reason of the change: the record is where
+     the architect says yes. With yes, write that record now, in the
+     planning branch (`emrys record new <engine|client> <slug>`),
+     with the status proposed. The architect accepts it before
+     \"specified\": `emrys brief advance` refuses \"specified\" while
+     it is proposed, or while it does not exist. `emrys brief
+     close` compares this line with the records that the change
+     added, and with the files of the model that it changed.
+   - Breaking: yes when \"Contract changes\" has a breaking row.
+     `emrys brief check` compares this line with the table.
+6. Write each decision in one line, with its reason. Write no ending:
+   the skill emrys-close adds it.
+7. Write each risk with its control.
+8. Run `emrys brief check <name>`. It prints the Product Owner's
+   load: the example rows, the non-goals, and the open questions that
+   they must judge. If it warns that the load is above the limit, or if
+   the plan shows that the brief holds more than one change, propose a
+   split.
+
+## Stop
+
+Stop and show Part 2 to the person. End with one question for the
+Product Owner: \"This change asks you to judge <n> decisions, and it
+<calls / does not call> the architect. Do you accept the plan?\" If you
+proposed a split, the Product Owner decides: split, reduce the scope,
+or continue.
+
+On their word, run `emrys brief advance <name> --by \"<their name>\"`.
+It sets \"accepted\" and commits with their name. Correct each fault.
+
+The command prints the next step, its skill, and who does it. If the
+person you work with has that role, continue with the skill emrys-specify now: they
+do not need to name the step. If not, stop and give them that line for
+the next person.
+
+## Do not
+
+- Do not write code or specifications in this step.
+- Do not record a fact without a command or a file reference.
+- Do not write a list of tasks in the brief.
+- Do not change Part 1 without the Product Owner's words or agreement.
+
+## If a step does not work
+
+The process can be wrong. If a command, this skill, or
+the template is wrong or unclear, run `emrys finding new <slug>`
+and write what happened.
+",
+  ),
+  #(
+    "emrys-specify",
+    "---
+name: emrys-specify
+description: >
+  Write the executable specifications of a change as stubs, before the
+  code, so that the Product Owner can read them. Use when a brief has
+  the status \"accepted\".
+---
+
+# Specify (stubs that a person can read)
+
+User: a developer. You write the behavior as sentences, with
+no implementation. The Product Owner reads the result before any code
+exists.
+
+## Before you start
+
+1. Run `emrys brief next <name>`. The status must be \"accepted\".
+2. Run `emrys context <name>` and read the files that it prints.
+3. Read the stack records for the test tools. They say how this
+   repository writes a pending specification in each stack.
+
+## Steps
+
+1. For each stack with \"yes\" in Part 2, write the specifications of
+   this change as stubs:
+   - A stub is a specification with its sentence and no body, marked as
+     pending in the form that the stack record of its stack gives. The
+     sentence is in the words of the domain, and holds the values that
+     the Product Owner must judge.
+2. Write a pending specification for each behavior that the Product
+   Owner must judge. Copy the input and the expected result of its row
+   into the sentence exactly. An edge case is a test and not a
+   specification: specifications are roughly 5 to 10 percent of the
+   tests, as guidance and not as a limit (engine record 0012). Each row that becomes a test gets its ending at the close, `(test: <name>)`: give the test a name in the form \"condition: result\".
+3. Put the feature id on each specification, in the form that the
+   stack records give.
+4. One behavior has one home. A calculation, a rule result, or a reason
+   code is specified in the engine only. The client specifies what a
+   user sees and can do. A client specification does not verify a
+   calculated value.
+5. If Part 2 names a specification whose sentence this change makes
+   wrong, change the sentence now, and add an example that fails under
+   the old meaning. Confirm that it fails before the code changes, or
+   mark it as pending.
+6. Run `tools/precommit`. Pending specifications must not fail it.
+7. Run `emrys feature pending <feature>` and give its whole
+   output to the Product Owner: the names are all that they read.
+   Below it, list each sentence of a passing specification that you
+   changed in step 5, with the old and the new words.
+
+If the Product Owner clarifies or changes an example while they read
+the stubs, write the change in Part 1 with its source and date (their
+words), then update Part 2 if it is affected, then the stubs. Show the
+changed stubs again.
+
+## Stop
+
+Stop here. Do not write production code.
+
+End with one question for the Product Owner, below the page of pending
+specifications: \"Do these specifications say what you want? Is the
+brief specified?\" \"Specified\" is their decision, after they read the
+stubs.
+
+On their explicit word, run
+`emrys brief advance <name> --by \"<their name>\"`. It sets
+\"specified\" and commits with their name. Then, with `PULL_REQUESTS=no`
+in `tools/settings.env`, it merges the planning into the main branch and
+creates the branch `impl/<name>`. With `PULL_REQUESTS=yes`, it names the
+pull request to open, and a person merges it.
+
+The command prints the next step, its skill, and who does it. If the
+person you work with has that role, continue with the skill emrys-implement now: they
+do not need to name the step. If not, stop and give them that line for
+the next person.
+
+## Do not
+
+- Do not add an example that is not in the brief. If an example is
+  missing, ask the Product Owner to add it to Part 1.
+- Do not change an expected result to make a specification easier.
+- Do not write the same behavior in the two stacks.
+- Do not give a client specification a name that its setup does not
+  build. If the engine refuses a task that the page does not offer,
+  the name says how a person reaches it, for example \"on a stale page\".
+
+## If a step does not work
+
+The process can be wrong. If a command, this skill, or
+a test tool does not do what this skill says, run
+`emrys finding new <slug>` and write what happened.
+",
+  ),
+  #(
+    "emrys-implement",
+    "---
+name: emrys-implement
+description: >
+  Write the code of a change until its specifications pass. Use when a
+  brief with the status \"specified\" is on the main branch.
+---
+
+# Implement (code until the specifications pass)
+
+User: a developer.
+
+## Before you start
+
+1. Run `emrys brief next <name>`. It must say that the next step
+   is to write code. If it says to open or merge the planning pull
+   request, stop: the plan is not approved yet.
+2. Work on the branch `impl/<name>`. `emrys brief advance` creates
+   it from the main branch after the status \"specified\". If you are not
+   on it, run `emrys brief advance <name> --by \"<the person>\"`.
+3. Run `emrys context <name>` and read the files that it prints.
+   Read them now, also if you remember them from the planning.
+4. Verify each row of \"Verified facts\" again against the current main
+   branch. Other changes can have merged since the plan. If a fact is
+   now false, stop and tell the person.
+
+## Steps
+
+1. Take one pending specification. Give it a body, with the same
+   sentence, so that it is no longer pending: the stack record says how.
+2. Write the smallest code that makes it pass, and its tests, where the
+   stack records put the tests that are not specifications: each rule,
+   its edges, and each row of the brief that is not a specification.
+   Where the whole text of an answer matters, add a recorded case, as
+   the stack records say.
+3. Run `tools/precommit`. Correct each fault before the next step.
+4. Repeat until no specification of this change is pending.
+
+## If the contract must change
+
+emrys does not compare the contract with the code yet (feature
+contract). If your code changes the API in a way that is not a row of
+the table \"Contract changes\" of the brief, stop and tell the person:
+the architect approved the table, and the architect approves each new
+row.
+
+## If a specification must change
+
+A specification can change during the implementation. The team expects
+this. But the Product Owner read the sentences and the tables. If you
+change a sentence, a table row, or an expected result:
+
+- Make the change small and say why in the commit message.
+- List each such change in the description of the pull request, so the
+  approver can tell the Product Owner.
+- Never weaken an expected result only to make the code pass.
+
+## Stop
+
+When all specifications of the change pass and `tools/precommit`
+passes, tell the person in one line, and continue with the skill emrys-close.
+No decision of a person is between the two.
+
+## Do not
+
+- Do not add behavior that the specifications do not describe.
+- Do not go around a gate. If a gate is incorrect, correct the gate and
+  record a finding.
+- Do not start a second agent for a part of this work.
+- Do not change the brief alone. A brief can change at any status
+  (`AGENTS.md`): a change to Part 1 needs the Product Owner's words or
+  agreement. The record endings are written with the skill emrys-close.
+
+## If a step does not work
+
+The process can be wrong. If a command, this skill, or
+a test tool does not do what this skill says, run
+`emrys finding new <slug>` and write what happened.
+",
+  ),
+  #(
+    "emrys-close",
+    "---
+name: emrys-close
+description: >
+  Close a change: keep the context that must stay as records, then
+  delete the brief. Use when all specifications of a change pass.
+---
+
+# Close (records, then delete the brief)
+
+User: a developer. The brief is temporary. Before it is deleted, each
+goal, non-goal, example row and decision in it gets an ending: a record
+keeps it, a specification or a test states it, or it expires.
+
+## Before you start
+
+1. All specifications of the change pass, and `tools/precommit` passes.
+2. Run `emrys context <name>` and read the records that exist
+   already. Do not write a record that repeats one of them.
+
+## Steps
+
+1. Read each line of \"Non-goals\" and \"Decisions\" in the brief. Give
+   each line one ending. Ask these questions in this order:
+   - **Does the line say what the system does or refuses?** For
+     example: \"an item that does not apply still counts toward the
+     limit\". That is behavior, and behavior lives in a specification.
+     Find the specification that states it, with an example that fails
+     if the behavior changes. If there is none, write it now. End the
+     line with `(spec: <name of the specification>)`. The name is the
+     full sentence of the specification.
+   - **Would a later brief for this feature be incorrect without the
+     reason in this line?** Write a record: `emrys record new
+     <level> <slug> [feature]`. The level is product, engine, client,
+     or feature. End the line with `(record: <path>)`.
+   - **If not one of these,** end the line with `(expires)`.
+   Do not let a line expire because \"a specification already states
+   it\". That is the `spec` ending, and the command checks the name.
+   Open the specification or the record, and find the line in it, before
+   you write its name: do not name it from memory. An item with two
+   statements is two lines, each with its ending.
+   Then give each goal and each example row an ending: `(spec: <name>)`,
+   `(test: <name>)`, or `(expires)`. A row ends in its last cell, the
+   expected result. `(test: <name>)` is the name as
+   `emrys feature specs <feature> --all` shows it: a test, or a recorded
+   case. The test must carry the feature id of the brief. If the name of
+   the test does not say the condition and the result, rename it first,
+   in the form \"condition: result\", and say only what the test asserts.
+   A row with the source \"difference\" ends the same way.
+   An ending can name a sentence that has parentheses: the ending is the
+   \"( ... )\" that closes at the end of the line.
+2. A record holds one decision or one non-goal, and its reason. It does
+   not describe behavior: the specifications do that. It has no status
+   of work and no tasks.
+3. A non-goal of the Product Owner is their decision. Ask the Product
+   Owner before you let one expire or make one a product record.
+   An open question is theirs too. Before step 4, ask the Product Owner
+   each line of \"Open questions\", one at a time. Write their answer in
+   the line, with its source and date, and give the line an ending, as
+   in step 1: a spec for an answer that changed the code in this change,
+   a record for a reason that a later brief needs, or `(expires)` for a
+   question that they leave open or whose answer changes nothing now.
+   An answer that needs new behavior is a new brief: write that in the
+   line, and end it with `(expires)`. `emrys brief close` refuses an
+   open question with no ending.
+4. Commit the brief with its endings and the new records, so that the
+   version history keeps them. Then run `emrys brief close <name>`. It confirms each line,
+   compares the table \"Contract changes\" with the code, and deletes the
+   brief. Correct each fault that it prints. If the code changes the
+   contract in a way that the table does not have, do not add the row
+   yourself: the architect approves it.
+5. Run `tools/premerge`: `tools/precommit`, and the build of the
+   documentation site. Commit the close.
+6. List each specification sentence, table row, or expected result
+   that changed after the Product Owner read it. Then list each goal and
+   example row that ended with `(test: <name>)`, with the name: the
+   Product Owner did not read these as sentences, and a reader of the
+   specifications alone does not find them. Give both lists to the
+   person, and put them in the description of the pull request if there
+   is one.
+
+## Stop
+
+Stop and ask one question: \"Does the architect or the lead developer
+approve this implementation?\" On their word, run
+`emrys brief advance <name> --by \"<their name>\"`. With
+`PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
+`PULL_REQUESTS=yes`, it names the pull request to open.
+
+After the merge, the Product Owner compares the running result with
+the \"Done when\" sentence and updates the horizon of the feature in
+`docs/feature-map.yml`. Before you ask for \"shipped\", show the output of
+`emrys feature specs <feature> --all`, with its tests. \"Shipped\" is their decision: type it only on
+their explicit word, and name them in the commit.
+
+## Do not
+
+- Do not copy the text of the brief into a record.
+- Do not edit a record that has the status \"accepted\". Write a new
+  record, and set the old one to \"superseded\" with the path of the new
+  one.
+- Do not keep the brief \"for reference\". The version history keeps it.
+
+## If a step does not work
+
+The process can be wrong. If a command or this skill
+is wrong or unclear, run `emrys finding new <slug>` and write what
+happened.
+",
+  ),
+  #(
+    "emrys-fast-forward",
+    "---
+name: emrys-fast-forward
+description: >
+  Draft Part 1, Part 2 and the pending specifications of a new brief in
+  one run, for one review by the Product Owner, who gives one word for
+  proposed, accepted and specified. Use when the Product Owner says
+  \"fast-forward\", or wants the agent to suggest the whole change and
+  judge it once.
+---
+
+# Fast-forward (one review for the planning)
+
+User: the Product Owner. You draft the whole planning of one change.
+They read it in one review, and give one word for the three statuses
+proposed, accepted and specified.
+
+The route step by step (emrys-brief, emrys-plan, emrys-specify) stays
+the default. Use this route only when the Product Owner asks for it.
+
+## Before you start
+
+1. Run `emrys map render`. Find the feature of this change. If it is
+   not in `docs/feature-map.yml`, ask the Product Owner to add it.
+2. Run `emrys brief new <name> <feature>`. A fast-forward starts from
+   a new brief with the status \"draft\".
+3. Run `emrys context <name>` and read the files that it prints.
+
+## Steps
+
+1. Write Part 1 as the skill emrys-brief says, in one pass: \"Why\",
+   \"Done when\", the goals, the non-goals, and the rows of examples
+   with the expected result of each. On this route you write each
+   expected result: the Product Owner judges the table as a whole in
+   the review. The source of a row that you suggested is \"suggested by
+   the agent, accepted in a fast-forward by <name>, <date>\". A row
+   that the Product Owner gave keeps their words as its source.
+2. Write Part 2 as the skill emrys-plan says: the verified facts, each
+   with a command that you run now, the stacks, the review triggers,
+   the decisions and the risks. With \"Architecture: yes\", write the
+   record now, with the status proposed.
+3. Write the pending specifications as the skill emrys-specify says.
+   Change each sentence that this change makes wrong.
+4. Run `tools/precommit`. Correct each fault.
+5. Run `emrys brief check <name>`. It warns \"Part 2 has text at
+   draft\". On this route that warning is expected: say so.
+6. Show the review, in one answer, in this order:
+   - Part 1. Mark each line that is your assumption.
+   - The rows, each with its expected result and its source.
+   - The review triggers, and the record when \"Architecture\" is yes.
+   - The load that `emrys brief check` printed.
+   - The whole output of `emrys feature pending <feature>`, and each
+     sentence that you changed, with the old and the new words.
+
+   Say that one word covers the three statuses, and that each commit
+   says \"fast-forward\".
+
+## Stop
+
+End with one question for the Product Owner: \"This change asks you to
+judge <n> decisions, and it <calls / does not call> the architect. Do
+you take this change to specified?\"
+
+If they correct a line, change it, then Part 2 and the specifications
+that it touches. Show the changed parts, and ask again.
+
+On their word, run
+`emrys brief advance <name> --by \"<their name>\" --fast-forward`.
+It checks every status before it changes anything. With a fault, it
+changes nothing: correct the fault, show the Product Owner what changed,
+and ask again.
+
+With \"Architecture: yes\" and a proposed record, the command stops at
+\"accepted\" and names the record. Stop, and give that line to the
+architect. After the architect accepts the record, \"specified\" is again
+the word of the Product Owner, with the usual
+`emrys brief advance <name> --by \"<their name>\"`.
+
+The command prints the next step, its skill, and who does it. If the
+person you work with has that role, continue with the skill
+emrys-implement now. If not, stop and give them that line.
+
+## Do not
+
+- Do not run the command before the Product Owner answers the question
+  of the review. An agent does not decide a status.
+- Do not use this route to accept a record: one word of the Product
+  Owner does not accept a record of the architect.
+- Do not fast-forward a brief that has a status after \"draft\": use the
+  route step by step.
+- Do not start a second agent for a part of this work.
+
+## If a step does not work
+
+The process can be wrong. If a command, this skill, or the template is
+wrong or unclear, run `emrys finding new <slug>` and write what
+happened.
+",
+  ),
+]

@@ -14,6 +14,7 @@ import emrys/feature_map.{type Feature}
 import emrys/feature_pages
 import emrys/files.{type Files}
 import emrys/finding
+import emrys/install
 import emrys/map_next
 import emrys/map_render
 import emrys/new_brief
@@ -21,12 +22,13 @@ import emrys/new_record
 import emrys/opencli
 import emrys/ready
 import emrys/specification
+import emrys/uninstall
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
 
-pub const version = "0.2.0"
+pub const version = "0.3.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -96,6 +98,22 @@ fn help(words: List(String)) -> Outcome {
   }
 }
 
+fn install_outcome(files: Files) -> Outcome {
+  case install.run(files) {
+    install.Installed(text:) -> Answer(text)
+    install.Failed(text:) | install.Stopped(text:) -> Report(text)
+    install.NoTerminal(text:) -> Refusal(text, 2)
+  }
+}
+
+fn uninstall_outcome(files: Files) -> Outcome {
+  case uninstall.run(files) {
+    uninstall.Uninstalled(text:) -> Answer(text)
+    uninstall.Failed(text:) | uninstall.Stopped(text:) -> Report(text)
+    uninstall.NoTerminal(text:) -> Refusal(text, 2)
+  }
+}
+
 fn version_text() -> String {
   "emrys " <> version
 }
@@ -108,6 +126,8 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
     commands.Help, words -> Ok(help(words))
     commands.Version, [] -> Ok(Answer(version_text()))
+    commands.Install, [] -> Ok(install_outcome(files))
+    commands.Uninstall, [] -> Ok(uninstall_outcome(files))
     commands.Check, [] -> Ok(outcome(checks.all(files)))
     commands.Check, ["--changed"] -> Ok(outcome(checks.changed(files)))
     commands.MapCheck, [] -> Ok(outcome(checks.map(files)))
@@ -153,6 +173,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.FeatureSpecs, _
     | commands.FindingList, _
     | commands.FindingNew, _
+    | commands.Install, _
     | commands.MapCheck, _
     | commands.MapNext, _
     | commands.MapRender, _
@@ -160,6 +181,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.RecordNew, _
     | commands.SpecCheck, _
     | commands.SpecSearch, _
+    | commands.Uninstall, _
     | commands.Version, _
     -> Error(Nil)
   }
@@ -290,11 +312,18 @@ fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
     brief_advance.NotAsked -> Error(Nil)
     brief_advance.NoPerson(name) ->
       Ok(Refusal(brief_advance.no_person(name), 2))
-    brief_advance.Asked(name, by) ->
-      Ok(case brief_advance.advance(files, name, by) {
-        Ok(lines) -> Answer(string.join(lines, "\n"))
-        Error(lines) -> Report(string.join(lines, "\n"))
-      })
+    brief_advance.Asked(name, by, fast_forward) ->
+      Ok(
+        case
+          case fast_forward {
+            True -> brief_advance.fast_forward(files, name, by)
+            False -> brief_advance.advance(files, name, by)
+          }
+        {
+          Ok(lines) -> Answer(string.join(lines, "\n"))
+          Error(lines) -> Report(string.join(lines, "\n"))
+        },
+      )
   }
 }
 
@@ -320,7 +349,7 @@ fn brief_close(files: Files, name: String) -> Outcome {
 
 fn brief_new(files: Files, name: String, feature: String) -> Outcome {
   create(files, new_brief.new(files, name, feature), [
-    "Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).",
+    "Next: the Product Owner writes Part 1 with the skill emrys-brief.",
   ])
 }
 

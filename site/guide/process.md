@@ -53,6 +53,24 @@ them and deletes the brief.
 implementation, and it merges. Then the Product Owner compares the result
 with the "done when" sentence, and decides the horizon of the feature.
 
+## The fast-forward
+
+Often the Product Owner lets the agent suggest each line, and takes it.
+For that change, the three stops of Brief, Plan and Specify can be one.
+On the request of the Product Owner, the agent drafts Part 1, Part 2 and
+the stubs in one run, and shows them in one review.
+
+**Decision:** the Product Owner takes the change to `specified` with one
+word: `emrys brief advance <name> --by "<person>" --fast-forward`. It
+checks every status before it changes anything, and makes one commit for
+each status, marked "fast-forward", so the history shows how the change
+was decided. It does not accept a record of a stack: with
+"Architecture: yes", it stops at `accepted` until the architect accepts
+the record.
+
+Implement and Close do not change. The
+[Fast-forward](/reference/features/fast-forward) page gives the details.
+
 ## The bookkeeping
 
 On each decision, `emrys brief advance <name> --by "<person>"` sets the

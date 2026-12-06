@@ -64,7 +64,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Answer(
-        "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.",
+        "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.",
       ))
       |> or_fail_with("Windows line endings stay")
     }),
@@ -101,7 +101,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Answer(
-        "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.",
+        "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.",
       ))
       |> or_fail_with("a path with backslashes")
     }),

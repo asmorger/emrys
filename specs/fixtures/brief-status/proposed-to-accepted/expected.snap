@@ -1,6 +1,6 @@
 ok    docs/briefs/x.md: proposed -> accepted
       Owner of this step: developer, after the Product Owner agrees with the plan.
-      Next: write the specifications as stubs with the Specify skill, then STOP for the Product Owner.
+      Next: write the specifications as stubs with the skill emrys-specify, then STOP for the Product Owner.
 exit code 0
 --- docs/briefs/x.md
 # Brief: t

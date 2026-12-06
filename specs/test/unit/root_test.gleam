@@ -6,6 +6,22 @@ import support/terminal.{type Terminal, Terminal, emrys_in_folder}
 
 pub fn tests() {
   describe("root", [
+    it("a found path from a folder below the root: the prefix goes", fn() {
+      root.to_root("../", "../docs/records/0001.md")
+      |> should
+      |> be_equal("docs/records/0001.md")
+      |> or_fail_with("the prefix should go")
+    }),
+    it(
+      "a found absolute path from a folder below the root: it stays, with no prefix before it and none taken from it",
+      fn() {
+        let path = "/home/person/.claude/skills/emrys-brief/notes.md"
+        #(root.from_current("../", path), root.to_root("../", path))
+        |> should
+        |> be_equal(#(path, path))
+        |> or_fail_with("an absolute path should stay")
+      },
+    ),
     it("the current folder has the map", fn() {
       root.prefix("/a/b", fn(prefix) { list.contains([""], prefix) })
       |> should

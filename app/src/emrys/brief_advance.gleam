@@ -10,6 +10,7 @@ import emrys/brief_status
 import emrys/checks.{Fault, FileFault, Line}
 import emrys/document
 import emrys/feature_map
+import emrys/feature_pages
 import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/kind
@@ -22,16 +23,18 @@ import gleam/string
 
 /// The words of the command.
 pub type Asked {
-  Asked(name: String, by: String)
+  /// With fast_forward, one word takes a draft through each status.
+  Asked(name: String, by: String, fast_forward: Bool)
   /// The words name no person.
   NoPerson(name: String)
   NotAsked
 }
 
 pub fn asked(words: List(String)) -> Asked {
-  case words_of(words, [], "") {
-    Ok(#([name], "")) if name != "" -> NoPerson(name)
-    Ok(#([name], by)) if name != "" -> Asked(name, by)
+  case words_of(words, [], "", False) {
+    Ok(#([name], "", _)) if name != "" -> NoPerson(name)
+    Ok(#([name], by, fast_forward)) if name != "" ->
+      Asked(name, by, fast_forward)
     _ -> NotAsked
   }
 }
@@ -40,13 +43,15 @@ fn words_of(
   words: List(String),
   names: List(String),
   by: String,
-) -> Result(#(List(String), String), Nil) {
+  fast_forward: Bool,
+) -> Result(#(List(String), String, Bool), Nil) {
   case words {
-    [] -> Ok(#(list.reverse(names), by))
-    ["--by"] -> Ok(#(list.reverse(names), ""))
-    ["--by", by, ..rest] -> words_of(rest, names, by)
-    ["--by=" <> by, ..rest] -> words_of(rest, names, by)
-    [name, ..rest] -> words_of(rest, [name, ..names], by)
+    [] -> Ok(#(list.reverse(names), by, fast_forward))
+    ["--by"] -> Ok(#(list.reverse(names), "", fast_forward))
+    ["--by", by, ..rest] -> words_of(rest, names, by, fast_forward)
+    ["--by=" <> by, ..rest] -> words_of(rest, names, by, fast_forward)
+    ["--fast-forward", ..rest] -> words_of(rest, names, by, True)
+    [name, ..rest] -> words_of(rest, [name, ..names], by, fast_forward)
   }
 }
 
@@ -66,6 +71,8 @@ type Work {
     plan: String,
     impl: String,
     pull_requests: Bool,
+    /// ", fast-forward" in the messages of a fast-forward, or "".
+    mark: String,
   )
 }
 
@@ -73,6 +80,16 @@ type Steps =
   Result(List(String), List(String))
 
 pub fn advance(files: Files, name: String, by: String) -> Steps {
+  start(files, name, by, False)
+}
+
+/// One word of the Product Owner takes a draft through each status of the
+/// planning: one commit for each, marked "fast-forward".
+pub fn fast_forward(files: Files, name: String, by: String) -> Steps {
+  start(files, name, by, True)
+}
+
+fn start(files: Files, name: String, by: String, is_fast: Bool) -> Steps {
   let path = checks.brief_path(name)
   let name = brief.name(#(path, ""))
   let work =
@@ -86,6 +103,10 @@ pub fn advance(files: Files, name: String, by: String) -> Steps {
       pull_requests: files.read(settings.path)
         |> result.unwrap("")
         |> settings.pull_requests,
+      mark: case is_fast {
+        True -> ", fast-forward"
+        False -> ""
+      },
     )
   use _ <- needs(
     has(work, ["rev-parse", "--is-inside-work-tree"]),
@@ -98,9 +119,11 @@ pub fn advance(files: Files, name: String, by: String) -> Steps {
     "No branch named main.",
   )
   let branch = current_branch(work)
-  case files.read(path) {
-    Error(Nil) -> land(work, branch)
-    Ok(text) -> {
+  case files.read(path), is_fast {
+    Error(Nil), True -> fail([], path <> " does not exist.")
+    Error(Nil), False -> land(work, branch)
+    Ok(text), True -> forward(work, branch, text)
+    Ok(text), False -> {
       let status = document.field(text, "Status")
       let names = kind.names(feature_work.kind([], ""))
       let after =
@@ -143,8 +166,21 @@ fn plan(
     True -> records_accepted(work, text, lines)
     False -> Ok(lines)
   })
+  use #(lines, changed) <- result.try(step(work, text, new, is_last, lines))
+  with_next(work, changed, lines)
+}
+
+/// The status, the checks, the commit, and after the last status the branch
+/// of the implementation. The lines and the new text of the brief.
+fn step(
+  work: Work,
+  text: String,
+  new: String,
+  is_last: Bool,
+  lines: List(String),
+) -> Result(#(List(String), String), List(String)) {
   use change <- result.try(
-    brief_status.change(work.files, work.path, new)
+    brief_status.of_text(work.files, work.path, text, new)
     |> result.map_error(fn(fault) {
       list.append(lines, ["FAIL  " <> string.join(fault, "\n")])
     }),
@@ -179,9 +215,140 @@ fn plan(
         True -> to_implementation(work, lines)
         False -> Ok(lines)
       })
-      with_next(work, change.text, lines)
+      Ok(#(lines, change.text))
     }
   }
+}
+
+/// A fast-forward: the faults of every status first, then each status in
+/// order. It stops before the last status while the architect has a record
+/// to accept.
+fn forward(work: Work, branch: String, text: String) -> Steps {
+  let names = kind.names(feature_work.kind([], ""))
+  let status = document.field(text, "Status")
+  case names {
+    [first, ..later] if first == status -> {
+      use _ <- result.try(forward_faults(work, text, later))
+      use lines <- result.try(on_plan_branch(work, branch))
+      forward_each(work, text, later, lines)
+    }
+    [first, ..] ->
+      fail(
+        [],
+        "A fast-forward starts from the status \""
+          <> first
+          <> "\", and "
+          <> work.path
+          <> " is \""
+          <> status
+          <> "\". For the next status: emrys brief advance "
+          <> work.name
+          <> " --by <person>",
+      )
+    [] -> fail([], "The kind of work has no status.")
+  }
+}
+
+/// Each fault that would stop a status of the fast-forward, before any change.
+fn forward_faults(work: Work, text: String, later: List(String)) -> Steps {
+  let last = list.last(later) |> result.unwrap("")
+  let rules = case brief_status.kind_of(work.files) {
+    Error(faults) -> faults
+    Ok(work_kind) ->
+      kind.faults(work_kind, document.with_first_field(text, "Status", last))
+  }
+  let feature = document.field(text, "Feature")
+  let pending = case feature_pages.has_pending(work.files, feature) {
+    Ok(True) -> []
+    Ok(False) -> [
+      "The feature \""
+      <> feature
+      <> "\" has no pending specification. Write the stubs, and read them with: emrys feature pending "
+      <> feature,
+    ]
+    Error(fault) -> [fault]
+  }
+  let record = case
+    feature_work.architecture(text)
+    && new_records.added(work.files, "HEAD") == []
+  {
+    True -> [
+      "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
+    ]
+    False -> []
+  }
+  case list.flatten([rules, pending, record]) {
+    [] -> Ok([])
+    faults ->
+      Error([
+        "FAIL  "
+          <> work.path
+          <> " cannot be fast-forwarded, and nothing changed:",
+        ..list.map(faults, fn(fault) { "      - " <> fault })
+      ])
+  }
+}
+
+fn forward_each(
+  work: Work,
+  text: String,
+  statuses: List(String),
+  lines: List(String),
+) -> Steps {
+  case statuses {
+    [] -> with_next(work, text, lines)
+    [new, ..later] -> {
+      let is_last = later == []
+      case is_last, proposed_record(work, text) {
+        True, Ok(path) -> Ok(stop_for_record(work, text, path, lines))
+        _, _ -> {
+          use #(lines, changed) <- result.try(step(
+            work,
+            text,
+            new,
+            is_last,
+            lines,
+          ))
+          forward_each(work, changed, later, lines)
+        }
+      }
+    }
+  }
+}
+
+/// A record of the planning that the architect has not accepted yet.
+fn proposed_record(work: Work, text: String) -> Result(String, Nil) {
+  case feature_work.architecture(text) {
+    False -> Error(Nil)
+    True ->
+      new_records.added(work.files, "main...HEAD")
+      |> list.find(fn(path) {
+        let record = work.files.read(path) |> result.unwrap("")
+        document.field(record, "Status") == "proposed"
+      })
+  }
+}
+
+fn stop_for_record(
+  work: Work,
+  text: String,
+  path: String,
+  lines: List(String),
+) -> List(String) {
+  list.append(lines, [
+    "stop  "
+      <> path
+      <> " has the status proposed. The architect accepts it before the last status: the code is built on it.",
+    "",
+    "brief   " <> work.path,
+    "status  " <> document.field(text, "Status"),
+    "next    The architect accepts "
+      <> path
+      <> ". Then: emrys brief advance "
+      <> work.name
+      <> " --by <Product Owner>",
+    "who     architect, then Product Owner",
+  ])
 }
 
 fn on_plan_branch(work: Work, branch: String) -> Steps {
@@ -251,7 +418,14 @@ fn commit(
   lines: List(String),
 ) -> Steps {
   let message =
-    "Brief " <> work.name <> ": " <> new <> " (decided by " <> work.by <> ")"
+    "Brief "
+    <> work.name
+    <> ": "
+    <> new
+    <> " (decided by "
+    <> work.by
+    <> work.mark
+    <> ")"
   let committed =
     work.files.git(["add", "-A"])
     |> result.try(fn(_) { work.files.git(["commit", "-q", "-m", message]) })
@@ -326,7 +500,12 @@ fn merge_plan(work: Work, lines: List(String)) -> Steps {
   use _ <- result.map(merge(
     work,
     work.plan,
-    "Merge the planning of " <> work.name <> " (specified by " <> work.by <> ")",
+    "Merge the planning of "
+      <> work.name
+      <> " (specified by "
+      <> work.by
+      <> work.mark
+      <> ")",
     lines,
     ", then run this command again.",
   ))
@@ -335,6 +514,7 @@ fn merge_plan(work: Work, lines: List(String)) -> Steps {
     <> work.plan
     <> " into main (specified by "
     <> work.by
+    <> work.mark
     <> ")",
   ])
 }
@@ -447,15 +627,15 @@ fn needs(
   is_so: Bool,
   lines: List(String),
   fault: String,
-  next: fn(Nil) -> Steps,
-) -> Steps {
+  next: fn(Nil) -> Result(a, List(String)),
+) -> Result(a, List(String)) {
   case is_so {
     True -> next(Nil)
     False -> fail(lines, fault)
   }
 }
 
-fn fail(lines: List(String), fault: String) -> Steps {
+fn fail(lines: List(String), fault: String) -> Result(a, List(String)) {
   Error(list.append(lines, ["FAIL  " <> fault]))
 }
 

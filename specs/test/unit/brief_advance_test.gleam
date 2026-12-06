@@ -13,22 +13,28 @@ pub fn tests() {
       it("no words", fn() {
         cli.run(["brief", "advance"], files([]))
         |> should
-        |> be_equal(Refusal("Use: emrys brief advance <name> --by <person>", 2))
+        |> be_equal(Refusal(
+          "Use: emrys brief advance <name> --by <person> [--fast-forward]",
+          2,
+        ))
         |> or_fail_with("no words")
       }),
       it("a person and no name", fn() {
         cli.run(["brief", "advance", "--by", "P"], files([]))
         |> should
-        |> be_equal(Refusal("Use: emrys brief advance <name> --by <person>", 2))
+        |> be_equal(Refusal(
+          "Use: emrys brief advance <name> --by <person> [--fast-forward]",
+          2,
+        ))
         |> or_fail_with("a person and no name")
       }),
       it(
-        "two names: a refusal on the error stream, \"Use: emrys brief advance <name> --by <person>\", exit code 2",
+        "two names: a refusal on the error stream, \"Use: emrys brief advance <name> --by <person> [--fast-forward]\", exit code 2",
         fn() {
           cli.run(["brief", "advance", "x", "y", "--by", "P"], files([]))
           |> should
           |> be_equal(Refusal(
-            "Use: emrys brief advance <name> --by <person>",
+            "Use: emrys brief advance <name> --by <person> [--fast-forward]",
             2,
           ))
           |> or_fail_with("two names")
@@ -37,7 +43,10 @@ pub fn tests() {
       it("an empty name", fn() {
         cli.run(["brief", "advance", "", "--by", "P"], files([]))
         |> should
-        |> be_equal(Refusal("Use: emrys brief advance <name> --by <person>", 2))
+        |> be_equal(Refusal(
+          "Use: emrys brief advance <name> --by <person> [--fast-forward]",
+          2,
+        ))
         |> or_fail_with("an empty name")
       }),
       it("--by with no value", fn() {
@@ -70,13 +79,13 @@ pub fn tests() {
       it("the words with --by=", fn() {
         brief_advance.asked(["x", "--by=A B"])
         |> should
-        |> be_equal(Asked("x", "A B"))
+        |> be_equal(Asked("x", "A B", False))
         |> or_fail_with("the words with --by=")
       }),
       it("the words with --by first", fn() {
         brief_advance.asked(["--by", "A", "x"])
         |> should
-        |> be_equal(Asked("x", "A"))
+        |> be_equal(Asked("x", "A", False))
         |> or_fail_with("the words with --by first")
       }),
       it("no git", fn() {
@@ -451,7 +460,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "ok    docs/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by P)\" (2 file(s))\nok    merged plan/x into main (specified by P)\nok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+          "ok    docs/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by P)\" (2 file(s))\nok    merged plan/x into main (specified by P)\nok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
         ))
         |> or_fail_with("Architecture: yes and an accepted record")
       }),
@@ -486,7 +495,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/plan/SKILL.md\nwho     developer, then Product Owner",
+          "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner",
         ))
         |> or_fail_with("Architecture: yes does not stop an earlier status")
       }),
@@ -561,7 +570,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "ok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+          "ok    created the branch impl/x from main\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
         ))
         |> or_fail_with("specified again, after the merge of a pull request")
       }),
@@ -591,7 +600,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+          "\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
         ))
         |> or_fail_with("specified, on the implementation branch")
       }),
@@ -622,7 +631,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "ok    switched to the branch impl/x\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+          "ok    switched to the branch impl/x\n\nbrief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
         ))
         |> or_fail_with("specified, with a branch of the implementation")
       }),
@@ -859,7 +868,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Answer(
-          "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/plan/SKILL.md\nwho     developer, then Product Owner",
+          "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by P)\" (2 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner",
         ))
         |> or_fail_with("a path with backslashes")
       }),

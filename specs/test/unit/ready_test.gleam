@@ -91,7 +91,7 @@ pub fn tests() {
       cli.run(["ready"], complete(content("A feature id.", settings), Ok("")))
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The Specify skill needs it.\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
       ))
       |> or_fail_with("a record that does not say \"pending\"")
     }),

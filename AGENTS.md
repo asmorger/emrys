@@ -81,6 +81,13 @@ the decisions, and agents do the work between the decisions.
   decides the status `accepted` of a record. An agent types the change
   only on the explicit word of that person, and names them in the
   commit message. An agent never decides one of these.
+- **A fast-forward is one review for three decisions.** On the
+  request of the Product Owner, the agent drafts Part 1, Part 2 and the
+  stubs in one run, and the Product Owner reads them in one review. Their
+  one word covers `proposed`, `accepted` and `specified`:
+  `emrys brief advance <name> --by "<person>" --fast-forward` makes one
+  commit for each status, and each says "fast-forward". It does not
+  accept a record: the architect still does that.
 - **A brief is collaborative, and it can change at any status** until
   it closes. Anybody may propose a change to any part. A change to Part 1
   is written only with the Product Owner's words or agreement, and
@@ -148,11 +155,12 @@ one question of that decision.
 
 | Step | Skill | Starts from | Stops at |
 | --- | --- | --- | --- |
-| Brief | `.agents/skills/brief/SKILL.md` | A request from the Product Owner | Status `proposed` |
-| Plan | `.agents/skills/plan/SKILL.md` | Status `proposed` | The plan and its review triggers, for the Product Owner |
-| Specify | `.agents/skills/specify/SKILL.md` | Status `accepted` | The reports, for the Product Owner |
-| Implement | `.agents/skills/implement/SKILL.md` | Status `specified`, on the main branch | It does not stop: it continues with Close |
-| Close | `.agents/skills/close/SKILL.md` | All specifications pass | The approval of the implementation |
+| Brief | `.agents/skills/emrys-brief/SKILL.md` | A request from the Product Owner | Status `proposed` |
+| Plan | `.agents/skills/emrys-plan/SKILL.md` | Status `proposed` | The plan and its review triggers, for the Product Owner |
+| Specify | `.agents/skills/emrys-specify/SKILL.md` | Status `accepted` | The reports, for the Product Owner |
+| Implement | `.agents/skills/emrys-implement/SKILL.md` | Status `specified`, on the main branch | It does not stop: it continues with Close |
+| Close | `.agents/skills/emrys-close/SKILL.md` | All specifications pass | The approval of the implementation |
+| Fast-forward | `.agents/skills/emrys-fast-forward/SKILL.md` | A request from the Product Owner, who asks for this route | One review of Part 1, Part 2 and the pending specifications, for the Product Owner |
 
 ## From one step to the next
 

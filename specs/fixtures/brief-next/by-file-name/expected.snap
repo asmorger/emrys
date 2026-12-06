@@ -1,6 +1,6 @@
 brief   docs/briefs/x.md
 status  draft
 next    The Product Owner completes Part 1 and decides "proposed". Then: emrys brief advance x --by <Product Owner>
-skill   .agents/skills/brief/SKILL.md
+skill   emrys-brief
 who     Product Owner
 exit code 0

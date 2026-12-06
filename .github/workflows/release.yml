@@ -83,6 +83,15 @@ jobs:
           cat out.txt
           [ "$status" = 1 ]
           grep -q "No specification file in" out.txt
+      # The blocking read of client record 0005 is not tested with a person:
+      # this checks the refusal with no terminal, on each system.
+      - name: emrys install with no terminal
+        run: |
+          status=0
+          node "release/emrys-$GITHUB_REF_NAME.mjs" install < /dev/null > out.txt 2>&1 || status=$?
+          cat out.txt
+          [ "$status" = 2 ]
+          grep -q "needs a terminal" out.txt
       - name: npm install -g, then emrys
         run: |
           npm install -g "./release/emrys-${GITHUB_REF_NAME#v}.tgz"

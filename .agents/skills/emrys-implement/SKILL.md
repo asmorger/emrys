@@ -1,5 +1,5 @@
 ---
-name: implement
+name: emrys-implement
 description: >
   Write the code of a change until its specifications pass. Use when a
   brief with the status "specified" is on the main branch.
@@ -57,7 +57,7 @@ change a sentence, a table row, or an expected result:
 ## Stop
 
 When all specifications of the change pass and `tools/precommit`
-passes, tell the person in one line, and continue with the Close skill.
+passes, tell the person in one line, and continue with the skill emrys-close.
 No decision of a person is between the two.
 
 ## Do not
@@ -68,7 +68,7 @@ No decision of a person is between the two.
 - Do not start a second agent for a part of this work.
 - Do not change the brief alone. A brief can change at any status
   (`AGENTS.md`): a change to Part 1 needs the Product Owner's words or
-  agreement. The record endings are written with the Close skill.
+  agreement. The record endings are written with the skill emrys-close.
 
 ## If a step does not work
 

@@ -10,40 +10,40 @@ pub fn tests() {
     "The next step of a brief",
     feature("brief", [
       it(
-        "says that the Product Owner completes Part 1, with the skill brief, for a draft",
+        "says that the Product Owner completes Part 1, with the line \"skill   emrys-brief\" and no path, for a draft",
         fn() {
           cli.run(["brief", "next", "x"], files(brief("draft")))
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "brief   docs/briefs/x.md\nstatus  draft\nnext    The Product Owner completes Part 1 and decides \"proposed\". Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/brief/SKILL.md\nwho     Product Owner",
+            "brief   docs/briefs/x.md\nstatus  draft\nnext    The Product Owner completes Part 1 and decides \"proposed\". Then: emrys brief advance x --by <Product Owner>\nskill   emrys-brief\nwho     Product Owner",
           )
           |> or_fail_with("the Product Owner should have the step")
         },
       ),
       it(
-        "says to write the specifications as stubs and to STOP, with the skill specify, for an accepted brief",
+        "says to write the specifications as stubs and to STOP, with the line \"skill   emrys-specify\" and no path, for an accepted brief",
         fn() {
           cli.run(["brief", "next", "x"], files(brief("accepted")))
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "brief   docs/briefs/x.md\nstatus  accepted\nnext    Write the specifications as stubs in each stack that Part 2 names. Give the output of\n        \"emrys feature pending <feature>\" to the Product Owner. STOP.\n        The Product Owner decides \"specified\". Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/specify/SKILL.md\nwho     developer, then Product Owner",
+            "brief   docs/briefs/x.md\nstatus  accepted\nnext    Write the specifications as stubs in each stack that Part 2 names. Give the output of\n        \"emrys feature pending <feature>\" to the Product Owner. STOP.\n        The Product Owner decides \"specified\". Then: emrys brief advance x --by <Product Owner>\nskill   emrys-specify\nwho     developer, then Product Owner",
           )
           |> or_fail_with("the step should be the stubs")
         },
       ),
       it(
-        "says to write code, with the skills implement and close, for a specified brief on the main branch",
+        "says to write code, with the line \"skill   emrys-implement, then emrys-close\" and no path, for a specified brief on the main branch",
         fn() {
           cli.run(["brief", "next", "x"], files(brief("specified")))
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "brief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the Close skill, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md\nwho     developer. The architect or the lead developer approves the implementation pull request.",
+            "brief   docs/briefs/x.md\nstatus  specified\nnext    Write code until the specifications pass. Then close the brief with the skill emrys-close, and\n        land it: emrys brief advance x --by <the architect or the lead developer>\nskill   emrys-implement, then emrys-close\nwho     developer. The architect or the lead developer approves the implementation pull request.",
           )
           |> or_fail_with("the step should be the code")
         },

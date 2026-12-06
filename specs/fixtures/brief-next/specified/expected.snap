@@ -1,7 +1,7 @@
 brief   docs/briefs/x.md
 status  specified
-next    Write code until the specifications pass. Then close the brief with the Close skill, and
+next    Write code until the specifications pass. Then close the brief with the skill emrys-close, and
         land it: emrys brief advance x --by <the architect or the lead developer>
-skill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md
+skill   emrys-implement, then emrys-close
 who     developer. The architect or the lead developer approves the implementation pull request.
 exit code 0

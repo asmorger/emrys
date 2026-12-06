@@ -24,6 +24,26 @@ the same command as one file, `emrys-v<version>.mjs`: run it with
 What a release holds is on the page of the feature
 [Install emrys](/reference/features/packaging).
 
+## Give your agent the skills
+
+The process has one skill for each step, and an agent follows them. Write
+them for your agent:
+
+```sh
+emrys install
+```
+
+It asks two questions: where (your profile, for each repository, or the
+current folder, for this one), and which folder structure
+(`.agents/skills`, or `.claude/skills` for Claude Code). Each skill is
+named `emrys-<step>`, so it does not collide with your other skills. A
+skill that you changed is kept unless you answer yes.
+
+`emrys uninstall` asks the same two questions and removes only the
+skills of emrys. It keeps a folder that holds other files, and emrys
+itself stays installed. What the two commands do is on the page of the
+feature [Install the skills](/reference/features/skills).
+
 ## Prepare your repository
 
 A repository needs a few files before the first brief. emrys tells you

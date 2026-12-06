@@ -21,6 +21,16 @@ pub fn from_current(prefix: String, path: String) -> String {
   }
 }
 
+/// A path that was found from the current folder, as a path from the root:
+/// the opposite of `from_current`. An absolute path stays as it is (engine
+/// record 0025).
+pub fn to_root(prefix: String, path: String) -> String {
+  case string.starts_with(path, "/") || string.contains(path, ":") {
+    True -> path
+    False -> string.drop_start(path, string.length(prefix))
+  }
+}
+
 fn candidates(current: String) -> List(String) {
   let folders =
     string.replace(current, "\\", "/")

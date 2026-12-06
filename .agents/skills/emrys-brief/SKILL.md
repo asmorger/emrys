@@ -1,5 +1,5 @@
 ---
-name: brief
+name: emrys-brief
 description: >
   Write Part 1 of a brief with the Product Owner, before any plan or code.
   Use when a person wants to start a change to a feature, or says
@@ -70,7 +70,7 @@ Stop at the question of step 8, and wait for the answer. Do not run
 the command before the Product Owner answers.
 
 The command prints the next step, its skill, and who does it. If the
-person you work with has that role, continue with the Plan skill now: they
+person you work with has that role, continue with the skill emrys-plan now: they
 do not need to name the step. If not, stop and give them that line for
 the next person.
 
@@ -84,7 +84,7 @@ the next person.
 - Do not write a line of your draft into the brief before the Product
   Owner agrees with it.
 - Do not read an old or deleted brief as a requirement.
-- Do not write Part 2 in this step. It is written with the Plan skill.
+- Do not write Part 2 in this step. It is written with the skill emrys-plan.
   A brief can change later, at any status (`AGENTS.md`).
 
 ## If a step does not work

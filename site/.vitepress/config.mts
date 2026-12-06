@@ -3,11 +3,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig } from "vitepress";
 
-// The features of the map, written by tools/site/generate.mjs.
+// The features of the map in the groups of the site, written by tools/site/generate.mjs.
+type Feature = { name: string; id: string; horizon: string };
 const list = new URL("./features.json", import.meta.url);
-const features: { name: string; id: string }[] = existsSync(list)
+const groups: { text: string; items: Feature[] }[] = existsSync(list)
   ? JSON.parse(readFileSync(list, "utf8"))
   : [];
+
+// A feature that is not shipped carries its horizon in the sidebar.
+const featureItem = (f: Feature) => ({
+  text: f.horizon === "shipped" ? f.name : `${f.name} <span class="horizon">${f.horizon}</span>`,
+  link: `/reference/features/${f.id}`,
+});
 
 export default defineConfig({
   title: "emrys",
@@ -23,6 +30,7 @@ export default defineConfig({
     logo: "/logo.svg",
     nav: [
       { text: "Guide", link: "/guide/" },
+      { text: "Tutorials", link: "/tutorials/" },
       { text: "Reference", link: "/reference/" },
     ],
     sidebar: {
@@ -39,6 +47,23 @@ export default defineConfig({
           ],
         },
       ],
+      "/tutorials/": [
+        {
+          text: "Tutorials",
+          items: [{ text: "Overview", link: "/tutorials/" }],
+        },
+        {
+          text: "Test adapters",
+          collapsed: false,
+          items: [
+            { text: "The steps", link: "/tutorials/adapters/" },
+            { text: "C#", link: "/tutorials/adapters/csharp" },
+            { text: "Gleam", link: "/tutorials/adapters/gleam" },
+            { text: "Go", link: "/tutorials/adapters/go" },
+            { text: "TypeScript", link: "/tutorials/adapters/typescript" },
+          ],
+        },
+      ],
       "/reference/": [
         {
           text: "Reference",
@@ -50,12 +75,9 @@ export default defineConfig({
         },
         {
           text: "Features",
-          collapsed: false,
-          items: [
-            { text: "All features", link: "/reference/features/" },
-            ...features.map((f) => ({ text: f.name, link: `/reference/features/${f.id}` })),
-          ],
+          items: [{ text: "All features", link: "/reference/features/" }],
         },
+        ...groups.map((g) => ({ text: g.text, collapsed: false, items: g.items.map(featureItem) })),
       ],
     },
     search: { provider: "local" },

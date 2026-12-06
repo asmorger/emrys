@@ -11,7 +11,7 @@ note.
 - No brief is in work (`ls docs/briefs`). No feature has the horizon "now"
   (`emrys map next`): the Product Owner sets the order.
 - `tools/precommit` passes on main. All features of the map are shipped,
-  except `contract` and `packaging` (later).
+  except `contract` (later).
 - No finding is open (`emrys finding list`).
 - The material of the trial (prompt logs, measures, cold readers, the
   design log) and `tools/flow` were removed before the repository was
@@ -30,3 +30,4 @@ note.
 | Brief `delegated-advance`: one command takes a draft to "specified" under a delegation. Parked until there is a new delegation | Brief |
 | A cosmetic change of the model may not need a record (finding `advance-asks-a-record-for-a-change-of-the-model`, done) | Only if the cost shows in practice |
 | A contract between a pair of named stacks (finding `kit-words-engine-and-client-do-not-fit-one-tool`, done). Waits for a repository that compares a contract | Record, architect |
+| Groups of features in the map: a `group` field in `docs/feature-map.yml`, in place of the table `groupsOfSite` of the site generator (`tools/site/generate.mjs`), which groups the reference pages today. Do it when the groups matter outside the site, for example in `emrys map render` or `emrys map next`. Noted by Andrew Morger, 2026-12-06; it may be part of the question of how emrys scales to a very large surface of features | Brief: the format of the map |

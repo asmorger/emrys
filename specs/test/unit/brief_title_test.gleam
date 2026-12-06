@@ -153,7 +153,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Answer(
-            "ok    created docs/briefs/y.md\n      Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).",
+            "ok    created docs/briefs/y.md\n      Next: the Product Owner writes Part 1 with the skill emrys-brief.",
           ))
           |> or_fail_with("Windows template")
         },

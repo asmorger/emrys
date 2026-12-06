@@ -3,6 +3,10 @@
 emrys works with a few kinds of file. Each one has one job, and one
 owner. Behavior lives in one place only: the specifications.
 
+Few of these ideas are new. emrys puts known practices together, and
+gives them commands and checks. Each section links its sources, and
+[Where the ideas come from](#where-the-ideas-come-from) lists them all.
+
 ## The feature map
 
 `docs/feature-map.yml` lists what the team builds, in order. Each feature
@@ -23,10 +27,20 @@ A brief is one change, in two parts, in `docs/briefs/<name>.md`.
   call the architect; the decisions and the risks.
 
 A brief moves through `draft`, `proposed`, `accepted` and `specified`,
-and is deleted when its change merges. Its history stays in git. At the
+and is deleted when its change merges. On the
+[fast-forward](./process#the-fast-forward), one word of the Product
+Owner covers `proposed`, `accepted` and `specified`. Its history stays in git. At the
 close, each goal, row, non-goal and decision gets an **ending**: the
 specification or test that now holds it, a record that keeps its reason,
 or "expires".
+
+The brief borrows from two practices. Like the pitch of
+[Shape Up](https://basecamp.com/shapeup), it states the problem and the
+things that the change does not do before any work starts. Its rows of
+examples come from
+[Example Mapping](https://cucumber.io/blog/bdd/example-mapping-introduction/):
+real input and the expected result, which the Product Owner can judge
+without the code.
 
 ## Specifications
 
@@ -40,12 +54,63 @@ specification file carries the id of its feature.
 Specifications are a small share of the tests. The other tests keep their
 own names, and a brief can end a row on one of them.
 
+This is [Specification by Example](https://en.wikipedia.org/wiki/Specification_by_example),
+the practice that Gojko Adzic describes in his
+[book of the same name](https://gojko.net/books/specification-by-example/):
+the team agrees on the behavior with real examples, and the examples
+become tests that run, a documentation that cannot go stale. Like
+[behavior-driven development](https://en.wikipedia.org/wiki/Behavior-driven_development),
+the name of a specification is in the words of the domain. emrys writes
+no Gherkin: a specification is a test in your own test tool, and a
+[test adapter](./adapters) reads it.
+
 ## Records
 
-A record keeps one decision or one non-goal, and its reason, in
-`docs/records/`. Records are permanent: a later record supersedes an
-earlier one. There are levels: the product, each stack, and each
-feature. An architect accepts the records of a stack.
+Records are [Architecture Decision Records](https://adr.github.io/)
+(ADRs), at three levels. A record keeps one decision or one non-goal,
+and its reason, in `docs/records/`, in the form that Michael Nygard gave
+in [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions):
+a title, a status, the decision, the reason, and the consequences.
+Records are permanent: a later record supersedes an earlier one, and
+does not change it.
+
+| Level | Folder | What it keeps | Who accepts it |
+| --- | --- | --- | --- |
+| Product | `docs/records/product` | A decision or a non-goal for the whole product | The Product Owner |
+| Stack | `docs/records/<stack>`, one folder for each stack | A decision about how one stack is built and tested | The architect, before the code is built on it |
+| Feature | `docs/records/features/<id>` | The reason behind a choice in one feature, kept when its brief closes | The people who decided it in the brief |
+
+The three levels give a reason the right scope. A later brief reads the
+records of its level with `emrys context`, so an agent learns why the
+system is as it is before it changes it.
+
+## The architecture model
+
+The feature map says what the team builds and in which order. The
+architecture model says where each feature lives in the system, and how
+a change moves through it. It is a [LikeC4](https://likec4.dev/) model,
+in the levels of the [C4 model](https://c4model.com/): the people, the
+systems, and the containers of each system. Its folder is `MODEL_DIR` in
+the settings, `docs/architecture/` by default.
+
+The model is part of the process, not only a drawing:
+
+- `emrys ready` asks for a model before the first brief.
+- `emrys context` names the model for each brief, because a change can
+  change the architecture.
+- A change of the model is a review trigger: Part 2 says
+  "Architecture: yes", a stack record gives the reason, and the
+  architect reviews it. `emrys brief close` compares that line with the
+  files of the model that the change touched.
+
+The gate of the emrys repository goes further, and a team can do the
+same: it validates the model, compares its containers with the imports of
+the code, and compares each view of a change with the statuses and the
+people of the process. A view that says more than the process fails the
+gate.
+
+The views on these pages, the people below and
+[the flow of a change](./process), come from the model of emrys itself.
 
 ## Findings
 
@@ -71,3 +136,35 @@ pattern of file names, the form of its feature id, and a test adapter.
 | Architect | The records of the stacks, and the approval of an implementation |
 | Developer | Writes Part 2, the specifications and the code, with an agent |
 | Agent | Nothing. It types the work between the decisions, and names the person in each commit |
+
+The Product Owner is the role of the same name in
+[Scrum](https://scrumguides.org/scrum-guide.html): one person who owns
+what is built and in which order.
+
+## Where the ideas come from
+
+- [Specification by Example](https://en.wikipedia.org/wiki/Specification_by_example),
+  and the [book by Gojko Adzic](https://gojko.net/books/specification-by-example/):
+  examples that become tests, and the tests as documentation.
+- [Behavior-driven development](https://en.wikipedia.org/wiki/Behavior-driven_development):
+  specifications in the words of the domain.
+- [Example Mapping](https://cucumber.io/blog/bdd/example-mapping-introduction/):
+  rules and examples, agreed before the code.
+- [Architecture Decision Records](https://adr.github.io/), from
+  [Michael Nygard](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions):
+  one decision and its reason in one short file.
+- The [C4 model](https://c4model.com/), drawn and checked with
+  [LikeC4](https://likec4.dev/): the architecture at the level of its
+  boundaries.
+- [Shape Up](https://basecamp.com/shapeup): a short written pitch, and the
+  things that a change does not do.
+- [The Scrum Guide](https://scrumguides.org/scrum-guide.html): the role of
+  the Product Owner.
+- [Ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/):
+  the core of emrys knows no test tool, and a small adapter connects
+  each one.
+- Spec-driven development for coding agents, such as
+  [OpenSpec](https://openspec.dev/) and
+  [Spec Kit](https://github.com/github/spec-kit): the
+  [fast-forward](/reference/features/fast-forward) of a brief comes from
+  the fast-forward of OpenSpec.

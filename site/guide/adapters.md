@@ -3,7 +3,7 @@
 emrys knows no language and no test tool. Each stack of a repository has
 a **test adapter**: a command that runs the specifications of that stack
 and answers a few questions about them. With an adapter, emrys works for
-Gleam, Go, Rust, .NET or anything else that has tests.
+Gleam, Go, Rust, C# or anything else that has tests.
 
 ## Where the adapter is named
 
@@ -29,27 +29,14 @@ What emrys does with the answers is on the [Feature](/reference/features/feature
 [Check](/reference/features/check), [Ready](/reference/features/ready) and
 [Stacks](/reference/features/stacks) pages.
 
-## A small adapter
+## Examples
 
-An adapter can be a short script. This one, in shell, is for a Go stack
-whose specifications are subtests with the feature id in their name:
-
-```sh
-#!/bin/sh
-# results <feature> | render <feature> pending|all|tests
-case "$1 $3" in
-  "results "*)
-    go test ./... -run "Spec/$2" -v -json | your-converter --results ;;
-  "render pending"|"render all")
-    go test ./... -run "Spec/$2" -v -json | your-converter --render "$3" ;;
-  "render tests")
-    go test ./... -run "Test" -v -json | your-converter --tests "$2" ;;
-esac
-```
-
-The converter reads the test tool's report and prints the lines above.
-The adapter of the emrys repository itself, `tools/adapters/emrys.mjs`,
-reads the JSON report of its Gleam test tool, and is a complete example.
+An adapter is often a short script. It runs the test tool once, reads
+its report or the source of the specifications, and prints the lines
+above. The [tutorials](/tutorials/adapters/) make one for four stacks:
+[C#](/tutorials/adapters/csharp), [Gleam](/tutorials/adapters/gleam)
+(the adapter of emrys itself), [Go](/tutorials/adapters/go), and
+[TypeScript](/tutorials/adapters/typescript).
 
 ## One record for each stack
 

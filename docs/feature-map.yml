@@ -60,5 +60,15 @@ features:
   - id: packaging
     name: Install emrys
     outcome: A person installs emrys and runs it with no build.
-    horizon: now
+    horizon: shipped
     after: [usage]
+  - id: skills
+    name: Install the skills
+    outcome: A person installs the skills of emrys for their agent, in their profile or in a project, with names that do not collide with other skills.
+    horizon: shipped
+    after: [packaging]
+  - id: fast-forward
+    name: Fast-forward a brief
+    outcome: An agent drafts the brief, the plan and the pending specifications in one run, and the Product Owner reads them and gives one word for the three statuses.
+    horizon: shipped
+    after: [advance]
