@@ -31,6 +31,7 @@ a requirement. A person decides each step.
 | A home page has `layout: home`, a hero and features; the brand colours are CSS variables such as `--vp-c-brand-1`, in a theme that extends the default one | vitepress.dev/reference/default-theme-home-page, /guide/extending-default-theme |
 | `<!--@include: path-->` puts a file, or part of it, into a page when it is built | vitepress.dev/guide/markdown |
 | GitHub Pages: `base: '/<repo>/'`, Pages source "GitHub Actions", a workflow with `actions/upload-pages-artifact` and `actions/deploy-pages` | vitepress.dev/guide/deploy |
+| 2026-12-05: the latest releases are checkout v7, setup-node v7, configure-pages v6, upload-pages-artifact v5 (input `path`), deploy-pages v5; setup-beam v1 has OTP up to 29 on `ubuntu-24.04` | `gh api repos/<action>/releases/latest`, their `action.yml` and README |
 | `emrys feature specs usage` gives Markdown ("# Specifications of ...", "## Core: ...", "- sentence") in about 3 seconds | run here |
 | `emrys help --json` gives an OpenCLI document of all commands (engine record 0018) | run here |
 
@@ -48,7 +49,7 @@ a full build with 12 generated feature pages.
 | 5 | The written pages: home (hero and features), getting started, the concepts (brief and its statuses, the map, records, findings, stacks, "agents type, people approve"), the process step by step, how to write a test adapter (linking engine records 0009, 0011 and 0020), the skills | Writing | Product Owner: each page, in its pull request. Done 2026-12-03 |
 | 6 | The look: a logo, the colours, the fonts; a diagram of the flow from the LikeC4 model (an exported view, or the model site under `site/public/`), not a second drawing in Mermaid | Design | Andrew Morger. Done 2026-12-03 (engine record 0023 for the colours of the model) |
 | 7 | `AGENTS.md` and the README name the site, and the rule for its pages | Kit change | Architect. Done 2026-12-03 |
-| 8 | Deploy: the GitHub Pages workflow, `base` for the repository, and the Pages setting | Outward-facing | Andrew Morger: when the public repository exists |
+| 8 | Deploy: the GitHub Pages workflow, `base` for the repository, and the Pages setting | Outward-facing | Andrew Morger. Done 2026-12-05: `.github/workflows/pages.yml` runs only in the public repository; Pages source "GitHub Actions"; https://asmorger.github.io/emrys/ |
 
 Steps 1 to 4 come first, in order. Step 5 can start after step 3, one
 page at a time. Step 8 waits for the public repository.
