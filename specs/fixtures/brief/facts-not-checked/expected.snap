@@ -1,0 +1,4 @@
+FAIL  docs/briefs/t.md: "## Verified facts" has no row. Record one fact with the command or the file that you checked.
+FAIL  docs/briefs/t.md: A row in "## Verified facts" has an empty "How it was checked" column.
+2 fault(s). Correct them and run the command again.
+exit code 1

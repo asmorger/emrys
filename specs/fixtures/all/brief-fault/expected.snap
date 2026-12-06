@@ -1,0 +1,5 @@
+FAIL  docs/briefs/x.md: Feature "zz" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+ok    checked 1 records
+ok    checked 1 specification files for a feature id
+1 fault(s). Correct them and run the command again.
+exit code 1

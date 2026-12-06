@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: "## Why" is empty. Write the problem, and why now.
+1 fault(s). Correct them and run the command again.
+exit code 1

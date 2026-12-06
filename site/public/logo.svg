@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="emrys: a star whose lowest ray is a check mark">
+  <defs>
+    <linearGradient id="emrys-star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7B6BD6"/>
+      <stop offset="1" stop-color="#5B4BB7"/>
+    </linearGradient>
+  </defs>
+  <!-- A four-pointed star: top, right and left rays, and a short lower ray. -->
+  <path fill="url(#emrys-star)" d="M32 3 C33.6 15.5 36.5 20.4 49 22.5 C36.5 24.6 33.6 29.5 32 38 C30.4 29.5 27.5 24.6 15 22.5 C27.5 20.4 30.4 15.5 32 3 Z"/>
+  <!-- The lowest ray continues as a check mark, in gold. -->
+  <path fill="none" stroke="#D9A441" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" d="M21 43 L30 53 L50 31"/>
+  <!-- Two small stars. -->
+  <path fill="#D9A441" d="M51 6 C51.5 9.2 52.3 10 55.5 10.5 C52.3 11 51.5 11.8 51 15 C50.5 11.8 49.7 11 46.5 10.5 C49.7 10 50.5 9.2 51 6 Z"/>
+  <path fill="#7B6BD6" d="M12 38 C12.4 40.4 13 41 15.4 41.4 C13 41.8 12.4 42.4 12 44.8 C11.6 42.4 11 41.8 8.6 41.4 C11 41 11.6 40.4 12 38 Z"/>
+</svg>

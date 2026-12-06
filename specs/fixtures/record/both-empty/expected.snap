@@ -1,0 +1,5 @@
+FAIL  docs/records/engine/0001-x.md: "## Decision or non-goal" is empty.
+FAIL  docs/records/engine/0001-x.md: "## Reason" is empty. A record without a reason has no value.
+ok    checked 1 records
+2 fault(s). Correct them and run the command again.
+exit code 1

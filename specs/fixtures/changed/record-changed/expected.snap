@@ -1,0 +1,9 @@
+warn  docs/briefs/x.md: Feature "zz" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+FAIL  docs/records/engine/1.md: Status is "bad". Use proposed, accepted, or superseded.
+FAIL  docs/records/engine/1.md: "## Decision or non-goal" is empty.
+FAIL  docs/records/engine/1.md: "## Reason" is empty. A record without a reason has no value.
+ok    checked 1 records
+warn  specs/test/core/x_test.gleam carries no feature id of docs/feature-map.yml. Add the id of its feature, in the form that the stack records give.
+ok    checked 1 specification files for a feature id
+3 fault(s). Correct them and run the command again.
+exit code 1

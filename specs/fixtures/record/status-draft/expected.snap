@@ -1,0 +1,4 @@
+FAIL  docs/records/engine/0001-x.md: Status is "draft". Use proposed, accepted, or superseded.
+ok    checked 1 records
+1 fault(s). Correct them and run the command again.
+exit code 1

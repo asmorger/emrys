@@ -1,0 +1,10 @@
+ok    created docs/records/client/0001-odd.md
+      Write one decision or one non-goal, and its reason. Do not describe behavior.
+exit code 0
+--- docs/records/client/0001-odd.md
+# 0001. <title>
+## keep
+# 0001. <title>
+Date: 2026-12-02
+Level: client
+end

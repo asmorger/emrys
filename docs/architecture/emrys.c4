@@ -1,0 +1,181 @@
+specification {
+  // The colours of emrys (engine record 0023): purple for emrys, gold for
+  // the actors, and grey for the systems outside it.
+  color emrys-purple #5B4BB7
+  color emrys-gold #C8902E
+
+  element actor {
+    style {
+      shape person
+      color emrys-gold
+    }
+  }
+  element system {
+    style {
+      color emrys-purple
+    }
+  }
+  element container {
+    style {
+      color emrys-purple
+    }
+  }
+  tag external
+}
+
+model {
+  productOwner = actor 'Product Owner' {
+    description 'Decides the intent of a change, each status of a brief, and shipped'
+  }
+  developer = actor 'Developer' {
+    description 'Writes Part 2, the specifications and the code, with an agent'
+  }
+  architect = actor 'Architect' {
+    description 'Accepts the records of the stacks and approves the implementation'
+  }
+  agent = actor 'Agent' {
+    description 'Types the work between the decisions of the people. Decides nothing'
+  }
+  person = actor 'A person' {
+    description 'Whoever the team lets merge a pull request, when PULL_REQUESTS=yes'
+  }
+
+  emrys = system 'emrys' {
+    description 'The command line that runs the process'
+
+    command = container 'Command for Node' {
+      description 'app/bin/emrys.mjs: starts the edge'
+      metadata {
+        paths 'app/bin'
+      }
+    }
+    edge = container 'Edge' {
+      description 'Reads and writes files, starts programs, and gives the core its Files'
+      metadata {
+        paths 'app/src/emrys.gleam app/src/emrys_ffi.mjs'
+        uses 'argv gleam/ shellout simplifile'
+      }
+    }
+    core = container 'Core' {
+      description 'The rules of the process, as functions: no file, no program, no clock'
+      metadata {
+        paths 'app/src/emrys/'
+        uses 'gleam/int gleam/json gleam/list gleam/result gleam/string yamleam'
+      }
+    }
+    specs = container 'Specifications and tests' {
+      description 'specs/: dream_test on Erlang. Specifications, unit tests and recorded cases'
+      metadata {
+        paths 'specs/test'
+      }
+    }
+    adapter = container 'Test adapter' {
+      description 'tools/adapters/emrys.mjs: runs the specifications and reads their report'
+    }
+    gate = container 'Gate' {
+      description 'tools/precommit and its steps'
+    }
+    site = container 'Documentation site' {
+      description 'site/: VitePress. Written pages, and reference pages generated from emrys when the site is built'
+    }
+
+    command -> edge 'starts'
+    edge -> core 'calls with Files'
+    specs -> core 'tests'
+    specs -> command 'runs'
+    adapter -> specs 'runs, and reads the report'
+    gate -> specs 'runs'
+    gate -> command 'runs emrys check'
+    site -> command 'runs emrys help --json, then emrys feature specs <feature>'
+  }
+
+  repository = system 'The repository' {
+    description 'The briefs, the records, the feature map, the specifications and the findings'
+  }
+  git = system 'git' {
+    #external
+    style {
+      color gray
+    }
+  }
+  tools = system 'Gleam, Erlang and Node' {
+    #external
+    style {
+      color gray
+    }
+  }
+
+  edge -> repository 'reads and writes'
+  edge -> git 'starts'
+  edge -> adapter 'starts the command of the settings'
+  specs -> tools 'run on'
+  adapter -> tools 'runs gleam'
+  site -> tools 'builds with VitePress on Node'
+
+  productOwner -> agent 'gives the intent and the decisions'
+  developer -> agent 'works with'
+  architect -> agent 'accepts records, approves'
+  agent -> command 'runs emrys'
+}
+
+views {
+  view index {
+    title 'emrys: the context'
+    include *
+  }
+
+  view containers of emrys {
+    title 'emrys: the containers'
+    include *
+  }
+
+  dynamic view change {
+    title 'A change, from request to shipped'
+    variant sequence
+    include productOwner, agent, command, git, architect
+
+    productOwner -> agent 'asks for a change'
+    agent -> command 'emrys brief new <name> <feature>'
+    agent -> productOwner 'shows a draft of Part 1'
+    productOwner -> agent 'proposed'
+    agent -> command 'emrys brief advance <name> --by Product Owner'
+    command -> git 'creates plan/<name>, commits'
+    agent -> productOwner 'shows Part 2'
+    productOwner -> agent 'accepted'
+    agent -> command 'emrys brief advance <name> --by Product Owner'
+    agent -> productOwner 'shows the pending specifications'
+    productOwner -> agent 'specified'
+    agent -> command 'emrys brief advance <name> --by Product Owner'
+    command -> git 'merges plan/<name>, creates impl/<name>'
+    agent -> command 'code, then emrys brief close <name>'
+    agent -> architect 'asks for the approval'
+    architect -> agent 'approved'
+    agent -> command 'emrys brief advance <name> --by Architect'
+    command -> git 'merges impl/<name> into main'
+    agent -> productOwner 'shows the specifications of the feature'
+    productOwner -> agent 'shipped'
+  }
+
+  dynamic view changeWithPullRequests {
+    title 'A change, with PULL_REQUESTS=yes'
+    description 'The same change, where a person merges each pull request and emrys does not merge'
+    variant sequence
+    include productOwner, agent, command, git, architect, person
+
+    productOwner -> agent 'specified'
+    agent -> command 'emrys brief advance <name> --by Product Owner'
+    command -> git 'commits on plan/<name>, does not merge'
+    agent -> person 'names the planning pull request to open'
+    person -> git 'merges the planning pull request'
+    agent -> command 'emrys brief advance <name> --by <that person>'
+    command -> git 'creates impl/<name>'
+    agent -> command 'code, then emrys brief close <name>'
+    agent -> architect 'asks for the approval'
+    architect -> agent 'approved'
+    agent -> command 'emrys brief advance <name> --by Architect'
+    agent -> person 'names the implementation pull request to open'
+    person -> git 'merges the implementation pull request'
+    agent -> productOwner 'shows the specifications of the feature'
+    productOwner -> agent 'shipped'
+  }
+}

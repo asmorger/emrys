@@ -1,0 +1,8 @@
+brief   notes/y.md
+status  accepted
+next    Write the specifications as stubs in each stack that Part 2 names. Give the output of
+        "emrys feature pending <feature>" to the Product Owner. STOP.
+        The Product Owner decides "specified". Then: emrys brief advance y --by <Product Owner>
+skill   .agents/skills/specify/SKILL.md
+who     developer, then Product Owner
+exit code 0

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# premerge: the check before a merge into the main branch, and before a person
+# is asked to approve one. It runs tools/precommit, then builds the
+# documentation site, which generates its reference pages from emrys and fails
+# on a dead link (engine record 0022). It stops at the first step that fails.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT" || exit 2
+
+tools/precommit || { echo "premerge: FAILED at tools/precommit"; exit 1; }
+echo "[site] generate and build"
+npm run --silent site:build > build/premerge-site.log 2>&1 || {
+  cat build/premerge-site.log
+  echo "premerge: FAILED at the documentation site (the log is in build/premerge-site.log)"
+  exit 1
+}
+echo "premerge: ok"

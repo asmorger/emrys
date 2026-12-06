@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# All specifications. A stub (pending) does not fail the run. The command-line ones run the Node build of step 20.
+(cd specs && gleam test)

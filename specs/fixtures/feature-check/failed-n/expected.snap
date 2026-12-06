@@ -1,0 +1,5 @@
+      engine: failed	two bad
+      client: failed	three
+      n (next): 1 passed, 2 failed, 0 pending, brief in work: no
+ok    feature n
+exit code 0

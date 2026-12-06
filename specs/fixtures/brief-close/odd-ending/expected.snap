@@ -1,0 +1,3 @@
+FAIL  Non-goals: "- n (odd: x)" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).
+The brief stays. Correct the lines above and run the command again.
+exit code 1

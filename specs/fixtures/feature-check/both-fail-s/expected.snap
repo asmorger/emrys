@@ -1,0 +1,6 @@
+FAIL  tools/adapters/engine results s did not run.
+FAIL  tools/adapters/client results s did not run.
+      s (shipped): 0 passed, 0 failed, 0 pending, brief in work: no
+FAIL  Feature "s" is shipped, and it has no specification.
+3 fault(s). Correct them and run the command again.
+exit code 1

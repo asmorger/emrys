@@ -1,0 +1,371 @@
+//// The command line of emrys, as a pure function: arguments in, an outcome
+//// out. It prints nothing, and gets the files through functions, so it runs
+//// on both targets.
+
+import emrys/brief_advance
+import emrys/brief_close
+import emrys/brief_next
+import emrys/brief_status
+import emrys/checks.{type Printed, Fault, FileFault, Line}
+import emrys/commands.{type Id}
+import emrys/context
+import emrys/feature_check
+import emrys/feature_map.{type Feature}
+import emrys/feature_pages
+import emrys/files.{type Files}
+import emrys/finding
+import emrys/map_next
+import emrys/map_render
+import emrys/new_brief
+import emrys/new_record
+import emrys/opencli
+import emrys/ready
+import emrys/specification
+import gleam/int
+import gleam/list
+import gleam/result
+import gleam/string
+
+pub const version = "0.1.0"
+
+/// What a run of the command gives: the text to print, and the exit code.
+/// A refusal goes to the error stream, with a code that is not 0. A report is
+/// the answer that a person asked for, and it has faults.
+pub type Outcome {
+  Answer(text: String)
+  Report(text: String)
+  Refusal(text: String, exit_code: Int)
+}
+
+pub fn run(arguments: List(String), files: Files) -> Outcome {
+  case
+    list.split_while(arguments, fn(word) {
+      !list.contains(commands.help_flags, word)
+    })
+  {
+    #(before, [_, ..]) -> Answer(help_of_words(before))
+    #(_, []) ->
+      case arguments {
+        [] -> Answer(commands.list_text())
+        ["--version"] -> Answer(version_text())
+        words -> dispatch(words, files)
+      }
+  }
+}
+
+/// The command that the words name, run with the rest of the words.
+fn dispatch(words: List(String), files: Files) -> Outcome {
+  case commands.named(words) {
+    Ok(#(command, rest)) ->
+      case handle(command.id, files, rest) {
+        Ok(outcome) -> outcome
+        Error(Nil) ->
+          case command.wrong_form {
+            commands.ShowForm -> Refusal(commands.use_form(command.id), 2)
+            commands.NotACommand ->
+              Refusal(commands.not_a_command_form(words), 2)
+          }
+      }
+    Error(Nil) ->
+      case commands.group(words) {
+        Ok(group) -> Answer(commands.group_text(group))
+        Error(Nil) -> Refusal(commands.not_a_command(words), 2)
+      }
+  }
+}
+
+/// The help before a --help or -h: of the longest command that the words
+/// name, or of their group, or the list.
+fn help_of_words(words: List(String)) -> String {
+  case commands.named(words) {
+    Ok(#(command, _)) -> commands.command_text(command)
+    Error(Nil) ->
+      case commands.group(list.take(words, 1)) {
+        Ok(group) -> commands.group_text(group)
+        Error(Nil) -> commands.list_text()
+      }
+  }
+}
+
+/// `emrys help <words>`: the words must name a command or a group.
+fn help(words: List(String)) -> Outcome {
+  case commands.named(words), commands.group(words) {
+    Ok(#(command, [])), _ -> Answer(commands.command_text(command))
+    _, Ok(group) -> Answer(commands.group_text(group))
+    _, _ -> Refusal(commands.not_a_command(words), 2)
+  }
+}
+
+fn version_text() -> String {
+  "emrys " <> version
+}
+
+/// What a command does with the words after its own. Error(Nil) when their
+/// form is wrong: the table says what the person sees then.
+fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
+  case id, words {
+    commands.Help, [] -> Ok(Answer(commands.list_text()))
+    commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
+    commands.Help, words -> Ok(help(words))
+    commands.Version, [] -> Ok(Answer(version_text()))
+    commands.Check, [] -> Ok(outcome(checks.all(files)))
+    commands.Check, ["--changed"] -> Ok(outcome(checks.changed(files)))
+    commands.MapCheck, [] -> Ok(outcome(checks.map(files)))
+    commands.MapNext, [] -> Ok(map_next(files))
+    commands.MapRender, [] -> Ok(map_render(files))
+    commands.Context, [name] -> Ok(context_lines(files, name))
+    commands.FindingNew, [slug] -> Ok(finding_new(files, slug))
+    commands.FindingList, [] ->
+      Ok(Answer(finding.lines(files) |> string.join("\n")))
+    commands.RecordNew, [level, slug] -> Ok(record_new(files, level, slug, ""))
+    commands.RecordNew, ["feature", slug, feature] ->
+      Ok(record_new(files, "feature", slug, feature))
+    commands.RecordCheck, paths -> Ok(outcome(checks.records(files, paths)))
+    commands.BriefNext, [name] -> Ok(brief_next(files, name))
+    commands.BriefStatus, [name, new] -> Ok(set_status(files, name, new))
+    commands.BriefAdvance, words -> brief_advance(files, words)
+    commands.BriefClose, [name] -> Ok(brief_close(files, name))
+    commands.BriefNew, [name] -> Ok(brief_new(files, name, ""))
+    commands.BriefNew, [name, feature] -> Ok(brief_new(files, name, feature))
+    commands.BriefCheck, names -> Ok(outcome(checks.briefs(files, names)))
+    commands.FeatureCheck, [feature] -> Ok(feature_check(files, feature))
+    commands.FeaturePending, [feature] ->
+      Ok(feature_page(files, feature_pages.Pending, feature))
+    commands.FeatureSpecs, [feature] ->
+      Ok(feature_page(files, feature_pages.Specs, feature))
+    commands.FeatureSpecs, [feature, "--all"] ->
+      Ok(feature_page(files, feature_pages.Full, feature))
+    commands.Ready, [] ->
+      Ok(case ready.lines(files) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(lines) -> Report(string.join(lines, "\n"))
+      })
+    commands.SpecCheck, [] -> Ok(outcome(checks.specifications(files)))
+    commands.SpecSearch, [word] if word != "" -> Ok(spec_search(files, word))
+    commands.BriefClose, _
+    | commands.BriefNew, _
+    | commands.BriefNext, _
+    | commands.BriefStatus, _
+    | commands.Check, _
+    | commands.Context, _
+    | commands.FeatureCheck, _
+    | commands.FeaturePending, _
+    | commands.FeatureSpecs, _
+    | commands.FindingList, _
+    | commands.FindingNew, _
+    | commands.MapCheck, _
+    | commands.MapNext, _
+    | commands.MapRender, _
+    | commands.Ready, _
+    | commands.RecordNew, _
+    | commands.SpecCheck, _
+    | commands.SpecSearch, _
+    | commands.Version, _
+    -> Error(Nil)
+  }
+}
+
+pub fn exit_code(outcome: Outcome) -> Int {
+  case outcome {
+    Answer(_) -> 0
+    Report(_) -> 1
+    Refusal(exit_code:, ..) -> exit_code
+  }
+}
+
+/// An answer, or a report with the count of its faults.
+fn outcome(printed: List(Printed)) -> Outcome {
+  let text =
+    list.map(printed, fn(line) {
+      case line {
+        Line(text:) -> text
+        Fault(text:) | FileFault(text:, ..) -> "FAIL  " <> text
+      }
+    })
+    |> string.join("\n")
+  case list.count(printed, checks.is_fault) {
+    0 -> Answer(text)
+    count ->
+      Report(
+        text
+        <> "\n"
+        <> int.to_string(count)
+        <> " fault(s). Correct them and run the command again.",
+      )
+  }
+}
+
+fn map_next(files: Files) -> Outcome {
+  use features <- with_features(files)
+  map_next.lines(features, checks.brief_texts(files))
+}
+
+fn map_render(files: Files) -> Outcome {
+  use features <- with_features(files)
+  map_render.lines(features, checks.brief_texts(files), checks.record_count(
+    files,
+    _,
+  ))
+}
+
+/// A map that cannot be read gives its fault alone, with no count.
+fn with_features(
+  files: Files,
+  lines: fn(List(Feature)) -> List(String),
+) -> Outcome {
+  case checks.features(files) {
+    Ok(features) -> Answer(lines(features) |> string.join("\n"))
+    Error(fault) -> Report("FAIL  " <> fault)
+  }
+}
+
+fn context_lines(files: Files, name: String) -> Outcome {
+  case context.lines(files, name) {
+    Ok(lines) -> Answer(string.join(lines, "\n"))
+    Error(fault) -> Report("FAIL  " <> fault)
+  }
+}
+
+fn feature_check(files: Files, feature: String) -> Outcome {
+  case feature_check.lines(files, feature) {
+    Ok(printed) -> outcome(printed)
+    Error(fault) -> Report("FAIL  " <> fault)
+  }
+}
+
+fn feature_page(
+  files: Files,
+  page: feature_pages.Page,
+  feature: String,
+) -> Outcome {
+  case feature_pages.lines(files, page, feature) {
+    Ok(lines) -> Answer(string.join(lines, "\n"))
+    Error(lines) -> Report(string.join(lines, "\n"))
+  }
+}
+
+fn spec_search(files: Files, word: String) -> Outcome {
+  case checks.specification_paths(files) {
+    [] ->
+      Report(
+        "FAIL  No specification files in "
+        <> string.join(checks.specification_folders(files), " or ")
+        <> ".",
+      )
+    paths ->
+      Answer(
+        list.flat_map(paths, fn(path) {
+          files.read(path)
+          |> result.unwrap("")
+          |> specification.search(path, _, word)
+        })
+        |> string.join("\n"),
+      )
+  }
+}
+
+fn finding_new(files: Files, slug: String) -> Outcome {
+  create(files, finding.new(files, slug), [
+    "Write what happened, what you expected, and the change that you propose.",
+  ])
+}
+
+fn brief_next(files: Files, name: String) -> Outcome {
+  let path = checks.brief_path(name)
+  case files.read(path) {
+    Error(Nil) ->
+      Report(
+        "FAIL  Use: emrys brief next <name>. " <> path <> " does not exist.",
+      )
+    Ok(text) ->
+      case brief_next.lines(files, path, text) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(lines) -> Report(string.join(lines, "\n"))
+      }
+  }
+}
+
+fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
+  case brief_advance.asked(words) {
+    brief_advance.NotAsked -> Error(Nil)
+    brief_advance.NoPerson(name) ->
+      Ok(Refusal(brief_advance.no_person(name), 2))
+    brief_advance.Asked(name, by) ->
+      Ok(case brief_advance.advance(files, name, by) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(lines) -> Report(string.join(lines, "\n"))
+      })
+  }
+}
+
+fn set_status(files: Files, name: String, new: String) -> Outcome {
+  case brief_status.change(files, name, new) {
+    Error(lines) -> Report("FAIL  " <> string.join(lines, "\n"))
+    Ok(change) -> {
+      case files.write(change.path, change.text) {
+        Error(Nil) ->
+          Report("FAIL  " <> change.path <> " could not be written.")
+        Ok(Nil) -> Answer("ok    " <> string.join(change.lines, "\n      "))
+      }
+    }
+  }
+}
+
+fn brief_close(files: Files, name: String) -> Outcome {
+  case brief_close.close(files, name) {
+    Ok(lines) -> Answer(string.join(lines, "\n"))
+    Error(lines) -> Report(string.join(lines, "\n"))
+  }
+}
+
+fn brief_new(files: Files, name: String, feature: String) -> Outcome {
+  create(files, new_brief.new(files, name, feature), [
+    "Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).",
+  ])
+}
+
+fn record_new(
+  files: Files,
+  level: String,
+  slug: String,
+  feature: String,
+) -> Outcome {
+  case new_record.level_refusal(files, level) {
+    Error(refusal) -> Refusal(refusal, 2)
+    Ok(Nil) -> record_new_of_a_level(files, level, slug, feature)
+  }
+}
+
+fn record_new_of_a_level(
+  files: Files,
+  level: String,
+  slug: String,
+  feature: String,
+) -> Outcome {
+  create(files, new_record.new(files, level, slug, feature), [
+    "Write one decision or one non-goal, and its reason. Do not describe behavior.",
+  ])
+}
+
+/// Write a new file, and tell the person what to do with it.
+fn create(
+  files: Files,
+  new: Result(#(String, String), String),
+  notes: List(String),
+) -> Outcome {
+  case new {
+    Error(fault) -> Report("FAIL  " <> fault)
+    Ok(#(path, text)) ->
+      case files.write(path, text) {
+        Error(Nil) -> Report("FAIL  " <> path <> " could not be written.")
+        Ok(Nil) ->
+          Answer(
+            [
+              "ok    created " <> path,
+              ..list.map(notes, fn(note) { "      " <> note })
+            ]
+            |> string.join("\n"),
+          )
+      }
+  }
+}

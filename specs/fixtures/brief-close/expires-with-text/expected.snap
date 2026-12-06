@@ -1,0 +1,3 @@
+FAIL  Non-goals: "- n (expires: later)": write (expires) with no text. If a specification states this line, end it with (spec: <name>).
+The brief stays. Correct the lines above and run the command again.
+exit code 1

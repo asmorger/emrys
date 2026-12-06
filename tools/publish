@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# publish: copy main to the public repository as one new commit.
+#
+# Two repositories hold emrys. The private one (remote "origin", emrys-src)
+# has the full history. The public one (remote "public", emrys) has a clean
+# history: each publish adds one commit with the tree of main, on top of the
+# last published commit. The private history never reaches the public one
+# (finding 2026-12-03-prepare-the-repository-for-the-public).
+#
+# Usage: tools/publish "<message of the public commit>"
+#
+# It stops when main is not the same as origin/main, when tools/premerge fails,
+# or when main has nothing new for the public repository. The remote "public"
+# has no push URL, so a plain "git push public" fails: this script pushes to
+# its fetch URL.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+REMOTE=public
+BRANCH=main
+
+msg="${1:-}"
+[ -n "$msg" ] || { echo 'publish: give the message of the public commit: tools/publish "<message>"'; exit 2; }
+
+url="$(git remote get-url "$REMOTE")" || { echo "publish: there is no remote \"$REMOTE\""; exit 2; }
+
+git fetch --quiet origin "$BRANCH"
+[ "$(git rev-parse "$BRANCH")" = "$(git rev-parse "origin/$BRANCH")" ] || {
+  echo "publish: $BRANCH is not the same as origin/$BRANCH. Push the private repository first."
+  exit 1
+}
+
+if [ "$(git rev-parse --abbrev-ref HEAD)" = "$BRANCH" ] && git diff --quiet HEAD; then
+  tools/premerge || { echo "publish: FAILED at tools/premerge"; exit 1; }
+else
+  echo "publish: check out $BRANCH with no changes, so that tools/premerge checks what is published."
+  exit 1
+fi
+
+tree="$(git rev-parse "$BRANCH^{tree}")"
+parent=""
+if git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+  git fetch --quiet "$url" "$BRANCH"
+  parent="$(git rev-parse FETCH_HEAD)"
+  [ "$(git rev-parse "$parent^{tree}")" != "$tree" ] || { echo "publish: the public repository already has this tree"; exit 0; }
+fi
+
+commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "$msg")"
+git push "$url" "$commit:refs/heads/$BRANCH"
+git update-ref "refs/remotes/$REMOTE/$BRANCH" "$commit"
+echo "publish: ok, $(git rev-parse --short "$commit") on $REMOTE/$BRANCH"

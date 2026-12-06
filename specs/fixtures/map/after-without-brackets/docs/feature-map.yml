@@ -1,0 +1,5 @@
+features:
+  - id: a
+    name: A
+    horizon: now
+    after: b, c

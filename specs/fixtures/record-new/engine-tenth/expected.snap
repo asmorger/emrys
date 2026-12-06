@@ -1,0 +1,19 @@
+ok    created docs/records/engine/0010-ten.md
+      Write one decision or one non-goal, and its reason. Do not describe behavior.
+exit code 0
+--- docs/records/engine/0010-ten.md
+# 0010. <title>
+
+Status: proposed
+Date: 2026-12-02
+Level: engine
+Superseded by:
+
+## Decision or non-goal
+<One decision, or one thing that the product or the feature does not do. Two or three sentences.>
+
+## Reason
+<Why. What was the situation, and which alternatives did the team reject?>
+
+## Consequences
+<What is now easier, and what is now harder.>

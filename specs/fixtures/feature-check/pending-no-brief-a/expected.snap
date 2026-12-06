@@ -1,0 +1,4 @@
+      a (now): 1 passed, 0 failed, 1 pending, brief in work: no
+FAIL  Feature "a" has 1 pending specifications and no brief. Pending work must belong to a brief in work.
+1 fault(s). Correct them and run the command again.
+exit code 1

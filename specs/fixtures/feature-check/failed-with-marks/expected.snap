@@ -1,0 +1,6 @@
+      engine: failed	says "a" | b \ $HOME `x`
+      engine: failed	é & <b>
+      s (shipped): 0 passed, 2 failed, 0 pending, brief in work: no
+FAIL  Feature "s" is shipped, and 2 of its specifications fail.
+1 fault(s). Correct them and run the command again.
+exit code 1

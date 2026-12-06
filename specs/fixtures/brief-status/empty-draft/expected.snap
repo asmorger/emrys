@@ -1,0 +1,7 @@
+FAIL  docs/briefs/x.md cannot become "proposed":
+      - "## Why" is empty. Write the problem, and why now.
+      - "## Done when" is empty. Write one sentence that a person can check.
+      - "## Goals" has no item.
+      - "## Non-goals" has no item. Write one thing that this change does not do.
+      - "## Examples from the domain" has no row with a source. Add one row of real input and expected output.
+exit code 1

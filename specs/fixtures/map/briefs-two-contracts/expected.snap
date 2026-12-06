@@ -1,0 +1,3 @@
+FAIL  Two briefs change the contract: docs/briefs/x.md docs/briefs/y.md. Only one change to the contract can be in work.
+1 fault(s). Correct them and run the command again.
+exit code 1

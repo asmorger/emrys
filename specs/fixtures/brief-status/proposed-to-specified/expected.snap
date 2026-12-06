@@ -1,0 +1,2 @@
+FAIL  A brief moves one step at a time. The status is "proposed", so the next status is "accepted".
+exit code 1

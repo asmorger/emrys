@@ -1,0 +1,4 @@
+FAIL  tools/adapters/engine results a did not run.
+      a (now): 1 passed, 0 failed, 0 pending, brief in work: no
+1 fault(s). Correct them and run the command again.
+exit code 1

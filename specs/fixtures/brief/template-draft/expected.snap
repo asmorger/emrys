@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: The Feature line is empty. Write a feature id from docs/feature-map.yml, or "none".
+1 fault(s). Correct them and run the command again.
+exit code 1

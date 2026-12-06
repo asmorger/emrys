@@ -1,0 +1,13 @@
+FAIL  docs/briefs/x.md cannot become "accepted":
+      - "## Why" is empty. Write the problem, and why now.
+      - "## Done when" is empty. Write one sentence that a person can check.
+      - "## Goals" has no item.
+      - "## Non-goals" has no item. Write one thing that this change does not do.
+      - "## Examples from the domain" has no row with a source. Add one row of real input and expected output.
+      - "## Verified facts" has no row. Record one fact with the command or the file that you checked.
+      - The line "- Engine:" in "## Stacks" must start with yes or no.
+      - The line "- Contract:" in "## Stacks" must start with yes or no.
+      - The line "- Client:" in "## Stacks" must start with yes or no.
+      - The line "- Architecture:" in "## Review triggers" must start with yes or no.
+      - The line "- Breaking:" in "## Review triggers" must start with yes or no.
+exit code 1

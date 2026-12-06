@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: The line "- Client:" in "## Stacks" must start with yes or no.
+1 fault(s). Correct them and run the command again.
+exit code 1

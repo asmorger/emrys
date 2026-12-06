@@ -1,0 +1,26 @@
+features:
+  - id: now
+    name: A
+    outcome: o
+    horizon: now
+    after: []
+  - id: next
+    name: A
+    outcome: o
+    horizon: next
+    after: []
+  - id: later
+    name: A
+    outcome: o
+    horizon: later
+    after: []
+  - id: shipped
+    name: A
+    outcome: o
+    horizon: shipped
+    after: []
+  - id: dropped
+    name: A
+    outcome: o
+    horizon: dropped
+    after: []

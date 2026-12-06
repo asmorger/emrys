@@ -1,0 +1,9 @@
+features:
+  - id: a
+    name: A
+    horizon: now
+    after: []
+  - id: b-c
+    name: B
+    horizon: next
+    after: [a]

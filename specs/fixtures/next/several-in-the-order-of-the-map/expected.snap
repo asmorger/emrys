@@ -1,0 +1,4 @@
+ready  c (C): no brief. The Product Owner can start one: emrys brief new <name> c
+wait   a (A): comes after b, which is not shipped
+work   b (B): docs/briefs/x.md is "accepted". Run: emrys brief next x
+exit code 0

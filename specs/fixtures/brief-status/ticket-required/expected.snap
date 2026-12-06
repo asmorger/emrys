@@ -1,0 +1,3 @@
+FAIL  docs/briefs/x.md cannot become "proposed":
+      - The Ticket line must be AB#<number>.
+exit code 1

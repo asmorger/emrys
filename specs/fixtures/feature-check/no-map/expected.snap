@@ -1,0 +1,2 @@
+FAIL  Feature "a" is not in docs/feature-map.yml.
+exit code 1

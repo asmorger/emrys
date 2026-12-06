@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# The briefs, the records, the map, and the feature ids, by emrys. It needs the build of step 20.
+node app/bin/emrys.mjs check --changed

@@ -1,0 +1,5 @@
+| Feature | Id | Horizon | After | Brief | Records |
+| --- | --- | --- | --- | --- | --- |
+| A | a | now | none | none | 1 |
+| B | b | next | none | none | 0 |
+exit code 0

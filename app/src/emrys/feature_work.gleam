@@ -1,0 +1,538 @@
+//// The kind of work "feature": a brief in two parts. The only module that
+//// names its statuses and sections.
+
+import emrys/document
+import emrys/feature_map.{type Feature}
+import emrys/kind.{type Kind, type Rule, Kind, Status}
+import emrys/settings
+import emrys/stacks as named_stacks
+import gleam/int
+import gleam/list
+import gleam/result
+import gleam/string
+
+/// The kind, for the features of the map and the settings of the repository.
+pub fn kind(ids: List(String), settings_text: String) -> Kind {
+  Kind(name: "feature", statuses: [
+    Status(
+      name: "draft",
+      rules: [title, feature_is_known(_, ids)],
+      notes: [draft_load(_, settings.po_load_limit(settings_text))],
+      step: draft_step,
+      entered: fn() { [] },
+    ),
+    Status(
+      name: "proposed",
+      rules: list.append(
+        part_one(),
+        case settings.require_ticket(settings_text) {
+          True -> [ticket]
+          False -> []
+        },
+      ),
+      notes: [],
+      step: proposed_step,
+      entered: proposed_entered,
+    ),
+    Status(
+      name: "accepted",
+      rules: part_two(settings_text),
+      notes: [review],
+      step: accepted_step,
+      entered: accepted_entered,
+    ),
+    Status(
+      name: "specified",
+      rules: [],
+      notes: [],
+      step: specified_step,
+      entered: specified_entered,
+    ),
+  ])
+}
+
+fn proposed_entered() -> List(String) {
+  [
+    "This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.",
+  ]
+}
+
+fn accepted_entered() -> List(String) {
+  [
+    "Owner of this step: developer, after the Product Owner agrees with the plan.",
+    "Next: write the specifications as stubs with the Specify skill, then STOP for the Product Owner.",
+  ]
+}
+
+fn specified_entered() -> List(String) {
+  [
+    "This status is the decision of the Product Owner, after reading the stubs (emrys feature pending <feature>).",
+    "An agent types it only on their explicit word, and names them in the commit.",
+    "Next: a person approves and merges the planning pull request. Code starts after that merge.",
+  ]
+}
+
+fn draft_step(name: String, _: Bool) -> List(String) {
+  [
+    "next    The Product Owner completes Part 1 and decides \"proposed\". Then: emrys brief advance "
+      <> name
+      <> " --by <Product Owner>",
+    "skill   .agents/skills/brief/SKILL.md",
+    "who     Product Owner",
+  ]
+}
+
+fn proposed_step(name: String, _: Bool) -> List(String) {
+  [
+    "next    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance "
+      <> name
+      <> " --by <Product Owner>",
+    "skill   .agents/skills/plan/SKILL.md",
+    "who     developer, then Product Owner",
+  ]
+}
+
+fn accepted_step(name: String, _: Bool) -> List(String) {
+  [
+    "next    Write the specifications as stubs in each stack that Part 2 names. Give the output of",
+    "        \"emrys feature pending <feature>\" to the Product Owner. STOP.",
+    "        The Product Owner decides \"specified\". Then: emrys brief advance "
+      <> name
+      <> " --by <Product Owner>",
+    "skill   .agents/skills/specify/SKILL.md",
+    "who     developer, then Product Owner",
+  ]
+}
+
+fn specified_step(name: String, waits: Bool) -> List(String) {
+  case waits {
+    True -> [
+      "next    Open the planning pull request for this branch. After a person merges it: emrys brief advance "
+        <> name
+        <> " --by <that person>",
+      "who     a person approves the merge",
+    ]
+    False -> [
+      "next    Write code until the specifications pass. Then close the brief with the Close skill, and",
+      "        land it: emrys brief advance "
+        <> name
+        <> " --by <the architect or the lead developer>",
+      "skill   .agents/skills/implement/SKILL.md, then .agents/skills/close/SKILL.md",
+      "who     developer. The architect or the lead developer approves the implementation pull request.",
+    ]
+  }
+}
+
+const template_title = "<short name of the change>"
+
+/// The first line with text is "# Brief: <name>", and the name is not the one
+/// of the template.
+fn title(text: String) -> List(String) {
+  let first =
+    document.lines(text)
+    |> list.map(fn(line) { string.replace(line, "\u{FEFF}", "") |> string.trim })
+    |> list.find(fn(line) { line != "" })
+    |> result.unwrap("")
+  case first {
+    "# Brief:" <> name ->
+      case string.trim(name) {
+        "" -> [no_title]
+        name if name == template_title -> [
+          "the title is the template's, \""
+          <> template_title
+          <> "\". Write the name of the change.",
+        ]
+        _ -> []
+      }
+    _ -> [no_title]
+  }
+}
+
+const no_title =
+  "the brief has no title. Write \"# Brief: <name>\" on the first line."
+
+/// A draft whose Part 2 has text: a fact, or a line of "Stacks" or "Review
+/// triggers" that starts with yes or no.
+pub fn part_two_at_draft(text: String, settings_text: String) -> Bool {
+  let answered = fn(line) {
+    case document.answer(text, line) {
+      "yes" | "no" -> True
+      _ -> False
+    }
+  }
+  document.field(text, "Status") == "draft"
+  && {
+    rows_with_a_first_cell(text, "Verified facts") != []
+    || list.any(
+      list.flatten([
+        list.map(named_stacks.names(settings_text), line_name),
+        named_stacks.names(settings_text),
+        ["Contract", "Architecture", "Breaking"],
+      ]),
+      answered,
+    )
+  }
+}
+
+fn feature_is_known(text: String, ids: List(String)) -> List(String) {
+  let feature = document.field(text, "Feature")
+  let known = feature == "none" || list.contains(ids, feature)
+  case feature == "" || string.starts_with(feature, "<"), known {
+    True, _ -> [
+      "The Feature line is empty. Write a feature id from "
+      <> feature_map.path
+      <> ", or \"none\".",
+    ]
+    False, True -> []
+    False, False -> [
+      "Feature \""
+      <> feature
+      <> "\" is not in "
+      <> feature_map.path
+      <> ". Add the feature to the map, or correct the id.",
+    ]
+  }
+}
+
+fn part_one() -> List(Rule) {
+  [
+    needs(
+      fn(text) { document.section(text, "Why") |> document.written },
+      "\"## Why\" is empty. Write the problem, and why now.",
+    ),
+    needs(
+      fn(text) { document.section(text, "Done when") |> document.written },
+      "\"## Done when\" is empty. Write one sentence that a person can check.",
+    ),
+    needs(items(_, "Goals"), "\"## Goals\" has no item."),
+    needs(
+      items(_, "Non-goals"),
+      "\"## Non-goals\" has no item. Write one thing that this change does not do.",
+    ),
+    needs(
+      examples,
+      "\"## Examples from the domain\" has no row with a source. Add one row of real input and expected output.",
+    ),
+  ]
+}
+
+fn part_two(settings_text: String) -> List(Rule) {
+  let names = named_stacks.names(settings_text)
+  let contract = case
+    named_stacks.listed(settings_text),
+    settings.contract_compare(settings_text)
+  {
+    False, _ | _, True -> [yes_or_no("Contract", "Stacks")]
+    True, False -> []
+  }
+  list.flatten([
+    [facts],
+    // The Contract line comes after the first stack, as in the template.
+    list.map(list.take(names, 1), stack_line),
+    contract,
+    list.map(list.drop(names, 1), stack_line),
+    [only_stacks(_, names)],
+    list.map(["Architecture", "Breaking"], yes_or_no(_, "Review triggers")),
+    [breaking],
+  ])
+}
+
+fn needs(found: fn(String) -> List(a), fault: String) -> Rule {
+  fn(text) {
+    case found(text) {
+      [] -> [fault]
+      _ -> []
+    }
+  }
+}
+
+fn items(text: String, heading: String) -> List(String) {
+  document.section(text, heading) |> document.items
+}
+
+fn examples(text: String) -> List(List(String)) {
+  example_rows(text)
+}
+
+/// The rows of "Examples from the domain" that have a source.
+pub fn example_rows(text: String) -> List(List(String)) {
+  rows_with_a_first_cell(text, "Examples from the domain")
+}
+
+fn rows_with_a_first_cell(text: String, heading: String) -> List(List(String)) {
+  document.section(text, heading)
+  |> document.rows
+  |> list.filter(fn(row) { is_filled(document.cell(row, 1)) })
+}
+
+fn is_filled(cell: String) -> Bool {
+  cell != "" && !string.starts_with(cell, "<")
+}
+
+fn ticket(text: String) -> List(String) {
+  let digits = case document.field(text, "Ticket") {
+    "AB#" <> digits -> string.to_graphemes(digits)
+    _ -> []
+  }
+  case
+    digits != [] && list.all(digits, fn(d) { string.contains("0123456789", d) })
+  {
+    True -> []
+    False -> ["The Ticket line must be AB#<number>."]
+  }
+}
+
+fn facts(text: String) -> List(String) {
+  let #(checked, unchecked) =
+    rows_with_a_first_cell(text, "Verified facts")
+    |> list.partition(fn(row) { is_filled(document.cell(row, 2)) })
+  list.append(
+    case checked {
+      [] -> [
+        "\"## Verified facts\" has no row. Record one fact with the command or the file that you checked.",
+      ]
+      _ -> []
+    },
+    case unchecked {
+      [] -> []
+      _ -> [
+        "A row in \"## Verified facts\" has an empty \"How it was checked\" column.",
+      ]
+    },
+  )
+}
+
+fn yes_or_no(line: String, heading: String) -> Rule {
+  fn(text) {
+    case document.answer(text, line) {
+      "yes" | "no" -> []
+      _ -> [
+        "The line \"- "
+        <> line
+        <> ":\" in \"## "
+        <> heading
+        <> "\" must start with yes or no.",
+      ]
+    }
+  }
+}
+
+/// The rows of "Contract changes" are not judged: that is the feature
+/// "contract". With no row, no row is breaking.
+fn breaking(text: String) -> List(String) {
+  let rows = rows_with_a_first_cell(text, "Contract changes")
+  case document.answer(text, "Breaking"), rows {
+    "yes", [] -> [
+      "\"- Breaking:\" is yes, but no row of \"## Contract changes\" is breaking. Add the row, or write no.",
+    ]
+    _, _ -> []
+  }
+}
+
+/// The levels of records of the stacks of the settings.
+pub fn stack_levels(settings_text: String) -> List(String) {
+  named_stacks.names(settings_text)
+}
+
+/// The name of the Stacks line of a stack, as a person writes it: "Engine".
+pub fn line_name(stack: String) -> String {
+  string.capitalise(stack)
+}
+
+/// The answer of the Stacks line of a stack, with the case of its name
+/// ignored.
+fn stack_answer(text: String, stack: String) -> String {
+  case document.answer(text, line_name(stack)) {
+    "" -> document.answer(text, stack)
+    found -> found
+  }
+}
+
+/// The Stacks line of a stack starts with yes or no.
+fn stack_line(stack: String) -> Rule {
+  fn(text) {
+    case stack_answer(text, stack) {
+      "yes" | "no" -> []
+      _ -> yes_or_no(line_name(stack), "Stacks")(text)
+    }
+  }
+}
+
+/// Each line of "## Stacks" is a stack of the settings, or Contract.
+fn only_stacks(text: String, names: List(String)) -> List(String) {
+  document.section(text, "Stacks")
+  |> document.items
+  |> list.filter_map(fn(item) {
+    case string.split_once(string.drop_start(item, 2), ":") {
+      Ok(#(name, _)) -> {
+        let name = string.lowercase(string.trim(name))
+        case name == "contract" || list.contains(names, name) {
+          True -> Error(Nil)
+          False ->
+            Ok(
+              "\"## Stacks\" has a line for "
+              <> name
+              <> ", which is not a stack of "
+              <> settings.path
+              <> ". Write one line for each stack: "
+              <> string.join(names, ", ")
+              <> ".",
+            )
+        }
+      }
+      Error(Nil) -> Error(Nil)
+    }
+  })
+}
+
+/// Each item that a close keeps or lets go, with its section.
+pub fn kept_items(text: String) -> List(#(String, String)) {
+  list.flat_map(["Non-goals", "Open questions", "Decisions"], fn(section) {
+    document.section(text, section)
+    |> document.items
+    |> list.map(fn(item) { #(section, item) })
+  })
+}
+
+/// The brief says that an architect must review.
+pub fn architecture(text: String) -> Bool {
+  document.answer(text, "Architecture") == "yes"
+}
+
+/// The levels of records that a brief reads: each stack that it changes, or
+/// each stack while its Part 2 does not say.
+pub fn stacks(text: String, settings_text: String) -> List(String) {
+  list.filter(named_stacks.names(settings_text), fn(stack) {
+    case stack_answer(text, stack) {
+      "yes" | "" | "<yes" -> True
+      _ -> False
+    }
+  })
+}
+
+/// The briefs, as path and text, against the map: the rules for parallel work.
+pub fn against_map(
+  briefs: List(#(String, String)),
+  features: List(Feature),
+) -> List(String) {
+  let #(_, faults) =
+    list.fold(briefs, #([], []), fn(state, brief) {
+      let #(seen, faults) = state
+      let #(path, text) = brief
+      let id = document.field(text, "Feature")
+      case
+        list.find(features, fn(feature) { id != "none" && feature.id == id })
+      {
+        Error(Nil) -> state
+        Ok(feature) -> #(
+          [id, ..seen],
+          list.append(
+            faults,
+            list.append(dropped(path, feature), in_work_already(path, id, seen)),
+          ),
+        )
+      }
+    })
+  list.append(faults, contract_changes(briefs))
+}
+
+fn dropped(path: String, feature: Feature) -> List(String) {
+  case feature.horizon {
+    "dropped" -> [
+      path
+      <> ": feature \""
+      <> feature.id
+      <> "\" is dropped. Delete the brief, or change the horizon.",
+    ]
+    _ -> []
+  }
+}
+
+fn in_work_already(
+  path: String,
+  id: String,
+  seen: List(String),
+) -> List(String) {
+  case list.contains(seen, id) {
+    True -> [
+      path
+      <> ": feature \""
+      <> id
+      <> "\" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.",
+    ]
+    False -> []
+  }
+}
+
+fn contract_changes(briefs: List(#(String, String))) -> List(String) {
+  case
+    list.filter(briefs, fn(brief) {
+      document.answer(brief.1, "Contract") == "yes"
+    })
+  {
+    [] | [_] -> []
+    several -> [
+      "Two briefs change the contract: "
+      <> string.join(list.map(several, fn(brief) { brief.0 }), " ")
+      <> ". Only one change to the contract can be in work.",
+    ]
+  }
+}
+
+/// The load, from the draft on: the Product Owner sees it before they
+/// propose the brief, when a split costs less. A draft with no decision to
+/// judge has no load to show.
+fn draft_load(text: String, limit: Int) -> List(String) {
+  case document.field(text, "Status"), decisions(text) {
+    "draft", 0 -> []
+    _, _ -> load(text, limit)
+  }
+}
+
+fn decisions(text: String) -> Int {
+  list.length(examples(text))
+  + list.length(items(text, "Non-goals"))
+  + list.length(items(text, "Open questions"))
+}
+
+/// The decisions that the Product Owner must judge.
+fn load(text: String, limit: Int) -> List(String) {
+  let rows = list.length(examples(text))
+  let non_goals = list.length(items(text, "Non-goals"))
+  let questions = list.length(items(text, "Open questions"))
+  let total = rows + non_goals + questions
+  let warning = case total > limit {
+    True -> [
+      "warn  The load is above the limit of "
+      <> int.to_string(limit)
+      <> " ("
+      <> settings.path
+      <> "). Propose a split to the Product Owner.",
+    ]
+    False -> []
+  }
+  [
+    "      The Product Owner's load: "
+      <> int.to_string(total)
+      <> " decision(s) to judge ("
+      <> int.to_string(rows)
+      <> " example row(s), "
+      <> int.to_string(non_goals)
+      <> " non-goal(s), "
+      <> int.to_string(questions)
+      <> " open question(s)).",
+    ..warning
+  ]
+}
+
+fn review(text: String) -> List(String) {
+  case
+    document.answer(text, "Architecture"),
+    document.answer(text, "Breaking")
+  {
+    "yes", _ | _, "yes" -> [
+      "      A review trigger is yes: an architect must be in the review of this brief.",
+    ]
+    _, _ -> []
+  }
+}

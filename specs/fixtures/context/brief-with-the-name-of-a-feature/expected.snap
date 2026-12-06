@@ -1,0 +1,14 @@
+# Read these files for docs/briefs/a.md. Do not read other records or deleted briefs.
+AGENTS.md
+docs/briefs/a.md
+docs/feature-map.yml
+docs/records/product/1.md
+docs/records/product/2.md
+docs/records/engine/1.md
+docs/records/client/1.md
+docs/records/features/b/1.md
+# Specifications that carry the feature id "b":
+specs/test/core/b_test.gleam
+# "b" comes after "d" in the map. A change here can make a sentence of "d" wrong: read its records and specifications.
+specs/test/core/d_test.gleam
+exit code 0

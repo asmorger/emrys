@@ -1,0 +1,4 @@
+      engine: failed without tab
+      a (now): 2 passed, 1 failed, 0 pending, brief in work: no
+ok    feature a
+exit code 0

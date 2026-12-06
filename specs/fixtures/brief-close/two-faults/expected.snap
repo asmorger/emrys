@@ -1,0 +1,4 @@
+FAIL  Non-goals: "- n" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).
+FAIL  Non-goals: no specification file has the name "zz". Give the exact name of the specification that states this line, or write that specification.
+The brief stays. Correct the lines above and run the command again.
+exit code 1

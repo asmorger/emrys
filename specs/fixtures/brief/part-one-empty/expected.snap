@@ -1,0 +1,7 @@
+FAIL  docs/briefs/t.md: "## Why" is empty. Write the problem, and why now.
+FAIL  docs/briefs/t.md: "## Done when" is empty. Write one sentence that a person can check.
+FAIL  docs/briefs/t.md: "## Goals" has no item.
+FAIL  docs/briefs/t.md: "## Non-goals" has no item. Write one thing that this change does not do.
+FAIL  docs/briefs/t.md: "## Examples from the domain" has no row with a source. Add one row of real input and expected output.
+5 fault(s). Correct them and run the command again.
+exit code 1

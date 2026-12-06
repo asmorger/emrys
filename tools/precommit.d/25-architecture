@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# A step of tools/precommit, after the Node build: the architecture model is valid, the imports
+# of the code agree with it, and its dynamic views agree with the kind of work of the core
+# (engine records 0015, 0016 and 0017). It needs the packages of package.json: npm ci.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+node tools/architecture/check.mjs

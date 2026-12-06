@@ -1,0 +1,7 @@
+FAIL  docs/briefs/x.md: Feature "a" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+ok    checked 1 records
+FAIL  docs/feature-map.yml does not exist.
+FAIL  specs/test/core/x_test.gleam carries no feature id of docs/feature-map.yml. Add the id of its feature, in the form that the stack records give.
+ok    checked 1 specification files for a feature id
+3 fault(s). Correct them and run the command again.
+exit code 1

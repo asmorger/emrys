@@ -1,0 +1,4 @@
+FAIL  docs/records/client/1.md: Status is "x". Use proposed, accepted, or superseded.
+ok    checked 2 records
+1 fault(s). Correct them and run the command again.
+exit code 1

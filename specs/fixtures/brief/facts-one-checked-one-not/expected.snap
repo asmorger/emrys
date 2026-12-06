@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: A row in "## Verified facts" has an empty "How it was checked" column.
+1 fault(s). Correct them and run the command again.
+exit code 1

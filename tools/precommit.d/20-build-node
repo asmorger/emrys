@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+# The command for Node. Warnings are errors.
+(cd app && gleam build --target javascript --warnings-as-errors --no-print-progress)

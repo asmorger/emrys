@@ -1,0 +1,6 @@
+FAIL  specs/test/command/b_test.gleam carries no feature id of docs/feature-map.yml. Add the id of its feature, in the form that the stack records give.
+FAIL  specs/test/command/z_test.gleam carries no feature id of docs/feature-map.yml. Add the id of its feature, in the form that the stack records give.
+FAIL  specs/test/core/a_test.gleam carries no feature id of docs/feature-map.yml. Add the id of its feature, in the form that the stack records give.
+ok    checked 3 specification files for a feature id
+3 fault(s). Correct them and run the command again.
+exit code 1

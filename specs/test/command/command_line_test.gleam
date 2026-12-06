@@ -1,0 +1,738 @@
+//// The command line, as a person runs it: the Node build as a process
+//// (client record 0001).
+////
+//// All of them are in this one file and one "describe", so that they run at
+//// the same time: dream_test runs the groups one after the other, and each
+//// specification starts processes. The name of each one starts with its
+//// command.
+
+import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
+import dream_test/unit.{describe, it}
+import gleam/list
+import gleam/string
+import simplifile
+import support/spec.{feature}
+import support/terminal.{
+  Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
+  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_on_branch,
+  emrys_standard_output, emrys_with_files, have_exit_code, have_output, today,
+}
+
+const map_check_two_now =
+  "features:
+  - id: a
+    name: A
+    horizon: now
+    after: []
+  - id: b
+    name: B
+    horizon: now
+    after: []
+"
+
+const record_check_record =
+  "# 0001. T
+
+Status: proposed
+
+## Decision or non-goal
+x
+
+## Reason
+y
+"
+
+const root_map =
+  "features:
+  - id: a
+    name: A
+    horizon: now
+"
+
+const root_no_features =
+  "features: []
+"
+
+const root_record = #(
+  "docs/records/engine/0001-x.md",
+  "Status: accepted\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+)
+
+pub fn tests() {
+  describe(
+    "The command line",
+    list.flatten([
+      feature("ready", [
+        it(
+          "emrys ready: shows what is not complete in a new repository, with exit code 1",
+          fn() {
+            emrys_with_files([], ["ready"])
+            |> should
+            |> be_equal(Terminal(
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\ntodo  tools/settings.env has no CLIENT_ADAPTER.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The Specify skill needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The Specify skill needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
+              1,
+            ))
+            |> or_fail_with("each condition should be to do")
+          },
+        ),
+      ]),
+      feature("advance", [
+        it(
+          "emrys brief advance: shows the branch, the status and the commit of a draft, and the commit is in git",
+          fn() {
+            emrys_and_git(
+              "",
+              [#("docs/feature-map.yml", "features: []\n")],
+              [
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                ),
+              ],
+              ["brief", "advance", "x", "--by", "A Person"],
+              ["log", "-1", "--format=%s", "plan/x"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by A Person)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   .agents/skills/plan/SKILL.md\nwho     developer, then Product Owner\n",
+                0,
+              ),
+              "Brief x: proposed (decided by A Person)\n",
+            ))
+            |> or_fail_with("the commit should name the person")
+          },
+        ),
+        it(
+          "emrys brief close: shows the close of a brief, and the deletion of its file is staged in git",
+          fn() {
+            emrys_and_git(
+              "",
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: specified\nFeature: a\n\n## Non-goals\n- n (expires)\n\n## Decisions\n\n\n## Review triggers\n- Architecture: no\n",
+                ),
+              ],
+              [],
+              ["brief", "close", "x"],
+              ["status", "--short"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    closed and deleted docs/briefs/x.md\n      Commit this deletion in the implementation pull request. The version history keeps the text.\n",
+                0,
+              ),
+              "D  docs/briefs/x.md\n",
+            ))
+            |> or_fail_with("the deletion should be staged")
+          },
+        ),
+      ]),
+      feature("check", [
+        it(
+          "emrys brief check: shows the fault of a brief with a feature that is not in the map, with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/briefs/t.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: zz\n",
+                ),
+              ],
+              ["brief", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  docs/briefs/t.md: Feature \"zz\" is not in docs/feature-map.yml.",
+            )
+            |> or_fail_with("the person should see the brief and the fault")
+          },
+        ),
+        it(
+          "emrys check: shows a fault for a new record and a warning for a committed one, with --changed, in a git repository",
+          fn() {
+            emrys_in_git(
+              "",
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/records/engine/1.md",
+                  "Status: bad\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+                ),
+              ],
+              [
+                #(
+                  "docs/records/engine/2.md",
+                  "Status: bad\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+                ),
+              ],
+              ["check", "--changed"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "warn  docs/records/engine/1.md: Status is \"bad\". Use proposed, accepted, or superseded.\nFAIL  docs/records/engine/2.md: Status is \"bad\". Use proposed, accepted, or superseded.\nok    checked 2 records\n1 fault(s). Correct them and run the command again.\n",
+              1,
+            ))
+            |> or_fail_with("only the new record should be a fault")
+          },
+        ),
+        it(
+          "emrys map check: shows \"ok\" for a correct map, with exit code 0",
+          fn() {
+            emrys_with_files([#("docs/feature-map.yml", map_check_two_now)], [
+              "map",
+              "check",
+            ])
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("ok    docs/feature-map.yml (2 features, 2 now)")
+            |> or_fail_with("the person should see that the map is correct")
+          },
+        ),
+        it(
+          "emrys map check: shows the limit of 1 from tools/settings.env to a person with 2 features \"now\", with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", map_check_two_now),
+                #("tools/settings.env", "# The limit.\nNOW_LIMIT=1\n"),
+              ],
+              ["map", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "2 features have the horizon \"now\". The limit is 1",
+            )
+            |> or_fail_with("the person should see the limit of the settings")
+          },
+        ),
+        it(
+          "emrys map check: shows that docs/feature-map.yml does not exist when there is no map file, with exit code 1",
+          fn() {
+            emrys_with_files([], ["map", "check"])
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string("FAIL  docs/feature-map.yml does not exist.")
+            |> or_fail_with("the person should see that the map is absent")
+          },
+        ),
+        it(
+          "emrys map check: shows \"emrys map check\" in the list of commands",
+          fn() {
+            emrys([])
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("emrys map check")
+            |> or_fail_with("the person should see the command")
+          },
+        ),
+        it(
+          "emrys record check: shows \"checked 1 records\" to a person with one correct record, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [#("docs/records/engine/0001-x.md", record_check_record)],
+              [
+                "record",
+                "check",
+              ],
+            )
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("ok    checked 1 records")
+            |> or_fail_with("the person should see the count")
+          },
+        ),
+        it(
+          "emrys record check: shows the fault of a record in the folder of a feature, with exit code 1",
+          fn() {
+            emrys_with_files(
+              [#("docs/records/features/zz/0001-x.md", record_check_record)],
+              [
+                "record",
+                "check",
+              ],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  docs/records/features/zz/0001-x.md: The folder \"zz\" is not a feature id",
+            )
+            |> or_fail_with("the person should see the path and the fault")
+          },
+        ),
+        it(
+          "emrys record check: shows \"emrys record check\" in the list of commands",
+          fn() {
+            emrys([])
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("emrys record check")
+            |> or_fail_with("the person should see the command")
+          },
+        ),
+        it(
+          "emrys in a lower folder of a repository: shows the same answer for the map as at the root",
+          fn() {
+            emrys_in_folder(
+              "docs/records/engine",
+              [#("docs/feature-map.yml", root_map), root_record],
+              ["map", "check"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "ok    docs/feature-map.yml (1 features, 1 now)\n",
+              0,
+            ))
+            |> or_fail_with("a lower folder should find the map")
+          },
+        ),
+        it(
+          "emrys in a lower folder of a repository: shows the same answer for the records as at the root",
+          fn() {
+            emrys_in_folder(
+              "docs/records/engine",
+              [#("docs/feature-map.yml", root_map), root_record],
+              ["record", "check"],
+            )
+            |> should
+            |> be_equal(Terminal("ok    checked 1 records\n", 0))
+            |> or_fail_with("a lower folder should find the records")
+          },
+        ),
+        it(
+          "emrys in a lower folder of a repository: checks the nearest map to a person in a repository in a repository",
+          fn() {
+            emrys_in_folder(
+              "inner/docs",
+              [
+                #("docs/feature-map.yml", root_map),
+                #("inner/docs/feature-map.yml", root_no_features),
+              ],
+              ["map", "check"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "ok    docs/feature-map.yml (0 features, 0 now)\n",
+              0,
+            ))
+            |> or_fail_with("the nearest map should count")
+          },
+        ),
+        it(
+          "emrys spec check: shows the file that carries no feature id, with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("specs/test/core/x_test.gleam", "nothing"),
+              ],
+              ["spec", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  specs/test/core/x_test.gleam carries no feature id",
+            )
+            |> or_fail_with("the person should see the file")
+          },
+        ),
+      ]),
+      feature("brief", [
+        it(
+          "emrys brief new: shows \"ok\" and the path of the new brief, and the file is there",
+          fn() {
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "templates/brief.md",
+                  "# x\nStatus: draft\nFeature: q\nOpened: z\n",
+                ),
+              ],
+              ["brief", "new", "x"],
+              "docs/briefs/x.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created docs/briefs/x.md\n      Next: the Product Owner writes Part 1 with the Brief skill (.agents/skills/brief/SKILL.md).\n",
+                0,
+              ),
+              Ok("# x\nStatus: draft\nFeature: q\nOpened: " <> today() <> "\n"),
+            ))
+            |> or_fail_with("the brief should be created")
+          },
+        ),
+        it(
+          "emrys brief next: shows the planning pull request for a specified brief on a branch, in a git repository where main does not have it",
+          fn() {
+            emrys_on_branch(
+              "plan/x",
+              "",
+              [#("docs/feature-map.yml", "features: []\n")],
+              [
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: specified\nFeature: none\n",
+                ),
+              ],
+              ["brief", "next", "x"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "brief   docs/briefs/x.md\nstatus  specified\nnext    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\nwho     a person approves the merge\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the pull request")
+          },
+        ),
+        it(
+          "emrys brief status: shows the change of a draft to proposed, and only the status of the file is changed",
+          fn() {
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
+                ),
+              ],
+              ["brief", "status", "x", "proposed"],
+              "docs/briefs/x.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.\n",
+                0,
+              ),
+              Ok(
+                "# Brief: t\n\nStatus: proposed\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
+              ),
+            ))
+            |> or_fail_with("only the status should change")
+          },
+        ),
+      ]),
+      feature("context", [
+        it(
+          "emrys context: shows the files of a brief in the repository, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n",
+                ),
+                #("docs/records/product/1.md", "x"),
+              ],
+              ["context", "x"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "# Read these files for docs/briefs/x.md. Do not read other records or deleted briefs.\nAGENTS.md\ndocs/briefs/x.md\ndocs/feature-map.yml\ndocs/records/product/1.md\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the files")
+          },
+        ),
+        it(
+          "emrys spec search: shows the line \"Éclair\" of a specification file for the word \"éclair\"",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("specs/test/core/a_test.gleam", "x\nÉclair\n"),
+              ],
+              ["spec", "search", "éclair"],
+            )
+            |> should
+            |> be_equal(Terminal("specs/test/core/a_test.gleam:2:Éclair\n", 0))
+            |> or_fail_with("the person should see the line")
+          },
+        ),
+      ]),
+      feature("feature", [
+        it(
+          "emrys feature specs --all: shows the tests of advance under \"Tests: brief close\", and its 52 recorded cases under \"Recorded cases: brief close\", each case one time",
+          fn() {
+            // The real adapter, with a report recorded from a run of the unit
+            // tests: a run of the tests cannot start a second one.
+            let assert Ok(adapter) =
+              simplifile.read("../tools/adapters/emrys.mjs")
+            let assert Ok(report) =
+              simplifile.read("fixtures/adapter/unit-report.json")
+            let page =
+              emrys_with_files(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: advance\n    name: Advance\n    horizon: now\n",
+                  ),
+                  #(
+                    "tools/settings.env",
+                    "ENGINE_ADAPTER='node tools/adapters/emrys.mjs --report report.json engine'\n",
+                  ),
+                  #("tools/adapters/emrys.mjs", adapter),
+                  #("report.json", report),
+                ],
+                ["feature", "specs", "advance", "--all"],
+              )
+            let Terminal(output, code) = page
+            let cases = case
+              string.split_once(output, "## Recorded cases: brief close\n")
+            {
+              Ok(#(_, after)) ->
+                string.split(after, "\n")
+                |> list.take_while(fn(line) { !string.starts_with(line, "## ") })
+                |> list.filter(string.starts_with(_, "- "))
+              Error(_) -> []
+            }
+            #(
+              code,
+              string.contains(output, "## Tests: brief close\n"),
+              list.length(cases),
+              list.contains(cases, "- accents"),
+              string.contains(output, "Windows line endings"),
+            )
+            |> should
+            |> be_equal(#(0, True, 52, True, False))
+            |> or_fail_with(output)
+          },
+        ),
+        it(
+          "emrys feature check: shows the counts of the two adapters that tools/settings.env names",
+          fn() {
+            emrys_in_folder(
+              "docs",
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                ),
+                #(
+                  "tools/settings.env",
+                  "ENGINE_ADAPTER='node x.mjs engine'\nCLIENT_ADAPTER='node x.mjs client'\n",
+                ),
+                #(
+                  "x.mjs",
+                  "console.log('passed\\t' + process.argv.slice(2).join(' '))\n",
+                ),
+              ],
+              ["feature", "check", "a"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "      a (now): 2 passed, 0 failed, 0 pending, brief in work: no\nok    feature a\n",
+              0,
+            ))
+            |> or_fail_with("the counts of both adapters should be there")
+          },
+        ),
+        it(
+          "emrys feature pending: shows the text of an adapter that tools/settings.env names",
+          fn() {
+            emrys_in_folder(
+              "docs",
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                ),
+                #(
+                  "tools/settings.env",
+                  "ENGINE_ADAPTER='node x.mjs engine'\nCLIENT_ADAPTER='node x.mjs client'\n",
+                ),
+                #("x.mjs", "console.log(process.argv.slice(2).join(' '))\n"),
+              ],
+              ["feature", "pending", "a"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "# Pending specifications of \"a\"\n\nThese specifications are written and the code is not. Read each sentence and each row.\nThe Product Owner changes Part 1 of the brief if one is wrong.\n\nengine render a pending\n\nclient render a pending\n\n",
+              0,
+            ))
+            |> or_fail_with("the text of the adapters should be there")
+          },
+        ),
+      ]),
+      feature("notes", [
+        it(
+          "emrys finding list: shows the line of a finding, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("docs/findings/a.md", "Status: open\nAbout: command\n"),
+              ],
+              ["finding", "list"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "open      command      docs/findings/a.md\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the finding")
+          },
+        ),
+        it(
+          "emrys finding new: shows \"ok\" and the path of the new file, and the file is there with the date of today",
+          fn() {
+            let path = "docs/findings/" <> today() <> "-x.md"
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("templates/finding.md", "# F\nDate: <x>\n"),
+              ],
+              ["finding", "new", "x"],
+              path,
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created "
+                  <> path
+                  <> "\n      Write what happened, what you expected, and the change that you propose.\n",
+                0,
+              ),
+              Ok("# F\nDate: " <> today() <> "\n"),
+            ))
+            |> or_fail_with("the finding should be created")
+          },
+        ),
+        it(
+          "emrys record new: shows \"ok\" and the path of the new record, and the file is there",
+          fn() {
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("templates/record.md", "# x\nDate: y\nLevel: z\nFeature: q\n"),
+              ],
+              ["record", "new", "engine", "one"],
+              "docs/records/engine/0001-one.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created docs/records/engine/0001-one.md\n      Write one decision or one non-goal, and its reason. Do not describe behavior.\n",
+                0,
+              ),
+              Ok("# 0001. <title>\nDate: " <> today() <> "\nLevel: engine\n"),
+            ))
+            |> or_fail_with("the record should be created")
+          },
+        ),
+      ]),
+      feature("map", [
+        it(
+          "emrys map next: shows that docs/feature-map.yml does not exist when there is no map, with exit code 1",
+          fn() {
+            emrys_with_files([], ["map", "next"])
+            |> should
+            |> be_equal(Terminal(
+              "FAIL  docs/feature-map.yml does not exist.\n",
+              1,
+            ))
+            |> or_fail_with("the person should see that the map is absent")
+          },
+        ),
+        it(
+          "emrys map render: shows the table with one feature, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                ),
+              ],
+              ["map", "render"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "| Feature | Id | Horizon | After | Brief | Records |\n| --- | --- | --- | --- | --- | --- |\n| A | a | now | none | none | 0 |\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the table")
+          },
+        ),
+      ]),
+      feature("usage", [
+        it(
+          "emrys: shows the commands to a person who runs emrys with no command",
+          fn() {
+            emrys([])
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("emrys help")
+            |> contain_string("emrys version")
+            |> or_fail_with("the person should see each command")
+          },
+        ),
+        it(
+          "emrys: shows the correction to a person who mistypes a command, and fails with exit code 2",
+          fn() {
+            emrys(["advnce"])
+            |> should
+            |> have_exit_code(2)
+            |> have_output()
+            |> contain_string("is not a command of emrys")
+            |> contain_string("emrys help")
+            |> or_fail_with("the person should see the correction")
+          },
+        ),
+        it(
+          "emrys --help: shows the list of commands on standard output, with exit code 0",
+          fn() {
+            emrys_standard_output(["--help"])
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string("  emrys brief advance <name> --by <person>")
+            |> contain_string("Exit codes:")
+            |> or_fail_with("the list should be on standard output")
+          },
+        ),
+        it(
+          "emrys advnce: shows the refusal, with the nearest command \"emrys brief advance\", on the error stream, with exit code 2",
+          fn() {
+            emrys_error_stream(["advnce"])
+            |> should
+            |> have_exit_code(2)
+            |> have_output()
+            |> contain_string("Did you mean \"emrys brief advance\"?")
+            |> or_fail_with("the refusal should be on the error stream")
+          },
+        ),
+        it(
+          "emrys help --json: prints a document that passes the schema.json of spectreconsole/open-cli, at commit 2118553",
+          fn() {
+            emrys_document_validated()
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> be_equal("valid\n")
+            |> or_fail_with("the document should pass the schema")
+          },
+        ),
+      ]),
+    ]),
+  )
+}

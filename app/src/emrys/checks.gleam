@@ -1,0 +1,278 @@
+//// The four checks of the files of the process. Each one gives its lines.
+
+import emrys/brief.{type Brief}
+import emrys/document
+import emrys/feature_map
+import emrys/feature_work
+import emrys/files.{type Files}
+import emrys/kind
+import emrys/record
+import emrys/settings
+import emrys/specification
+import gleam/int
+import gleam/list
+import gleam/result
+import gleam/string
+
+pub type Printed {
+  Line(text: String)
+  Fault(text: String)
+  /// A fault that is only a warning when its file is not changed.
+  FileFault(path: String, text: String)
+}
+
+/// All four, in the order of the gate. The map says "ok" only when no check
+/// before it has a fault, and no specification file gives no line.
+pub fn all(files: Files) -> List(Printed) {
+  combine(files, fn(printed) { printed })
+}
+
+/// All four. A fault of a file that is not changed is a warning. With no git,
+/// each file counts as changed.
+pub fn changed(files: Files) -> List(Printed) {
+  case files.changed() {
+    Error(Nil) -> all(files)
+    Ok(paths) -> combine(files, list.map(_, warn_if_not_changed(_, paths)))
+  }
+}
+
+fn combine(
+  files: Files,
+  soften: fn(List(Printed)) -> List(Printed),
+) -> List(Printed) {
+  let before = list.append(briefs(files, []), records(files, [])) |> soften
+  let map = case list.any(before, is_fault) {
+    True -> list.filter(map(files), is_fault)
+    False -> map(files)
+  }
+  let specifications = case specification_paths(files) {
+    [] -> []
+    _ -> soften(specifications(files))
+  }
+  list.flatten([before, map, specifications])
+}
+
+pub fn is_fault(printed: Printed) -> Bool {
+  case printed {
+    Line(_) -> False
+    Fault(_) | FileFault(..) -> True
+  }
+}
+
+fn warn_if_not_changed(printed: Printed, changed: List(String)) -> Printed {
+  case printed {
+    FileFault(path:, text:) ->
+      case list.contains(changed, path) {
+        True -> printed
+        False -> Line("warn  " <> text)
+      }
+    Line(_) | Fault(_) -> printed
+  }
+}
+
+// The map
+
+pub fn map(files: Files) -> List(Printed) {
+  case features(files) {
+    Error(fault) -> [Fault(fault)]
+    Ok(features) -> {
+      let limit = settings.now_limit(settings_text(files))
+      let faults =
+        list.append(
+          feature_map.faults(features, limit),
+          feature_work.against_map(brief_texts(files), features),
+        )
+      case faults {
+        [] -> [
+          Line(
+            "ok    "
+            <> feature_map.path
+            <> " ("
+            <> int.to_string(list.length(features))
+            <> " features, "
+            <> int.to_string(feature_map.count_now(features))
+            <> " now)",
+          ),
+        ]
+        _ -> list.map(faults, Fault)
+      }
+    }
+  }
+}
+
+/// The features of the map, or the fault that stops the reading.
+pub fn features(files: Files) -> Result(List(feature_map.Feature), String) {
+  use text <- result.try(
+    files.read(feature_map.path)
+    |> result.replace_error(feature_map.path <> " does not exist."),
+  )
+  feature_map.parse(text)
+}
+
+fn feature_ids(files: Files) -> List(String) {
+  files.read(feature_map.path)
+  |> result.try(fn(text) {
+    feature_map.parse(text) |> result.replace_error(Nil)
+  })
+  |> result.unwrap([])
+  |> list.map(fn(feature) { feature.id })
+}
+
+pub fn settings_text(files: Files) -> String {
+  files.read(settings.path) |> result.unwrap("")
+}
+
+// The records
+
+/// The named records, or all records.
+pub fn records(files: Files, paths: List(String)) -> List(Printed) {
+  let paths = case paths {
+    [] ->
+      files.list(record.folder)
+      |> list.filter(string.ends_with(_, ".md"))
+      |> list.sort(string.compare)
+    _ -> list.map(paths, with_slashes)
+  }
+  let ids = feature_ids(files)
+  let exists = fn(path) { result.is_ok(files.read(path)) }
+  let checks =
+    list.map(paths, fn(path) {
+      case files.read(path) {
+        Ok(text) -> #(
+          1,
+          record.faults(path, text, exists, ids)
+            |> list.map(FileFault(path, _)),
+        )
+        Error(Nil) -> #(0, [Fault(path <> " does not exist.")])
+      }
+    })
+  let count = list.fold(checks, 0, fn(sum, check) { sum + check.0 })
+  list.append(list.flat_map(checks, fn(check) { check.1 }), [
+    Line("ok    checked " <> int.to_string(count) <> " records"),
+  ])
+}
+
+/// The count of the records in the folder of a feature.
+pub fn record_count(files: Files, feature: String) -> Int {
+  files.in_folder(files, record.folder <> "/features/" <> feature)
+  |> list.length
+}
+
+// The specification files
+
+pub fn specifications(files: Files) -> List(Printed) {
+  let ids = feature_ids(files)
+  let paths = specification_paths(files)
+  let places = specification_places(files)
+  list.append(
+    list.flat_map(paths, fn(path) {
+      files.read(path)
+      |> result.unwrap("")
+      |> specification.faults(path, _, specification.form_of(places, path), ids)
+      |> list.map(FileFault(path, _))
+    }),
+    [
+      Line(
+        "ok    checked "
+        <> int.to_string(list.length(paths))
+        <> " specification files for a feature id",
+      ),
+    ],
+  )
+}
+
+/// The folders that can hold specification files.
+pub fn specification_folders(files: Files) -> List(String) {
+  settings_text(files)
+  |> specification.places
+  |> list.map(fn(place) { place.folder })
+}
+
+/// The places of the specification files, from the settings.
+pub fn specification_places(files: Files) -> List(specification.Place) {
+  settings_text(files) |> specification.places
+}
+
+pub fn specification_paths(files: Files) -> List(String) {
+  settings_text(files)
+  |> specification.places
+  |> specification.files(files.list)
+}
+
+// The briefs
+
+const brief_folder = "docs/briefs/"
+
+/// The named briefs, or all briefs.
+pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
+  let paths = case names {
+    [] -> all_briefs(files)
+    _ -> list.map(names, brief_path)
+  }
+  let work = feature_work.kind(feature_ids(files), settings_text(files))
+  list.flat_map(paths, fn(path) {
+    case files.read(path) {
+      Error(Nil) -> [Fault(path <> " does not exist.")]
+      Ok(text) ->
+        case kind.faults(work, text) {
+          [] -> [
+            Line(
+              "ok    " <> path <> " (" <> document.field(text, "Status") <> ")",
+            ),
+            ..list.append(
+              list.map(kind.notes(work, text), Line),
+              case feature_work.part_two_at_draft(text, settings_text(files)) {
+                True -> [
+                  Line(
+                    "warn  "
+                    <> path
+                    <> ": Part 2 has text at draft. The developer writes it after the Product Owner proposes the brief.",
+                  ),
+                ]
+                False -> []
+              },
+            )
+          ]
+          faults ->
+            list.map(faults, fn(fault) {
+              FileFault(path, path <> ": " <> fault)
+            })
+        }
+    }
+  })
+}
+
+/// A name, a name with ".md", or a path.
+pub fn brief_path(name: String) -> String {
+  let name = with_slashes(name)
+  case string.contains(name, "/"), string.ends_with(name, ".md") {
+    True, _ -> name
+    False, True -> brief_folder <> name
+    False, False -> brief_folder <> name <> ".md"
+  }
+}
+
+/// A path as a person types it on Windows, in the form of this module.
+fn with_slashes(path: String) -> String {
+  string.replace(path, "\\", "/")
+}
+
+fn all_briefs(files: Files) -> List(String) {
+  files.list(string.drop_end(brief_folder, 1))
+  |> list.filter(fn(path) {
+    string.ends_with(path, ".md")
+    && !string.contains(
+      string.drop_start(path, string.length(brief_folder)),
+      "/",
+    )
+  })
+  |> list.sort(string.compare)
+}
+
+/// Each brief as path and text, in the order of the paths.
+pub fn brief_texts(files: Files) -> List(Brief) {
+  all_briefs(files)
+  |> list.filter_map(fn(path) {
+    files.read(path) |> result.map(fn(text) { #(path, text) })
+  })
+}

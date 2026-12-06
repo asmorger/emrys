@@ -1,0 +1,3 @@
+FAIL  docs/briefs/y.md: feature "a" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.
+1 fault(s). Correct them and run the command again.
+exit code 1

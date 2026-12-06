@@ -1,0 +1,4 @@
+FAIL  docs/records/features/zz/0001-x.md: The folder "zz" is not a feature id in docs/feature-map.yml.
+ok    checked 1 records
+1 fault(s). Correct them and run the command again.
+exit code 1

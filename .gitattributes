@@ -1,0 +1,2 @@
+# The scripts and the recorded results need LF, also in a checkout on Windows.
+* text=auto eol=lf

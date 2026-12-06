@@ -1,0 +1,6 @@
+FAIL  docs/records/client/1.md: "## Decision or non-goal" is empty.
+FAIL  docs/records/engine/10.md: Status is "x". Use proposed, accepted, or superseded.
+FAIL  docs/records/engine/2.md: Status is "y". Use proposed, accepted, or superseded.
+ok    checked 3 records
+3 fault(s). Correct them and run the command again.
+exit code 1

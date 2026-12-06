@@ -1,0 +1,8 @@
+FAIL  docs/briefs/t.md: "## Verified facts" has no row. Record one fact with the command or the file that you checked.
+FAIL  docs/briefs/t.md: The line "- Engine:" in "## Stacks" must start with yes or no.
+FAIL  docs/briefs/t.md: The line "- Contract:" in "## Stacks" must start with yes or no.
+FAIL  docs/briefs/t.md: The line "- Client:" in "## Stacks" must start with yes or no.
+FAIL  docs/briefs/t.md: The line "- Architecture:" in "## Review triggers" must start with yes or no.
+FAIL  docs/briefs/t.md: The line "- Breaking:" in "## Review triggers" must start with yes or no.
+6 fault(s). Correct them and run the command again.
+exit code 1

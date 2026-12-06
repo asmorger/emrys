@@ -1,0 +1,67 @@
+# The process
+
+A change goes through five steps. Each step ends at a decision of a
+person. emrys records the decision, and names the next step and who does
+it.
+
+The view below is the flow of a change in the architecture model of
+emrys, the same model that its gate checks against the code.
+
+<LikeC4View view-id="change" variant="sequence" />
+
+## 1. Brief
+
+The Product Owner states the intent, with an agent: Part 1 of the brief.
+The agent drafts, and the Product Owner corrects and approves each line.
+`emrys brief check` counts the decisions that the Product Owner must
+judge: the example rows, the non-goals and the open questions. A large
+number is a reason to split the change.
+
+**Decision:** the Product Owner proposes the brief.
+
+## 2. Plan
+
+A developer writes Part 2: the facts, each checked now with a command,
+the stacks that change, the decisions and the risks. When the change
+needs a new record of a stack, the developer writes it, and the architect
+accepts it before the code is built on it.
+
+**Decision:** the Product Owner accepts the plan.
+
+## 3. Specify
+
+The developer writes the specifications as stubs, and gives the Product
+Owner the page of pending specifications:
+`emrys feature pending <feature>`. The Product Owner reads only the
+sentences.
+
+**Decision:** the Product Owner sets the brief to `specified`. The plan
+merges.
+
+## 4. Implement
+
+The developer and the agent write the code until each specification
+passes, and the gate passes. A sentence that must change is listed for
+the Product Owner.
+
+## 5. Close
+
+Each line of the brief gets its ending, and `emrys brief close` checks
+them and deletes the brief.
+
+**Decision:** the architect or the lead developer approves the
+implementation, and it merges. Then the Product Owner compares the result
+with the "done when" sentence, and decides the horizon of the feature.
+
+## The bookkeeping
+
+On each decision, `emrys brief advance <name> --by "<person>"` sets the
+status, commits with the name of that person, and keeps the branches:
+`plan/<name>` for the planning, `impl/<name>` for the implementation. A
+setting says whether emrys merges, or names a pull request for a person
+to merge.
+
+In a new session, `emrys brief next <name>` says where a change stands,
+and `emrys map next` says what can start. The
+[Advance](/reference/features/advance) and [Brief](/reference/features/brief)
+pages give the details.

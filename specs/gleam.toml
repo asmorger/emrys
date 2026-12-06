@@ -1,0 +1,17 @@
+name = "emrys_specs"
+version = "0.1.0"
+description = "The specifications of emrys. They run on Erlang, because dream_test needs it."
+
+# test/core     the rules of the core, called as Gleam functions (compiled to Erlang)
+# test/command  the command as a person runs it: the Node build in ../app, as a process
+target = "erlang"
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+emrys = { path = "../app" }
+
+[dev_dependencies]
+dream_test = ">= 3.0.0 and < 4.0.0"
+argv = ">= 1.1.0 and < 2.0.0"
+shellout = ">= 1.6.0 and < 2.0.0"
+simplifile = ">= 2.7.0 and < 3.0.0"

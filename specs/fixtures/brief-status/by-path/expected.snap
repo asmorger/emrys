@@ -1,0 +1,39 @@
+ok    docs/briefs/x.md: draft -> proposed
+      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the Plan skill.
+exit code 0
+--- docs/briefs/x.md
+# Brief: t
+
+Status: proposed
+Feature: a
+
+## Why
+x
+
+## Done when
+x
+
+## Goals
+- g
+
+## Non-goals
+- n
+
+## Examples from the domain
+| S | I |
+|---|---|
+| s | i |
+
+## Verified facts
+| F | H |
+|---|---|
+| f | c |
+
+## Stacks
+- Engine: yes
+- Contract: no
+- Client: no
+
+## Review triggers
+- Architecture: no
+- Breaking: no

@@ -1,0 +1,4 @@
+      s (shipped): 0 passed, 0 failed, 0 pending, brief in work: no
+FAIL  Feature "s" is shipped, and it has no specification.
+1 fault(s). Correct them and run the command again.
+exit code 1

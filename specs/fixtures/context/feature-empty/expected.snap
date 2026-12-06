@@ -1,0 +1,9 @@
+# Read these files for docs/briefs/x.md. Do not read other records or deleted briefs.
+AGENTS.md
+docs/briefs/x.md
+docs/feature-map.yml
+docs/records/product/1.md
+docs/records/product/2.md
+docs/records/engine/1.md
+docs/records/client/1.md
+exit code 0

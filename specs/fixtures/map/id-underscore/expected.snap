@@ -1,0 +1,3 @@
+FAIL  docs/feature-map.yml: the id "my_id" must be lower case words with hyphens.
+1 fault(s). Correct them and run the command again.
+exit code 1

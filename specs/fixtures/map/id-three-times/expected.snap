@@ -1,0 +1,3 @@
+FAIL  docs/feature-map.yml: the id "a" is used two times. Each feature has one id.
+1 fault(s). Correct them and run the command again.
+exit code 1

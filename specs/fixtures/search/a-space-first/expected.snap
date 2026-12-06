@@ -1,0 +1,4 @@
+specs/test/command/b_test.gleam:1:an apple
+specs/test/core/a_test.gleam:1:First Apple line
+specs/test/core/a_test.gleam:2:  second apple
+exit code 0

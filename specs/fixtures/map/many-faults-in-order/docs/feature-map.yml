@@ -1,0 +1,26 @@
+features:
+  - id: B
+    name: A
+    outcome: o
+    horizon: soon
+    after: [ghost]
+  - id: B
+    name: A
+    outcome: o
+    horizon: x
+    after: []
+  - id: c
+    name: A
+    outcome: o
+    horizon: now
+    after: [c]
+  - id: d
+    name: A
+    outcome: o
+    horizon: next
+    after: [e]
+  - id: e
+    name: A
+    outcome: o
+    horizon: next
+    after: [d]

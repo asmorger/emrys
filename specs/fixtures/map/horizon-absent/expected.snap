@@ -1,0 +1,3 @@
+FAIL  docs/feature-map.yml: feature "a" has the horizon "". Use now, next, later, shipped, or dropped.
+1 fault(s). Correct them and run the command again.
+exit code 1

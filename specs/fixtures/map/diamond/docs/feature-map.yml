@@ -1,0 +1,21 @@
+features:
+  - id: a
+    name: A
+    outcome: o
+    horizon: now
+    after: []
+  - id: b
+    name: A
+    outcome: o
+    horizon: next
+    after: [a]
+  - id: c
+    name: A
+    outcome: o
+    horizon: next
+    after: [a]
+  - id: d
+    name: A
+    outcome: o
+    horizon: next
+    after: [b, c]

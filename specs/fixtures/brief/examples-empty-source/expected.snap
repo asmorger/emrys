@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: "## Examples from the domain" has no row with a source. Add one row of real input and expected output.
+1 fault(s). Correct them and run the command again.
+exit code 1

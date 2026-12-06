@@ -1,0 +1,6 @@
+features:
+  - id: a
+    name: true
+    outcome: o
+    horizon: now
+    after: []

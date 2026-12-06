@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: The Ticket line must be AB#<number>.
+1 fault(s). Correct them and run the command again.
+exit code 1

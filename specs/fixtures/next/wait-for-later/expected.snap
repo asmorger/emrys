@@ -1,0 +1,2 @@
+wait   a (A): comes after b, which is not shipped
+exit code 0

@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: Status is "Draft". Use one of: draft proposed accepted specified.
+1 fault(s). Correct them and run the command again.
+exit code 1

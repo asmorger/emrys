@@ -1,0 +1,7 @@
+# Read these files for the feature "a". It has no brief by the name "a".
+AGENTS.md
+docs/feature-map.yml
+# Specifications that carry the feature id "a":
+# "a" comes after "b" in the map. A change here can make a sentence of "b" wrong: read its records and specifications.
+# "a" comes after "c" in the map. A change here can make a sentence of "c" wrong: read its records and specifications.
+exit code 0

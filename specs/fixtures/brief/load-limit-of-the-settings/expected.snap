@@ -1,0 +1,4 @@
+ok    docs/briefs/t.md (proposed)
+      The Product Owner's load: 2 decision(s) to judge (1 example row(s), 1 non-goal(s), 0 open question(s)).
+warn  The load is above the limit of 1 (tools/settings.env). Propose a split to the Product Owner.
+exit code 0

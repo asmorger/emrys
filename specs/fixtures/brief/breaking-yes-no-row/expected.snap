@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: "- Breaking:" is yes, but no row of "## Contract changes" is breaking. Add the row, or write no.
+1 fault(s). Correct them and run the command again.
+exit code 1

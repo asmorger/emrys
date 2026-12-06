@@ -1,0 +1,9 @@
+# Read these files for the feature "c". It has no brief by the name "c".
+AGENTS.md
+docs/feature-map.yml
+docs/records/product/1.md
+docs/records/product/2.md
+docs/records/engine/1.md
+docs/records/client/1.md
+# Specifications that carry the feature id "c":
+exit code 0

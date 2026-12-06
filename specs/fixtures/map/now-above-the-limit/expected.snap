@@ -1,0 +1,3 @@
+FAIL  docs/feature-map.yml: 4 features have the horizon "now". The limit is 3 (tools/settings.env). Move a feature to "next".
+1 fault(s). Correct them and run the command again.
+exit code 1

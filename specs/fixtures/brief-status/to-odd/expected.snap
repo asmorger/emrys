@@ -1,0 +1,2 @@
+FAIL  "odd" is not a status. Use one of: draft proposed accepted specified. To end a brief, use "emrys brief close". To drop a brief, delete the file and give the reason in the commit message.
+exit code 1

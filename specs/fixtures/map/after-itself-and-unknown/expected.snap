@@ -1,0 +1,4 @@
+FAIL  docs/feature-map.yml: feature "a" comes after itself.
+FAIL  docs/feature-map.yml: feature "a" comes after "ghost", which is not in the map.
+2 fault(s). Correct them and run the command again.
+exit code 1

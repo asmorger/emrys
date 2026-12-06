@@ -1,0 +1,207 @@
+//// The conditions of a repository that works with emrys. It checks no program
+//// of a stack: an adapter or the gate that does not run shows it (engine
+//// record 0011).
+
+import emrys/adapter.{Adapter, NoAdapter}
+import emrys/checks
+import emrys/document
+import emrys/feature_work
+import emrys/files.{type Files}
+import emrys/new_records
+import emrys/record
+import emrys/settings
+import gleam/int
+import gleam/list
+import gleam/result
+import gleam/string
+
+type Condition {
+  Complete(text: String)
+  ToDo(text: String)
+  Warning(text: String)
+}
+
+/// The lines, when all conditions are complete, or when some are not.
+pub fn lines(files: Files) -> Result(List(String), List(String)) {
+  let sections = [
+    #("The repository", repository(files)),
+    #("The specifications", specifications(files)),
+    #("The adapters", list.map(adapter.all(files), adapter_runs(files, _))),
+    #(
+      "The records",
+      list.flat_map(
+        feature_work.stack_levels(
+          files.read(settings.path) |> result.unwrap(""),
+        ),
+        records(files, _),
+      ),
+    ),
+    #("The architecture model", [model(files)]),
+  ]
+  let before = list.flat_map(sections, fn(section) { section.1 })
+  let gate = case to_do(before) {
+    0 -> [gate(files)]
+    _ -> []
+  }
+  let shown =
+    list.append(
+      list.flat_map(sections, fn(section) {
+        [section.0, ..list.map(section.1, show)]
+      }),
+      [
+        "The gate",
+        ..case gate {
+          [] -> [
+            "      The gate is not run until the items above are complete.",
+          ]
+          _ -> list.map(gate, show)
+        }
+      ],
+    )
+  case to_do(before) + to_do(gate) {
+    0 ->
+      Ok(
+        list.append(shown, [
+          "",
+          "The repository is ready. What can start now: emrys map next",
+        ]),
+      )
+    count ->
+      Error(list.append(shown, ["", int.to_string(count) <> " item(s) to do."]))
+  }
+}
+
+fn to_do(conditions: List(Condition)) -> Int {
+  list.count(conditions, fn(condition) {
+    case condition {
+      ToDo(_) -> True
+      Complete(_) | Warning(_) -> False
+    }
+  })
+}
+
+fn show(condition: Condition) -> String {
+  case condition {
+    Complete(text) -> "ok    " <> text
+    ToDo(text) -> "todo  " <> text
+    Warning(text) -> "warn  " <> text
+  }
+}
+
+fn when(complete: Bool, text: String, otherwise: String) -> Condition {
+  case complete {
+    True -> Complete(text)
+    False -> ToDo(otherwise)
+  }
+}
+
+fn repository(files: Files) -> List(Condition) {
+  let has = fn(words) { result.is_ok(files.git(words)) }
+  [
+    when(has(["--version"]), "git is installed", "git is not on the PATH."),
+    when(
+      has(["rev-parse", "--is-inside-work-tree"]),
+      "git repository",
+      "This folder is not a git repository. Run: git init -b main",
+    ),
+    when(
+      has(["rev-parse", "--verify", "-q", "main"]),
+      "branch main exists",
+      "No commit on a branch named main.",
+    ),
+  ]
+}
+
+fn specifications(files: Files) -> List(Condition) {
+  let count = list.length(checks.specification_paths(files))
+  let folders = checks.specification_folders(files)
+  [
+    when(
+      count > 0,
+      int.to_string(count)
+        <> " specification file(s) in "
+        <> string.join(folders, " and "),
+      "No specification file in " <> string.join(folders, " or ") <> ".",
+    ),
+  ]
+}
+
+/// "none" is the id of no feature: the adapter has nothing to print.
+fn adapter_runs(files: Files, adapter: adapter.Adapter) -> Condition {
+  case adapter {
+    NoAdapter(setting:, ..) ->
+      ToDo(settings.path <> " has no " <> setting <> ".")
+    Adapter(stack:, command:) ->
+      case adapter.ask(files, command, ["results", "none"]) {
+        Ok(_) -> Complete("the " <> stack <> " adapter runs")
+        Error(fault) -> ToDo(fault)
+      }
+  }
+}
+
+fn records(files: Files, level: String) -> List(Condition) {
+  let folder = record.folder <> "/" <> level
+  let found =
+    files.in_folder(files, folder)
+    |> list.map(fn(path) { #(path, files.read(path) |> result.unwrap("")) })
+  let says = fn(words) {
+    list.any(found, fn(found) {
+      string.contains(string.lowercase(found.1), words)
+    })
+  }
+  let proposed =
+    list.filter(found, fn(found) {
+      document.field(found.1, "Status") == "proposed"
+    })
+  [
+    when(
+      found != [],
+      int.to_string(list.length(found)) <> " record(s) in " <> folder,
+      folder <> " has no record.",
+    ),
+    when(
+      says("pending") && says("feature id"),
+      "a record in "
+        <> folder
+        <> " gives the form of a feature id and of a pending specification",
+      "No record in "
+        <> folder
+        <> " says how to write a feature id and a pending specification. The Specify skill needs it.",
+    ),
+    // A record can be proposed while its brief is in work.
+    ..list.map(proposed, fn(found) {
+      Warning(found.0 <> " has the status proposed. The architect accepts it.")
+    })
+  ]
+}
+
+/// The model is a file in its folder. The gate validates it: emrys reads no
+/// language of a model.
+fn model(files: Files) -> Condition {
+  let folder = new_records.model_folder(files)
+  let count = list.length(files.list(folder))
+  when(
+    count > 0,
+    int.to_string(count) <> " file(s) in " <> folder,
+    folder
+      <> " has no file of the architecture model. Write the model, or set MODEL_DIR in "
+      <> settings.path
+      <> ".",
+  )
+}
+
+fn gate(files: Files) -> Condition {
+  case
+    files.read(settings.path) |> result.unwrap("") |> settings.command("GATE")
+  {
+    [] -> ToDo(settings.path <> " has no GATE.")
+    command -> {
+      let name = string.join(command, " ")
+      when(
+        result.is_ok(files.run(command)),
+        name <> " passes",
+        name <> " fails. Run it and correct the faults.",
+      )
+    }
+  }
+}

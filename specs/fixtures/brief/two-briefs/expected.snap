@@ -1,0 +1,5 @@
+ok    docs/briefs/a.md (proposed)
+      The Product Owner's load: 2 decision(s) to judge (1 example row(s), 1 non-goal(s), 0 open question(s)).
+FAIL  docs/briefs/b.md: Feature "zz" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+1 fault(s). Correct them and run the command again.
+exit code 1

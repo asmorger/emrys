@@ -1,0 +1,4 @@
+FAIL  docs/feature-map.yml: feature "b" has no name.
+FAIL  docs/briefs/y.md: feature "a" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.
+2 fault(s). Correct them and run the command again.
+exit code 1

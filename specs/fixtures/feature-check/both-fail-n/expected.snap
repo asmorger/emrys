@@ -1,0 +1,5 @@
+FAIL  tools/adapters/engine results n did not run.
+FAIL  tools/adapters/client results n did not run.
+      n (next): 0 passed, 0 failed, 0 pending, brief in work: no
+2 fault(s). Correct them and run the command again.
+exit code 1

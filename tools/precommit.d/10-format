@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+(cd app && gleam format --check src) && (cd specs && gleam format --check src test)

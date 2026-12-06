@@ -1,0 +1,4 @@
+brief   docs/briefs/x.md
+status  odd
+next    The status is not valid. Use one of: draft proposed accepted specified.
+exit code 1

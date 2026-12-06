@@ -1,0 +1,11 @@
+FAIL  docs/feature-map.yml: the id "B" is used two times. Each feature has one id.
+FAIL  docs/feature-map.yml: the id "B" must be lower case words with hyphens.
+FAIL  docs/feature-map.yml: feature "B" has the horizon "soon". Use now, next, later, shipped, or dropped.
+FAIL  docs/feature-map.yml: feature "B" comes after "ghost", which is not in the map.
+FAIL  docs/feature-map.yml: the id "B" must be lower case words with hyphens.
+FAIL  docs/feature-map.yml: feature "B" has the horizon "x". Use now, next, later, shipped, or dropped.
+FAIL  docs/feature-map.yml: feature "c" comes after itself.
+FAIL  docs/feature-map.yml: the dependencies of "d" make a circle.
+FAIL  docs/feature-map.yml: the dependencies of "e" make a circle.
+9 fault(s). Correct them and run the command again.
+exit code 1

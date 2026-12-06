@@ -1,0 +1,8 @@
+FAIL  docs/briefs/x.md cannot become "accepted":
+      - "## Verified facts" has no row. Record one fact with the command or the file that you checked.
+      - The line "- Engine:" in "## Stacks" must start with yes or no.
+      - The line "- Contract:" in "## Stacks" must start with yes or no.
+      - The line "- Client:" in "## Stacks" must start with yes or no.
+      - The line "- Architecture:" in "## Review triggers" must start with yes or no.
+      - The line "- Breaking:" in "## Review triggers" must start with yes or no.
+exit code 1

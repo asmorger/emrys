@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: "## Non-goals" has no item. Write one thing that this change does not do.
+1 fault(s). Correct them and run the command again.
+exit code 1

@@ -1,0 +1,122 @@
+//// A new brief, from the template. The template gives its first status.
+
+import emrys/document
+import emrys/feature_map
+import emrys/files.{type Files}
+import emrys/settings
+import emrys/stacks
+import gleam/list
+import gleam/result
+import gleam/string
+
+const template = "templates/brief.md"
+
+/// The path and the text of a new brief, or the fault that stops it. The
+/// feature is "" when there is none.
+pub fn new(
+  files: Files,
+  name: String,
+  feature: String,
+) -> Result(#(String, String), String) {
+  let path = "docs/briefs/" <> name <> ".md"
+  case feature_map.is_slug(name), files.read(path) {
+    False, _ ->
+      Error(
+        "The name must be lower case words with hyphens, for example: checklist-progress",
+      )
+    True, Ok(_) -> Error(path <> " exists already.")
+    True, Error(Nil) -> {
+      use Nil <- result.try(in_the_map(files, feature))
+      use text <- result.map(
+        files.read(template)
+        |> result.replace_error(template <> " does not exist."),
+      )
+      #(
+        path,
+        document.with_field(text, "Opened", files.today())
+          |> with_feature(feature)
+          |> with_brief_title(name)
+          |> with_stacks(files.read(settings.path) |> result.unwrap("")),
+      )
+    }
+  }
+}
+
+/// A feature of the brief is in the map: an id of docs/feature-map.yml, or
+/// "none". With no feature, there is nothing to check.
+fn in_the_map(files: Files, feature: String) -> Result(Nil, String) {
+  case feature {
+    "" | "none" -> Ok(Nil)
+    id -> {
+      use features <- result.try(feature_map.read(files))
+      case list.any(features, fn(feature) { feature.id == id }) {
+        True -> Ok(Nil)
+        False -> Error(feature_map.not_in_map(id))
+      }
+    }
+  }
+}
+
+/// The first line "# Brief: ..." gets the name of the brief.
+fn with_brief_title(text: String, name: String) -> String {
+  case string.split_once(text, "# Brief:") {
+    Ok(#(before, after)) ->
+      case string.split_once(after, "\n") {
+        Ok(#(line, rest)) ->
+          before
+          <> "# Brief: "
+          <> name
+          <> case string.ends_with(line, "\r") {
+            True -> "\r\n"
+            False -> "\n"
+          }
+          <> rest
+        Error(Nil) -> before <> "# Brief: " <> name
+      }
+    Error(Nil) -> text
+  }
+}
+
+fn with_feature(text: String, feature: String) -> String {
+  case feature {
+    "" -> text
+    _ -> document.with_field(text, "Feature", feature)
+  }
+}
+
+/// When the settings list the stacks, the section "## Stacks" has one line
+/// for each, and the Contract line only when contracts are compared (engine
+/// record 0020). With no list, the template stays as it is.
+fn with_stacks(text: String, settings_text: String) -> String {
+  case stacks.listed(settings_text) {
+    False -> text
+    True -> {
+      let contract = case settings.contract_compare(settings_text) {
+        True -> ["- Contract: <yes or no. Which endpoints or types change.>"]
+        False -> []
+      }
+      let wanted =
+        list.append(
+          list.map(stacks.names(settings_text), fn(name) {
+            "- " <> name <> ": <yes or no. Which specifications change.>"
+          }),
+          contract,
+        )
+      let #(_, lines) =
+        string.split(text, "\n")
+        |> list.fold(#(False, []), fn(state, line) {
+          let #(inside, kept) = state
+          case line {
+            "## Stacks" <> _ -> #(
+              True,
+              list.append(list.reverse(wanted), [line, ..kept]),
+            )
+            "## " <> _ -> #(False, [line, ..kept])
+            "- " <> _ if inside -> #(inside, kept)
+            _ -> #(inside, [line, ..kept])
+          }
+        })
+      lines |> list.reverse |> string.join("\n")
+    }
+  }
+}

@@ -1,0 +1,5 @@
+      engine: failed	two bad
+      client: failed	three
+      a (now): 1 passed, 2 failed, 0 pending, brief in work: no
+ok    feature a
+exit code 0

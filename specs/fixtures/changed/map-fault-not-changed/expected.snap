@@ -1,0 +1,5 @@
+warn  docs/briefs/x.md: Feature "zz" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+ok    checked 0 records
+FAIL  docs/feature-map.yml: feature "a" has the horizon "soon". Use now, next, later, shipped, or dropped.
+1 fault(s). Correct them and run the command again.
+exit code 1

@@ -1,0 +1,10 @@
+features:
+  - id: a
+    name: A
+    horizon: now
+  - id: s
+    name: S
+    horizon: shipped
+  - id: n
+    name: N
+    horizon: next

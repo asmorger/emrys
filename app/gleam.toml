@@ -1,0 +1,18 @@
+name = "emrys"
+version = "0.1.0"
+description = "Commands for a development process where agents type and people approve"
+licences = ["MIT"]
+
+# The command runs on Node. The core also compiles to Erlang, and the
+# specifications run there: gleam test --target erlang
+target = "javascript"
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+argv = ">= 1.1.0 and < 2.0.0"
+simplifile = ">= 2.7.0 and < 3.0.0"
+yamleam = ">= 1.5.0 and < 2.0.0"
+shellout = ">= 1.8.0 and < 2.0.0"
+gleam_time = ">= 1.11.0 and < 2.0.0"
+gleam_json = ">= 3.1.0 and < 4.0.0"
+

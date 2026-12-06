@@ -1,0 +1,3 @@
+FAIL  docs/briefs/t.md: Feature "zz" is not in docs/feature-map.yml. Add the feature to the map, or correct the id.
+1 fault(s). Correct them and run the command again.
+exit code 1

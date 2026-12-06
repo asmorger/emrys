@@ -1,0 +1,6 @@
+FAIL  docs/records/engine/0001-x.md: Status is "". Use proposed, accepted, or superseded.
+FAIL  docs/records/engine/0001-x.md: "## Decision or non-goal" is empty.
+FAIL  docs/records/engine/0001-x.md: "## Reason" is empty. A record without a reason has no value.
+ok    checked 1 records
+3 fault(s). Correct them and run the command again.
+exit code 1

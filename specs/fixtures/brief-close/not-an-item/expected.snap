@@ -1,0 +1,4 @@
+ok    closed and deleted docs/briefs/x.md
+      Commit this deletion in the implementation pull request. The version history keeps the text.
+exit code 0
+--- docs/briefs/x.md deleted

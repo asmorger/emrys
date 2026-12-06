@@ -1,0 +1,2 @@
+FAIL  "a" is not a brief in docs/briefs and not a feature id in docs/feature-map.yml.
+exit code 1

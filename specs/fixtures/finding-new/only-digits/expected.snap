@@ -1,0 +1,23 @@
+ok    created docs/findings/2026-12-02-42.md
+      Write what happened, what you expected, and the change that you propose.
+exit code 0
+--- docs/findings/2026-12-02-42.md
+# Finding: <what happened, in a few words>
+
+Date: 2026-12-02
+Found by: <person or agent, and the harness>
+During: <increment and step, for example: increment 1, Plan skill>
+About: <one of: command, skill, template, rule, guidance, test tool, other>
+Status: open
+
+## What happened
+<What you tried, and what occurred. Give the command and its output if there is one.>
+
+## What you expected
+<What the guidance or the tool said would occur.>
+
+## What you did then
+<Stopped, used an alternative, or corrected the kit. If you changed a file of the kit, name the file.>
+
+## Proposed change to the design
+<The change to a command, a skill, a template, or a rule that would prevent this. Write "none" if this is only an observation.>

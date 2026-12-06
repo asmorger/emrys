@@ -1,0 +1,5 @@
+ok    checked 1 records
+FAIL  docs/feature-map.yml: feature "a" has the horizon "soon". Use now, next, later, shipped, or dropped.
+ok    checked 1 specification files for a feature id
+1 fault(s). Correct them and run the command again.
+exit code 1

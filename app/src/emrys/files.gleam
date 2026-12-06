@@ -1,0 +1,52 @@
+//// How the core sees the files of the repository. The edge and the
+//// specifications each give one.
+
+import gleam/list
+import gleam/string
+
+pub type Files {
+  Files(
+    /// The text of a file, by its path from the root.
+    read: fn(String) -> Result(String, Nil),
+    /// The path of each file in a folder and its folders.
+    list: fn(String) -> List(String),
+    /// The paths that git shows as changed or new, or an error with no git.
+    changed: fn() -> Result(List(String), Nil),
+    /// This path is on the main branch, or there is nothing to wait for: the
+    /// branch is main, or there is no git.
+    on_main: fn(String) -> Bool,
+    /// The date of today in UTC: "2026-12-02".
+    today: fn() -> String,
+    /// Make the folders of a file, and write its text.
+    write: fn(String, String) -> Result(Nil, Nil),
+    /// Start a program with its words, at the root and with no shell. What it
+    /// prints, or an error when it ends with a fault.
+    run: fn(List(String)) -> Result(String, Nil),
+    /// Start git with these words, at the root. What it printed, or what it
+    /// said when it ends with a fault (engine record 0010).
+    git: fn(List(String)) -> Result(String, String),
+    /// Delete one file.
+    remove: fn(String) -> Result(Nil, Nil),
+  )
+}
+
+/// The documents "*.md" in a folder, and not in its folders, in the order of
+/// their paths.
+pub fn in_folder(files: Files, folder: String) -> List(String) {
+  files.list(folder)
+  |> list.filter(fn(path) {
+    string.ends_with(path, ".md")
+    && !string.contains(string.drop_start(path, string.length(folder) + 1), "/")
+  })
+  |> list.sort(string.compare)
+}
+
+/// What git said, as lines below a fault.
+pub fn said(text: String) -> String {
+  case string.trim(text) {
+    "" -> ""
+    text ->
+      string.replace("\n" <> text, "\r\n", "\n")
+      |> string.replace("\n", "\n      ")
+  }
+}

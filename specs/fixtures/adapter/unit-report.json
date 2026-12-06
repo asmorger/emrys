@@ -1,0 +1,2230 @@
+{
+ "tests": [
+  {
+   "name": "no words",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "no words"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a person and no name",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a person and no name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "two names: a refusal on the error stream, \"Use: emrys brief advance <name> --by <person>\", exit code 2",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "two names: a refusal on the error stream, \"Use: emrys brief advance <name> --by <person>\", exit code 2"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "an empty name",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "an empty name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "--by with no value",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "--by with no value"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "--by with an empty value",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "--by with an empty value"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "--by= with no value",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "--by= with no value"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the words with --by=",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "the words with --by="
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the words with --by first",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "the words with --by first"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "no git",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "no git"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "no branch main",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "no branch main"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a status that is not valid",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a status that is not valid"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a draft on a different branch",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a draft on a different branch"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a planning branch that exists",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a planning branch that exists"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a branch that git does not create",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a branch that git does not create"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a write that fails",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a write that fails"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "faults of the brief",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "faults of the brief"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a check that fails",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a check that fails"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "Architecture: yes and no record",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "Architecture: yes and no record"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "Architecture: yes and a proposed record",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "Architecture: yes and a proposed record"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "Architecture: yes and an accepted record",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "Architecture: yes and an accepted record"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "Architecture: yes does not stop an earlier status",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "Architecture: yes does not stop an earlier status"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "accepted to specified, with PULL_REQUESTS=yes: commits on plan/x and does not merge, and names the next step: open the planning pull request; a person approves the merge",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "accepted to specified, with PULL_REQUESTS=yes: commits on plan/x and does not merge, and names the next step: open the planning pull request; a person approves the merge"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "specified again, after the merge of a pull request",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "specified again, after the merge of a pull request"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "specified, on the implementation branch",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "specified, on the implementation branch"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "specified, with a branch of the implementation",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "specified, with a branch of the implementation"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "specified, and not clean",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "specified, and not clean"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a git that cannot give the changes is not clean",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a git that cannot give the changes is not clean"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a warning of git is not a change",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a warning of git is not a change"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "accepted to specified, and the merge of plan/x into main has a conflict: the status is specified and committed on plan/x; the person resolves the conflict by hand and runs the command again, exit code 1",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "accepted to specified, and the merge of plan/x into main has a conflict: the status is specified and committed on plan/x; the person resolves the conflict by hand and runs the command again, exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the end, and the merge of impl/x into main has a conflict: the person resolves it by hand, exit code 1",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "the end, and the merge of impl/x into main has a conflict: the person resolves it by hand, exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the end, with pull requests",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "the end, with pull requests"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the end, not clean",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "the end, not clean"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a brief that does not exist",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a brief that does not exist"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a path with backslashes",
+   "full_name": [
+    "unit",
+    "brief advance",
+    "a path with backslashes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - g (test: a b) is the test \"a b\"",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "the ending of - g (test: a b) is the test \"a b\""
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of a goal - g (spec: says (x) and (y)) is the specification \"says (x) and (y)\": the parentheses inside are in pairs",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "the ending of a goal - g (spec: says (x) and (y)) is the specification \"says (x) and (y)\": the parentheses inside are in pairs"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of a goal - g (b) (expires) is (expires)",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "the ending of a goal - g (b) (expires) is (expires)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of a goal - g (spec: a)) has one \")\" too many: no ending",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "the ending of a goal - g (spec: a)) has one \")\" too many: no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of a goal - g (expires (x)) is (expires) with text",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "the ending of a goal - g (expires (x)) is (expires) with text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a goal with (spec: <a sentence with parentheses>) that a specification has: the brief closes",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a goal with (spec: <a sentence with parentheses>) that a specification has: the brief closes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a non-goal with (test: <name>): has no ending, as tools/flow says, because a test is an ending of goals and rows only",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a non-goal with (test: <name>): has no ending, as tools/flow says, because a test is an ending of goals and rows only"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a goal with (record: <path>): has no ending",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a goal with (record: <path>): has no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a goal with (spec: <a name that no specification has>): the fault of a missing specification, under Goals",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a goal with (spec: <a name that no specification has>): the fault of a missing specification, under Goals"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (expires: x): write (expires) with no text",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (expires: x): write (expires) with no text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with its ending in the input, not the expected result: has no ending",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with its ending in the input, not the expected result: has no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a goal and a row as the template writes them, with \"<\": are not read, and the brief closes",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a goal and a row as the template writes them, with \"<\": are not read, and the brief closes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (test: <a recorded case>) of a cases file that carries the feature id: the brief closes",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (test: <a recorded case>) of a cases file that carries the feature id: the brief closes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (test: <a recorded case>) of a cases file with another feature id: the case does not carry the id",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (test: <a recorded case>) of a cases file with another feature id: the case does not carry the id"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (test: two), and only a test \"two names\": no test has the name, because a part of a name is not the name",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (test: two), and only a test \"two names\": no test has the name, because a part of a name is not the name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (test: <a name with a quote>): the test is found as code writes the quote",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (test: <a name with a quote>): the test is found as code writes the quote"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a row with (test: <name>), and TEST_DIR in tools/settings.env: the test is found in that folder only",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a row with (test: <name>), and TEST_DIR in tools/settings.env: the test is found in that folder only"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a brief with \"Feature: none\" and a row with (test: <name>): the test does not carry the feature id \"none\"",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "a brief with \"Feature: none\" and a row with (test: <name>): the test does not carry the feature id \"none\""
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "faults in each section: in the order of the brief, goals, non-goals, rows, then decisions",
+   "full_name": [
+    "unit",
+    "brief close: the endings of goals and rows",
+    "faults in each section: in the order of the brief, goals, non-goals, rows, then decisions"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: a brief with no sections closes with exit code 0",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: a brief with no sections closes with exit code 0"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: a brief with no sections closes with exit code 0",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: a brief with no sections closes with exit code 0"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: accents",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: accents"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: accents",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: accents"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: accepted",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: accepted"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: accepted",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: accepted"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: all kinds",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: all kinds"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: all kinds",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: all kinds"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: by file name",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: by file name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: by file name",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: by file name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: by path",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: by path"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: by path",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: by path"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: capital",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: capital"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: capital",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: capital"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: decision and non goal",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: decision and non goal"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: decision and non goal",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: decision and non goal"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: decision no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: decision no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: decision no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: decision no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: digits",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: digits"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: digits",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: digits"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: dot after",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: dot after"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: dot after",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: dot after"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: double close",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: double close"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: double close",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: double close"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: draft",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: draft"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: draft",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: draft"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: empty parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: empty parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: empty parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: empty parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: empty status",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: empty status"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: empty status",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: empty status"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: expires",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: expires"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: expires",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: expires"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: expires empty colon",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: expires empty colon"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: expires empty colon",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: expires empty colon"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: expires no colon text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: expires no colon text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: expires no colon text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: expires no colon text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: expires with text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: expires with text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: expires with text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: expires with text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: ghost",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: ghost"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: ghost",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: ghost"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: marks",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: marks"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: marks",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: marks"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: nested parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: nested parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: nested parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: nested parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: no items",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: no items"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: no items",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: no items"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: no specification files",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: no specification files"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: no specification files",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: no specification files"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: non goal with a missing record stays with exit code 1",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: non goal with a missing record stays with exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: non goal with a missing record stays with exit code 1",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: non goal with a missing record stays with exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: not an item",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: not an item"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: not an item",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: not an item"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: not last",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: not last"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: not last",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: not last"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: odd ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: odd ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: odd ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: odd ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: odd status",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: odd status"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: odd status",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: odd status"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: old form",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: old form"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: old form",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: old form"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: open parenthesis",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: open parenthesis"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: open parenthesis",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: open parenthesis"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: placeholder",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: placeholder"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: placeholder",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: placeholder"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: proposed",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: proposed"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: proposed",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: proposed"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: record empty",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: record empty"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: record empty",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: record empty"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: record exists",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: record exists"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: record exists",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: record exists"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: record no colon",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: record no colon"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: record no colon",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: record no colon"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: record no value",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: record no value"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: record no value",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: record no value"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: space before",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: space before"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: space before",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: space before"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: space inside",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: space inside"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: space inside",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: space inside"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: spec empty",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: spec empty"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: spec empty",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: spec empty"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: spec missing",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: spec missing"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: spec missing",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: spec missing"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: spec part of a name",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: spec part of a name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: spec part of a name",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: spec part of a name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: spec text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: spec text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: spec text",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: spec text"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: spec underscores",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: spec underscores"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: spec underscores",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: spec underscores"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: trailing space",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: trailing space"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: trailing space",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: trailing space"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: two faults",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: two faults"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: two faults",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: two faults"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: two items",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: two items"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: two items",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: two items"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: two parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: two parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: two parentheses",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: two parentheses"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: wrapped ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: wrapped ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: wrapped ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: wrapped ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: wrapped no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: wrapped no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: wrapped no ending",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: wrapped no ending"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: wrapped twice",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers as recorded: wrapped twice"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers the same with Windows line endings: wrapped twice",
+   "full_name": [
+    "unit",
+    "The cases of brief close",
+    "answers the same with Windows line endings: wrapped twice"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "no name",
+   "full_name": [
+    "unit",
+    "brief close",
+    "no name"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "two names: a refusal on the error stream, \"Use: emrys brief close <name>\", exit code 2",
+   "full_name": [
+    "unit",
+    "brief close",
+    "two names: a refusal on the error stream, \"Use: emrys brief close <name>\", exit code 2"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "git deletes a brief that it has",
+   "full_name": [
+    "unit",
+    "brief close",
+    "git deletes a brief that it has"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a brief that git does not have is deleted as a file",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a brief that git does not have is deleted as a file"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "git that could not delete",
+   "full_name": [
+    "unit",
+    "brief close",
+    "git that could not delete"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "git that could not delete, and says nothing",
+   "full_name": [
+    "unit",
+    "brief close",
+    "git that could not delete, and says nothing"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a file that could not be deleted",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a file that could not be deleted"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a committed record and a new one, in order and one time",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a committed record and a new one, in order and one time"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a warning of git is not a record",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a warning of git is not a record"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a new record with Architecture: yes",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a new record with Architecture: yes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "no branch main",
+   "full_name": [
+    "unit",
+    "brief close",
+    "no branch main"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "CONTRACT_COMPARE is yes: the brief stays, and the command says to use \"flow brief close\", exit code 1",
+   "full_name": [
+    "unit",
+    "brief close",
+    "CONTRACT_COMPARE is yes: the brief stays, and the command says to use \"flow brief close\", exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "CONTRACT_COMPARE is yes, and an item has no ending: only the fault of the item, and the brief stays, exit code 1",
+   "full_name": [
+    "unit",
+    "brief close",
+    "CONTRACT_COMPARE is yes, and an item has no ending: only the fault of the item, and the brief stays, exit code 1"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "a path with backslashes",
+   "full_name": [
+    "unit",
+    "brief close",
+    "a path with backslashes"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (record: p)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (record: p)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (spec: a b)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (spec: a b)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (expires)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (expires)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (expires: x)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (expires: x)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (record: expires)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (record: expires)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (x) y",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (x) y"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n ()",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n ()"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of - n (Expires)",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of - n (Expires)"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the ending of ",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the ending of "
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "the name of a specification with a quote",
+   "full_name": [
+    "unit",
+    "brief close",
+    "the name of a specification with a quote"
+   ],
+   "status": "passed",
+   "tags": [
+    "advance"
+   ]
+  },
+  {
+   "name": "answers as recorded: brief fault",
+   "full_name": [
+    "unit",
+    "The cases of the check: all",
+    "answers as recorded: brief fault"
+   ],
+   "status": "passed",
+   "tags": []
+  },
+  {
+   "name": "answers the same with Windows line endings: brief fault",
+   "full_name": [
+    "unit",
+    "The cases of the check: all",
+    "answers the same with Windows line endings: brief fault"
+   ],
+   "status": "passed",
+   "tags": []
+  },
+  {
+   "name": "answers as recorded: brief notes",
+   "full_name": [
+    "unit",
+    "The cases of the check: all",
+    "answers as recorded: brief notes"
+   ],
+   "status": "passed",
+   "tags": []
+  }
+ ]
+}

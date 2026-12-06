@@ -1,0 +1,18 @@
+# Gleam
+build/
+erl_crash.dump
+
+# Node
+node_modules/
+
+# The documentation site (engine record 0022)
+site/.vitepress/cache/
+site/.vitepress/dist/
+site/.vitepress/features.json
+site/reference/commands.md
+site/reference/features/
+site/public/likec4-views.js
+
+# OS and editors
+.DS_Store
+.idea/

@@ -1,0 +1,6 @@
+FAIL  docs/briefs/a.md: "## Why" is empty. Write the problem, and why now.
+ok    docs/briefs/b.md (proposed)
+      The Product Owner's load: 2 decision(s) to judge (1 example row(s), 1 non-goal(s), 0 open question(s)).
+FAIL  docs/briefs/c.md: Status is "x". Use one of: draft proposed accepted specified.
+2 fault(s). Correct them and run the command again.
+exit code 1

@@ -1,0 +1,41 @@
+ok    docs/briefs/x.md: accepted -> specified
+      This status is the decision of the Product Owner, after reading the stubs (emrys feature pending <feature>).
+      An agent types it only on their explicit word, and names them in the commit.
+      Next: a person approves and merges the planning pull request. Code starts after that merge.
+exit code 0
+--- docs/briefs/x.md
+# Brief: t
+
+Status: specified
+Feature: a
+
+## Why
+x
+
+## Done when
+x
+
+## Goals
+- g
+
+## Non-goals
+- n
+
+## Examples from the domain
+| S | I |
+|---|---|
+| s | i |
+
+## Verified facts
+| F | H |
+|---|---|
+| f | c |
+
+## Stacks
+- Engine: yes
+- Contract: no
+- Client: no
+
+## Review triggers
+- Architecture: no
+- Breaking: no

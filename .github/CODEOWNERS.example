@@ -1,0 +1,8 @@
+# Example. Copy to .github/CODEOWNERS and replace the names with the teams of your organization.
+# The Product Owners and the architects own the briefs and the Feature Map.
+# A person from one of the two groups can approve a change to these files.
+/docs/briefs/          @your-org/product-owners @your-org/architects
+/docs/feature-map.yml  @your-org/product-owners @your-org/architects
+/docs/records/product/ @your-org/product-owners
+/docs/records/engine/  @your-org/architects
+/docs/records/client/  @your-org/architects

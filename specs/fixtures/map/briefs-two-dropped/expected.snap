@@ -1,0 +1,5 @@
+FAIL  docs/briefs/x.md: feature "d" is dropped. Delete the brief, or change the horizon.
+FAIL  docs/briefs/y.md: feature "d" is dropped. Delete the brief, or change the horizon.
+FAIL  docs/briefs/y.md: feature "d" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.
+3 fault(s). Correct them and run the command again.
+exit code 1

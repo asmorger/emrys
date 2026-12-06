@@ -1,0 +1,4 @@
+FAIL  docs/feature-map.yml: the dependencies of "a" make a circle.
+FAIL  docs/feature-map.yml: the dependencies of "b" make a circle.
+2 fault(s). Correct them and run the command again.
+exit code 1

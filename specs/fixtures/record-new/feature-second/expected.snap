@@ -1,0 +1,20 @@
+ok    created docs/records/features/a/0002-two.md
+      Write one decision or one non-goal, and its reason. Do not describe behavior.
+exit code 0
+--- docs/records/features/a/0002-two.md
+# 0002. <title>
+
+Status: proposed
+Date: 2026-12-02
+Level: feature
+Feature: a
+Superseded by:
+
+## Decision or non-goal
+<One decision, or one thing that the product or the feature does not do. Two or three sentences.>
+
+## Reason
+<Why. What was the situation, and which alternatives did the team reject?>
+
+## Consequences
+<What is now easier, and what is now harder.>
