@@ -40,10 +40,20 @@ export default defineConfig({
           items: [
             { text: "Why emrys", link: "/guide/" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Philosophy", link: "/guide/philosophy" },
             { text: "Concepts", link: "/guide/concepts" },
             { text: "The process", link: "/guide/process" },
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
+          ],
+        },
+        {
+          text: "Compared to",
+          collapsed: false,
+          items: [
+            { text: "Overview", link: "/guide/compare/" },
+            { text: "OpenSpec", link: "/guide/compare/openspec" },
+            { text: "Spec Kit", link: "/guide/compare/spec-kit" },
           ],
         },
       ],

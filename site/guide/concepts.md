@@ -4,7 +4,8 @@ emrys works with a few kinds of file. Each one has one job, and one
 owner. Behavior lives in one place only: the specifications.
 
 Few of these ideas are new. emrys puts known practices together, and
-gives them commands and checks. Each section links its sources, and
+gives them commands and checks. [Philosophy](./philosophy) gives the
+principles behind them. Each section links its sources, and
 [Where the ideas come from](#where-the-ideas-come-from) lists them all.
 
 ## The feature map
@@ -46,10 +47,27 @@ without the code.
 
 A specification is a test whose name is a full sentence with its values,
 for example: *says that the feature "ghost" is not in
-docs/feature-map.yml, with exit code 1, and does not write*. The Product
-Owner reads only these sentences. Before the code exists, they are
-**stubs**: pending tests that the Product Owner reads and approves. Each
+docs/feature-map.yml, with exit code 1, and does not write*. Each
 specification file carries the id of its feature.
+
+A specification does three critical jobs, one after the other:
+
+1. **It is the plan, in the words of the business.** Before the code
+   exists, a specification is a **stub**: a pending test with only its
+   sentence. The Product Owner reads these sentences, and no code, and
+   approves them (`emrys feature pending <feature>`).
+2. **It is the red test of test-driven development.** A stub states a
+   behavior that the code does not have yet. The developer or the agent
+   writes the code that makes it pass, and does not change its sentence
+   to fit the code. The change is done when each stub passes.
+3. **It reports what the system does.** When the code exists, the same
+   sentences describe the system, and a test checks each one on each run
+   (`emrys feature specs <feature>`, and the
+   [Features](/reference/features/) pages of this site). This is why the
+   brief can be deleted when its change merges, with no loss of context:
+   each goal and each example of the brief now lives in a specification
+   or a test, which cannot go out of date without a failed run, and each
+   reason in a record.
 
 Specifications are a small share of the tests. The other tests keep their
 own names, and a brief can end a row on one of them.
