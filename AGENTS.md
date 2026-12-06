@@ -134,6 +134,12 @@ Push branches and main to `origin` only. Publish to `public` only with
 the last published commit. The remote `public` has no push URL, so a
 plain `git push public` fails.
 
+A release is a publish with a tag, also on the word of Andrew Morger:
+first change the version in `app/gleam.toml` on main, then run
+`tools/publish --release v<version> "<message>"`. The workflow
+`.github/workflows/release.yml` of the public repository makes the
+GitHub release, with the public commits since the last tag as its notes.
+
 ## The skills
 
 One skill for each step. Read the skill before you do the step. Each

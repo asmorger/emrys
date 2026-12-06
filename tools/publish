@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# publish: copy main to the public repository as one new commit.
+# publish: copy main to the public repository as one new commit, and
+# optionally release it.
 #
 # Two repositories hold emrys. The private one (remote "origin", emrys-src)
 # has the full history. The public one (remote "public", emrys) has a clean
@@ -8,11 +9,16 @@
 # (finding 2026-12-03-prepare-the-repository-for-the-public).
 #
 # Usage: tools/publish "<message of the public commit>"
+#        tools/publish --release v<version> "<message of the public commit>"
 #
-# It stops when main is not the same as origin/main, when tools/premerge fails,
-# or when main has nothing new for the public repository. The remote "public"
-# has no push URL, so a plain "git push public" fails: this script pushes to
-# its fetch URL.
+# With --release, it also pushes the tag v<version> to the public commit, and
+# the workflow .github/workflows/release.yml of the public repository makes
+# the GitHub release. The version must be the one in app/gleam.toml. When
+# main has nothing new, it tags the last published commit.
+#
+# It stops when main is not the same as origin/main, or when tools/premerge
+# fails. The remote "public" has no push URL, so a plain "git push public"
+# fails: this script pushes to its fetch URL.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -20,10 +26,25 @@ cd "$ROOT"
 REMOTE=public
 BRANCH=main
 
+tag=""
+if [ "${1:-}" = "--release" ]; then
+  tag="${2:-}"
+  shift 2 || true
+fi
 msg="${1:-}"
-[ -n "$msg" ] || { echo 'publish: give the message of the public commit: tools/publish "<message>"'; exit 2; }
+[ -n "$msg" ] || { echo 'publish: give the message of the public commit: tools/publish [--release v<version>] "<message>"'; exit 2; }
 
 url="$(git remote get-url "$REMOTE")" || { echo "publish: there is no remote \"$REMOTE\""; exit 2; }
+
+if [ -n "$tag" ]; then
+  [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "publish: the tag must be v<major>.<minor>.<patch>, not \"$tag\""; exit 2; }
+  version="$(sed -n 's/^version = "\(.*\)"$/\1/p' app/gleam.toml)"
+  [ "$tag" = "v$version" ] || { echo "publish: the tag $tag is not the version of app/gleam.toml, $version. Change the version on main first."; exit 1; }
+  if git ls-remote --exit-code --tags "$url" "refs/tags/$tag" > /dev/null; then
+    echo "publish: the public repository already has the tag $tag"
+    exit 1
+  fi
+fi
 
 git fetch --quiet origin "$BRANCH"
 [ "$(git rev-parse "$BRANCH")" = "$(git rev-parse "origin/$BRANCH")" ] || {
@@ -43,10 +64,19 @@ parent=""
 if git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
   git fetch --quiet "$url" "$BRANCH"
   parent="$(git rev-parse FETCH_HEAD)"
-  [ "$(git rev-parse "$parent^{tree}")" != "$tree" ] || { echo "publish: the public repository already has this tree"; exit 0; }
 fi
 
-commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "$msg")"
-git push "$url" "$commit:refs/heads/$BRANCH"
-git update-ref "refs/remotes/$REMOTE/$BRANCH" "$commit"
-echo "publish: ok, $(git rev-parse --short "$commit") on $REMOTE/$BRANCH"
+if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+  echo "publish: the public repository already has this tree"
+  commit="$parent"
+else
+  commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "$msg")"
+  git push "$url" "$commit:refs/heads/$BRANCH"
+  git update-ref "refs/remotes/$REMOTE/$BRANCH" "$commit"
+  echo "publish: ok, $(git rev-parse --short "$commit") on $REMOTE/$BRANCH"
+fi
+
+if [ -n "$tag" ]; then
+  git push "$url" "$commit:refs/tags/$tag"
+  echo "publish: ok, the tag $tag on $(git rev-parse --short "$commit"). The workflow \"Release\" makes the GitHub release."
+fi

@@ -1,24 +1,20 @@
 # Getting started
 
-emrys is not packaged yet. You build it from its repository, and run it
-with Node from the root of your own repository.
+emrys runs with Node from the root of your own repository.
 
 ## Requirements
 
-- To run emrys: Node.js 22 or later, and git.
-- To build it: Gleam 1.19 or later, and Erlang/OTP 27 or later.
+Node.js 22 or later, and git.
 
-## Build emrys
+## Get emrys
 
-```sh
-git clone <the emrys repository> emrys
-cd emrys
-(cd app && gleam build --target javascript)
-node app/bin/emrys.mjs
-```
+emrys is not packaged yet ([Install emrys](/reference/features/packaging)
+is a later feature). Until then, build it from source with the steps in
+the README of [the emrys repository](https://github.com/asmorger/emrys).
 
-The last command prints the list of commands. In the pages of this site,
-`emrys` means `node <path to emrys>/app/bin/emrys.mjs`.
+`node app/bin/emrys.mjs` with no arguments prints the list of commands.
+In the pages of this site, `emrys` means
+`node <path to emrys>/app/bin/emrys.mjs`.
 
 ## Prepare your repository
 
