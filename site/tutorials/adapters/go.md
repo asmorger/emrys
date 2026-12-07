@@ -150,6 +150,24 @@ are in `greet/unit*_test.go`, and a file names its feature in a comment,
 files under `## Tests: greet`. With no such test, it prints nothing, and
 emrys says that no test carries the id.
 
+### report
+
+`go test` makes no report for a person: its `-json` output is for
+programs. So the adapter answers `report` with nothing, and exits with
+0:
+
+```go
+case "report":
+	// go test makes no report for a person (engine record 0031).
+	return
+```
+
+emrys then says `note  engine: the adapter gives no report.` An
+adapter that does not know the question fails, and emrys names the
+answer to print. If the team adopts a tool that writes a report, for
+example an HTML page made from the `-json` events, the adapter runs it
+there, and prints `feature`, a tab, and the path of the page.
+
 ## 4. The settings
 
 ```sh
@@ -183,6 +201,7 @@ emrys ready
 emrys spec check
 emrys feature specs greet --all
 emrys feature pending greet
+emrys feature report greet
 ```
 
 `emrys feature specs greet --all` gives the page of the Product Owner,

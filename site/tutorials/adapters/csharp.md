@@ -151,6 +151,29 @@ that `TESTS_STACK` names. If the developer tests, for example in
 heading. Otherwise, print nothing: emrys then says that no test carries
 the id.
 
+### report
+
+`emrys feature report <feature>` asks for the report that a person
+reads (engine record 0031). Bobcat's own report leaves out the pending
+specifications, so the adapter asks xUnit v3 for its HTML report, with
+the same filter on the trait:
+
+```sh
+dir=reports/engine
+rm -f "$dir/$feature.html"
+"$EXE" --filter-trait "Feature=$feature" \
+  --report-xunit-html --report-xunit-html-filename "$feature.html" \
+  --results-directory "$dir" --progress off >/dev/null || true
+[ -f "$dir/$feature.html" ] || { echo "engine adapter: the tests wrote no report" >&2; exit 1; }
+printf 'feature\t%s\n' "$dir/$feature.html"
+```
+
+The name of the file must have no folder in it: the folder is
+`--results-directory`. The adapter deletes the old file first, so emrys
+never names a report of an earlier run. With no feature, it runs with no
+filter, writes `reports/engine.html`, and prints `all`. Add `reports/`
+to `.gitignore`: emrys warns about a report that git does not ignore.
+
 ## 5. The settings
 
 ```sh
@@ -171,6 +194,7 @@ emrys ready
 emrys spec check
 emrys feature pending checklist-progress
 emrys feature specs checklist-progress
+emrys feature report checklist-progress
 ```
 
 In the gate, `dotnet test --solution Api.slnx --no-build` runs the

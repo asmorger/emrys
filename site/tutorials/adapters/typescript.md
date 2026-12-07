@@ -136,6 +136,31 @@ specification with code, it prints the body of `attemptsTo(...)` as a
 block of TypeScript. It marks a specification as pending, or as end to
 end (`@e2e`).
 
+### report
+
+`emrys feature report <feature>` asks for the report that a person
+reads (engine record 0031). Here it is the HTML report of Serenity/JS,
+which the configuration already writes to `client/reports/serenity-js`
+at the end of each run: its `crew` has `@serenity-js/html-reporter`,
+with `outputDirectory: './reports/serenity-js'`. It needs no Java. The
+adapter runs the specifications of the feature with the reporters of the
+configuration, so with no `--reporter`:
+
+```sh
+rm -rf client/reports/serenity-js
+(cd client && npx --no-install playwright test \
+  --grep "@${feature}(\s|$)" --grep-invert @e2e >/dev/null 2>&1) || true
+[ -f client/reports/serenity-js/index.html ] || { echo "client adapter: the tests wrote no report" >&2; exit 1; }
+printf 'feature\t%s\n' client/reports/serenity-js/index.html
+```
+
+The run includes the stubs, so the report shows each one, at its first
+step. The adapter deletes the old report first, so emrys never names a
+report of an earlier run. With no feature, it runs with no `--grep`, and
+prints `all`. Add `client/reports/` to `.gitignore`: emrys warns about a
+report that git does not ignore. To open it on a server in place of a
+file, `npm run spec:report`.
+
 ### render tests
 
 emrys asks `render <feature> tests` only of the first stack, or of the
@@ -164,6 +189,7 @@ emrys ready
 emrys spec check
 emrys feature pending checklist-progress
 emrys feature specs checklist-progress
+emrys feature report checklist-progress
 ```
 
 ## What to know

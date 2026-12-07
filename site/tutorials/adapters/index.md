@@ -1,7 +1,7 @@
 # Test adapters
 
 A test adapter is the one part of emrys that you write for your stack. It
-is a command that runs the specifications of a stack, and answers four
+is a command that runs the specifications of a stack, and answers five
 questions about them. [Test adapters](/guide/adapters) in the guide
 explains the idea. These tutorials make one, for four stacks.
 
@@ -21,7 +21,8 @@ explains the idea. These tutorials make one, for four stacks.
    the stack, the pattern of its file names, the form of the feature
    id, and the command of the adapter.
 5. **Check it with emrys.** `emrys ready`, `emrys spec check`, `emrys
-   feature specs <feature>` and `emrys feature pending <feature>`.
+   feature specs <feature>`, `emrys feature pending <feature>` and
+   `emrys feature report <feature>`.
 
 ## The five questions
 
