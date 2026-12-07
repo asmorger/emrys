@@ -55,27 +55,25 @@ before the name of each skill.
 
 ## Codex
 
-Add the marketplace of emrys:
+Add the marketplace of emrys, then install the plugin:
 
 ```sh
 codex plugin marketplace add asmorger/emrys
+codex plugin add emrys@emrys
 ```
 
-Then install the plugin `emrys` of the marketplace `emrys`, from the
-plugins of the app, or turn it on for a project in `.codex/config.toml`:
+Codex installs it for you, in each of your projects, and records it in
+`~/.codex/config.toml`.
 
-```toml
-[plugins."emrys@emrys"]
-enabled = true
-```
-
-The skills are `emrys-brief`, `emrys-plan`, `emrys-specify`,
-`emrys-implement`, `emrys-close` and `emrys-fast-forward`.
+The skills are `emrys:emrys-brief`, `emrys:emrys-plan`,
+`emrys:emrys-specify`, `emrys:emrys-implement`, `emrys:emrys-close` and
+`emrys:emrys-fast-forward`. Codex puts the name of the plugin before the
+name of each skill.
 
 | To | Run |
 | --- | --- |
-| Update after a release | `codex plugin marketplace upgrade emrys` |
-| Remove | Turn the plugin off, then `codex plugin marketplace remove emrys` |
+| Update after a release | `codex plugin marketplace upgrade emrys`, then `codex plugin add emrys@emrys` |
+| Remove | `codex plugin remove emrys@emrys`, then `codex plugin marketplace remove emrys` |
 
 Codex also reads skills with no plugin, in `.agents/skills` of a
 project and in `~/.agents/skills`: `emrys install` writes there.

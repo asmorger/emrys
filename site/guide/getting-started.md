@@ -60,7 +60,7 @@ your harness updates it with each release:
 | Harness | Install |
 | --- | --- |
 | Claude Code | `claude plugin marketplace add asmorger/emrys`, then `claude plugin install emrys@emrys` |
-| Codex | `codex plugin marketplace add asmorger/emrys`, then install the plugin `emrys` |
+| Codex | `codex plugin marketplace add asmorger/emrys`, then `codex plugin add emrys@emrys` |
 | Pi | `pi install npm:emrys` |
 
 The plugin holds the skills, and not the command: keep `npm install -g
