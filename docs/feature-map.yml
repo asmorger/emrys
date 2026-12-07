@@ -103,3 +103,27 @@ features:
     horizon: shipped
     area: run-a-change
     after: [advance]
+  - id: trackers
+    name: Link a brief to its trackers
+    outcome: A team names its trackers in the settings, and each brief carries one link for each tracker, which emrys checks through the adapter of the tracker.
+    horizon: shipped
+    area: run-a-change
+    after: [brief, stacks]
+  - id: in-a-folder
+    name: Run emrys in a folder of a repository
+    outcome: A team keeps emrys in a folder of a larger repository, and the commits and the checks of emrys hold only the files of that folder.
+    horizon: shipped
+    area: run-a-change
+    after: [advance]
+  - id: branch-names
+    name: Name the branches of a brief
+    outcome: A team gives the branches of its briefs a prefix in the settings, so that more than one folder of emrys can share one repository.
+    horizon: shipped
+    area: run-a-change
+    after: [in-a-folder]
+  - id: init
+    name: Start a repository with emrys
+    outcome: A person starts emrys in a new repository, or in a folder of one, with one command, and emrys ready names what is left to supply.
+    horizon: shipped
+    area: set-up
+    after: [ready, stacks]

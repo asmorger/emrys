@@ -51,6 +51,7 @@ pub fn tests() {
         commands.FeaturePending,
         commands.FeatureSpecs,
         commands.FindingNew,
+        commands.Init,
         commands.Ready,
         commands.RecordNew,
         commands.SpecSearch,
@@ -68,6 +69,7 @@ pub fn tests() {
         "Use: emrys feature pending <feature>",
         "Use: emrys feature specs <feature> [--all]",
         "Use: emrys finding new <slug>",
+        "Use: emrys init",
         "Use: emrys ready",
         "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
         "Use: emrys spec search <word>",
@@ -79,7 +81,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(13)
+      |> be_equal(14)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -125,6 +127,8 @@ pub fn tests() {
   emrys help [command ...] [--json]
                                   List the commands, or the help of one command.
                                   With --json, the commands as an OpenCLI document.
+  emrys init                      Write the starting files of a root of emrys in the
+                                  current folder: the map, the templates and the settings.
   emrys install                   Write the skills of emrys for your agent. It asks
                                   where, and which folder structure.
   emrys map check                 Check the Feature Map.

@@ -72,11 +72,14 @@ and remove is on the page [Install in your harness](/guide/harnesses).
 
 ## Prepare your repository
 
-A repository needs a few files before the first brief. emrys tells you
-which ones are missing:
+A repository needs a few files before the first brief. `emrys init`
+writes the files of the process, the feature map, the templates and the
+settings, in the current folder, and keeps each one that exists. Then
+emrys tells you which ones are still missing:
 
 ```sh
 cd <your repository>
+emrys init
 emrys ready
 ```
 
@@ -86,15 +89,19 @@ Each `todo` line names one item. In short, a repository has:
   and their horizon. A large product can split it into
   [areas](./areas).
 - **The templates** of a brief, a record and a finding, in `templates/`.
-  Start from the ones in the emrys repository.
+  `emrys init` writes them.
 - **The settings**, `tools/settings.env`: the stacks, where their
-  specifications are, and the command of each test adapter. See
+  specifications are, and the command of each test adapter. `emrys init`
+  writes each setting with no value, and explains it. See
   [Settings](/reference/settings).
 - **A test adapter for each stack**: see [Test adapters](./adapters).
 - **A record for each stack** that says how a specification carries its
   feature id, and how a pending specification is written.
 - **A gate**: one command that checks everything, run after each step.
 - **An architecture model** in the folder that the settings name.
+
+To keep emrys in a folder of a larger repository, run `emrys init` in
+that folder: see [Several roots in one repository](./roots).
 
 When `emrys ready` says that the repository is ready, ask what can start:
 

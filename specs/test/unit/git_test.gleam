@@ -25,11 +25,11 @@ pub fn tests() {
       #(
         git.is_clean(
           files_and_git([], [
-            #("status --porcelain", Ok("warning: LF will be replaced\n")),
+            #("status --porcelain -- .", Ok("warning: LF will be replaced\n")),
           ]),
         ),
         git.is_clean(
-          files_and_git([], [#("status --porcelain", Ok(" M docs/x.md\n"))]),
+          files_and_git([], [#("status --porcelain -- .", Ok(" M docs/x.md\n"))]),
         ),
       )
       |> should
@@ -39,7 +39,7 @@ pub fn tests() {
     it("a commit stages each change first, and gives what git said", fn() {
       git.commit_all(
         files_and_git([], [
-          #("add -A", Ok("")),
+          #("add -A -- .", Ok("")),
           #("commit -q -m m", Error("nothing to commit")),
         ]),
         "m",

@@ -92,6 +92,25 @@ emrys does not write to a tracker. It can require the link:
   person decides: when the brief is `proposed`, when it is `specified`,
   and when the change merges.
 
+## More than one tracker
+
+A brief can be tracked in more than one tracker at the same time, for
+example a work item of Azure Boards for the people outside the
+repository, and an epic of beads for the agents:
+
+- Name the trackers in `TRACKERS` of `tools/settings.env`, and give the
+  command of the adapter of each one in `<NAME>_TRACKER`. See
+  [Settings](/reference/settings).
+- `emrys brief new` writes a line `Tracker <name>: <link>` for each
+  tracker. From the status `proposed`, each line needs its link, and
+  `emrys brief check` fails without it.
+- emrys asks the adapter of each tracker `check <link>` when it checks a
+  brief, and `done <link>` when it closes one. The brief stays open while
+  a tracker says that its work is not done.
+- An adapter is a small program of the team: emrys ships none, and reads
+  only whether it ends with a fault. It explains its answer on the error
+  stream.
+
 ## The other tools around the tracker
 
 The same shift touches other tools that hold copies of what the system
@@ -118,5 +137,6 @@ they show come from the repository.
 - **Two systems still exist.** The board and the repository must agree
   on which brief a ticket is. emrys checks that the link is there; it
   does not move the ticket for you.
-- **emrys is young.** It has no connection to any tracker beyond the
-  `Ticket` line. A team that needs more writes it itself, today.
+- **emrys is young.** It reads a tracker only through the `Ticket` line
+  and the adapters of the trackers, and it writes nothing to a tracker. A
+  team that needs more writes it itself, today.

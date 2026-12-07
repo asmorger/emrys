@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// starting-files: write app/src/emrys/starting_files.gleam, the texts that
+// `emrys init` writes into a new root (engine record 0030), from the files of
+// this repository: the three templates of templates/, and tools/settings.env
+// with each setting written with no value, and with no line "##", a note of
+// this repository. The package of npm is one file. Run it after each change
+// of a template or of the settings. A unit test fails when the module and the
+// files differ.
+//
+// Usage: node tools/starting-files
+"use strict";
+const { readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const root = join(__dirname, "..");
+const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
+
+// A feature map with no feature. It has no file in this repository: its map
+// is not empty.
+const map = `# The Feature Map: what we build, and in which order. Each feature has an id, a name, an
+# outcome, a horizon (now, next, later or shipped), and the ids of the features that it comes
+# after. emrys map check says what is wrong.
+features: []
+`;
+
+// Each line "NAME=value" becomes "# NAME=": emrys knows no value of a team.
+const settings = (text) =>
+  text
+    .split("\n")
+    .filter((line) => !line.startsWith("##"))
+    .map((line) => line.replace(/^([A-Z][A-Z0-9_]*)=.*$/, "# $1="))
+    .join("\n");
+
+const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+const constant = (name, comment, text) => `/// ${comment}\npub const ${name} = ${quoted(text)}\n`;
+
+const text = `//// The texts that emrys init writes into a new root. Written by node
+//// tools/starting-files from templates/ and tools/settings.env (engine record
+//// 0030): do not change this file, change the files and run the tool.
+
+${[
+  constant("map", "docs/feature-map.yml, with no feature.", map),
+  constant("brief", "templates/brief.md", read("templates/brief.md")),
+  constant("record", "templates/record.md", read("templates/record.md")),
+  constant("finding", "templates/finding.md", read("templates/finding.md")),
+  constant("settings", "tools/settings.env, with each setting and no value.", settings(read("tools/settings.env"))),
+].join("\n")}`;
+writeFileSync(join(root, "app", "src", "emrys", "starting_files.gleam"), text);
+console.log("starting-files: ok, app/src/emrys/starting_files.gleam");

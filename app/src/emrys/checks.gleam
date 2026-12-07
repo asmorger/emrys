@@ -10,6 +10,7 @@ import emrys/record
 import emrys/report.{type Said, Done, Text, Warned}
 import emrys/settings
 import emrys/specification
+import emrys/trackers
 import gleam/int
 import gleam/list
 import gleam/result
@@ -242,7 +243,7 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
     case files.read(path) {
       Error(Nil) -> [Fault(path <> " does not exist.")]
       Ok(text) ->
-        case kind.faults(work, text) {
+        case kind.faults(work, text) |> or_trackers(files, text) {
           [] -> [
             Line(Done(path <> " (" <> document.field(text, "Status") <> ")")),
             ..list.append(
@@ -265,6 +266,19 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
         }
     }
   })
+}
+
+/// With no fault of the kind, the answers of the trackers about the links of
+/// the brief (engine record 0029).
+fn or_trackers(
+  faults: List(String),
+  files: Files,
+  text: String,
+) -> List(String) {
+  case faults, feature_work.has_links(text) {
+    [], True -> trackers.ask(files, text, trackers.Check)
+    _, _ -> faults
+  }
 }
 
 /// A name, a name with ".md", or a path.

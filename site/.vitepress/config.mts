@@ -29,6 +29,7 @@ export default defineConfig({
   themeConfig: {
     logo: "/logo.svg",
     nav: [
+      { text: "Roles", link: "/roles/" },
       { text: "Guide", link: "/guide/" },
       { text: "Tutorials", link: "/tutorials/" },
       { text: "Reference", link: "/reference/" },
@@ -46,6 +47,7 @@ export default defineConfig({
             { text: "Concepts", link: "/guide/concepts" },
             { text: "The process", link: "/guide/process" },
             { text: "Large products: areas", link: "/guide/areas" },
+            { text: "Several roots in one repository", link: "/guide/roots" },
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
             { text: "Tickets and boards", link: "/guide/tickets" },
@@ -58,6 +60,18 @@ export default defineConfig({
             { text: "Overview", link: "/guide/compare/" },
             { text: "OpenSpec", link: "/guide/compare/openspec" },
             { text: "Spec Kit", link: "/guide/compare/spec-kit" },
+          ],
+        },
+      ],
+      "/roles/": [
+        {
+          text: "Start with your role",
+          items: [
+            { text: "Overview", link: "/roles/" },
+            { text: "Product Owner", link: "/roles/product-owner" },
+            { text: "Developer", link: "/roles/developer" },
+            { text: "Tester", link: "/roles/tester" },
+            { text: "Architect", link: "/roles/architect" },
           ],
         },
       ],

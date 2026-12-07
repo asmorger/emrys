@@ -14,6 +14,7 @@ import emrys/feature_map
 import emrys/feature_pages
 import emrys/files.{type Files}
 import emrys/finding
+import emrys/init
 import emrys/install
 import emrys/map_next
 import emrys/map_render
@@ -29,7 +30,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-pub const version = "0.4.0"
+pub const version = "0.5.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -112,6 +113,13 @@ fn install_outcome(files: Files) -> Outcome {
   }
 }
 
+fn init_outcome(files: Files) -> Outcome {
+  case init.run(files) {
+    init.Started(text:) -> Answer(text)
+    init.Failed(text:) -> Report(text)
+  }
+}
+
 fn uninstall_outcome(files: Files) -> Outcome {
   case uninstall.run(files) {
     uninstall.Uninstalled(text:) -> Answer(text)
@@ -132,6 +140,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
     commands.Help, words -> Ok(help(words))
     commands.Version, [] -> Ok(Answer(version_text()))
+    commands.Init, [] -> Ok(init_outcome(files))
     commands.Install, [] -> Ok(install_outcome(files))
     commands.Uninstall, [] -> Ok(uninstall_outcome(files))
     commands.Check, [] -> Ok(outcome(checks.all(files)))
@@ -182,6 +191,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.FeatureSpecs, _
     | commands.FindingList, _
     | commands.FindingNew, _
+    | commands.Init, _
     | commands.Install, _
     | commands.MapCheck, _
     | commands.MapNext, _

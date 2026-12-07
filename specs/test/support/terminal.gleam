@@ -45,6 +45,29 @@ pub fn emrys_in_folder(
   terminal
 }
 
+/// Run emrys in a folder of a new repository with these files, once for each
+/// list of arguments, one after the other. Gives what each run showed, and the
+/// path of each file of the repository after the last, in order (engine
+/// record 0030).
+pub fn emrys_runs_in_folder(
+  folder: String,
+  files: List(#(String, String)),
+  runs: List(List(String)),
+) -> #(List(Terminal), List(String)) {
+  let repository = new_folder()
+  write_files(repository, files)
+  let assert Ok(Nil) =
+    simplifile.create_directory_all(repository <> "/" <> folder)
+  let terminals = list.map(runs, emrys_in(repository <> "/" <> folder, _))
+  let paths =
+    simplifile.get_files(repository)
+    |> result.unwrap([])
+    |> list.map(string.drop_start(_, string.length(repository) + 1))
+    |> list.sort(string.compare)
+  let _ = simplifile.delete(repository)
+  #(terminals, paths)
+}
+
 /// Run emrys at the root of a new repository with these files, and read the
 /// file at this path after it.
 pub fn emrys_and_file(
@@ -111,6 +134,39 @@ pub fn emrys_and_git(
     let assert Ok(output) =
       shellout.command(run: "git", with: words, in: repository, opt: [])
     #(terminal, output)
+  })
+}
+
+/// Run emrys in each folder of a new git repository, one after the other,
+/// with git back on main after each, and then git with each of these words,
+/// at its top. Gives what each emrys showed, and what git showed, in order.
+pub fn emrys_in_roots_and_git(
+  committed: List(#(String, String)),
+  new: List(#(String, String)),
+  runs: List(#(String, List(String))),
+  words: List(List(String)),
+) -> #(List(Terminal), String) {
+  on_branch("main", committed, new, fn(repository) {
+    let terminals =
+      list.map(runs, fn(run) {
+        let terminal = emrys_in(repository <> "/" <> run.0, run.1)
+        let assert Ok(_) =
+          shellout.command(
+            run: "git",
+            with: ["checkout", "-q", "main"],
+            in: repository,
+            opt: [],
+          )
+        terminal
+      })
+    let output =
+      list.map(words, fn(words) {
+        let assert Ok(output) =
+          shellout.command(run: "git", with: words, in: repository, opt: [])
+        output
+      })
+      |> string.concat
+    #(terminals, output)
   })
 }
 

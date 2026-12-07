@@ -6,6 +6,9 @@ work, keep its own limit of work in progress, and keep the decisions
 that only it needs. emrys does this with **areas**: the parts of a
 product that a team owns, declared in the map.
 
+Areas split one map. For separate processes in one repository, each
+with its own map, see [Several roots in one repository](./roots).
+
 A repository that declares no area works as before. Add areas when one
 list of features is too long to read, or when more than one team decides.
 

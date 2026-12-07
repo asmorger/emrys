@@ -4,6 +4,7 @@
 import emrys/files.{type Files}
 import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -56,6 +57,22 @@ pub fn contract_compare(env: Settings) -> Bool {
 /// A person merges pull requests, and emrys does not.
 pub fn pull_requests(env: Settings) -> Bool {
   value(env, "PULL_REQUESTS") == Ok("yes")
+}
+
+/// The folder of the branches of the briefs, with no "/" at its end, or
+/// none. emrys does not check the name: git checks a branch.
+pub fn branch_prefix(env: Settings) -> Option(String) {
+  case value(env, "BRANCH_PREFIX") |> result.map(without_end_slashes) {
+    Ok("") | Error(Nil) -> None
+    Ok(prefix) -> Some(prefix)
+  }
+}
+
+fn without_end_slashes(text: String) -> String {
+  case string.ends_with(text, "/") {
+    True -> text |> string.drop_end(1) |> without_end_slashes
+    False -> text
+  }
 }
 
 /// The words of a command, or none.

@@ -25,6 +25,15 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
+/// A branch of a brief, in the folder of the branches of the root, if the
+/// settings name one: `samples/demo` and `plan/x` give `samples/demo/plan/x`.
+pub fn in_folder(prefix: Option(String), branch: String) -> String {
+  case prefix {
+    None -> branch
+    Some(folder) -> folder <> "/" <> branch
+  }
+}
+
 /// One status for one word, or each status of the planning for one word of
 /// the Product Owner.
 pub type Mode {
@@ -160,15 +169,17 @@ fn mark(work: Work) -> String {
 fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
   let path = checks.brief_path(name)
   let name = brief.name_of(path)
+  let env = settings.read(files)
+  let prefix = settings.branch_prefix(env)
   let work =
     Work(
       files:,
       path:,
       name:,
       by:,
-      plan: "plan/" <> name,
-      impl: "impl/" <> name,
-      pull_requests: settings.read(files) |> settings.pull_requests,
+      plan: in_folder(prefix, "plan/" <> name),
+      impl: in_folder(prefix, "impl/" <> name),
+      pull_requests: settings.pull_requests(env),
       mode:,
       other_owner: other_owner(
         files.read(path) |> result.unwrap("") |> document.field("Feature"),

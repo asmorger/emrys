@@ -27,6 +27,7 @@ pub type Id {
   FindingList
   FindingNew
   Help
+  Init
   Install
   MapCheck
   MapNext
@@ -321,6 +322,18 @@ pub fn all() -> List(Command) {
       ],
       "emrys help brief advance",
       NotACommand,
+    ),
+    Command(
+      Init,
+      ["init"],
+      [],
+      [],
+      [
+        "Write the starting files of a root of emrys in the",
+        "current folder: the map, the templates and the settings.",
+      ],
+      "emrys init",
+      ShowForm,
     ),
     Command(
       Install,

@@ -12,6 +12,7 @@ import emrys/kind
 import emrys/new_records
 import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
+import emrys/trackers
 import gleam/list
 import gleam/result
 import gleam/string
@@ -85,6 +86,7 @@ pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
       kept("Decisions"),
       new_records_fault(files, text),
       model_fault(files, text),
+      trackers.ask(files, text, trackers.Done),
     ])
   case faults, compares_contracts(files) {
     [], True ->

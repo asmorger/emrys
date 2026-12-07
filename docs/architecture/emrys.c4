@@ -118,7 +118,7 @@ model {
     }
   }
 
-  edge -> repository 'reads and writes'
+  edge -> repository 'reads and writes, and writes the starting files of a root on emrys init'
   edge -> git 'starts'
   edge -> skills 'writes on emrys install, removes on emrys uninstall'
   agent -> skills 'reads'

@@ -1,6 +1,8 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/brief_advance
 import emrys/settings
+import gleam/option.{None, Some}
 
 pub fn tests() {
   describe("settings", [
@@ -63,6 +65,58 @@ pub fn tests() {
       |> should
       |> be_equal(4)
       |> or_fail_with("a Windows line ending")
+    }),
+    it("no folder of branches with no setting", fn() {
+      settings.branch_prefix(settings.parse(""))
+      |> should
+      |> be_equal(None)
+      |> or_fail_with("no folder of branches with no setting")
+    }),
+    it("no folder of branches with an empty value", fn() {
+      settings.branch_prefix(settings.parse("BRANCH_PREFIX=\n"))
+      |> should
+      |> be_equal(None)
+      |> or_fail_with("no folder of branches with an empty value")
+    }),
+    it("no folder of branches with only a \"/\"", fn() {
+      settings.branch_prefix(settings.parse("BRANCH_PREFIX=/\n"))
+      |> should
+      |> be_equal(None)
+      |> or_fail_with("no folder of branches with only a \"/\"")
+    }),
+    it("the folder of branches with no \"/\" at its end", fn() {
+      settings.branch_prefix(settings.parse("BRANCH_PREFIX=samples/demo\n"))
+      |> should
+      |> be_equal(Some("samples/demo"))
+      |> or_fail_with("the folder of branches with no \"/\" at its end")
+    }),
+    it("a \"/\" at the end of the folder of branches is not kept", fn() {
+      settings.branch_prefix(settings.parse("BRANCH_PREFIX='samples/demo/'\n"))
+      |> should
+      |> be_equal(Some("samples/demo"))
+      |> or_fail_with(
+        "a \"/\" at the end of the folder of branches is not kept",
+      )
+    }),
+    it("two \"/\" at the end of the folder of branches are not kept", fn() {
+      settings.branch_prefix(settings.parse("BRANCH_PREFIX=samples/demo//\n"))
+      |> should
+      |> be_equal(Some("samples/demo"))
+      |> or_fail_with(
+        "two \"/\" at the end of the folder of branches are not kept",
+      )
+    }),
+    it("a branch with no folder keeps its name", fn() {
+      brief_advance.in_folder(None, "plan/x")
+      |> should
+      |> be_equal("plan/x")
+      |> or_fail_with("a branch with no folder keeps its name")
+    }),
+    it("a branch in a folder is joined with one \"/\"", fn() {
+      brief_advance.in_folder(Some("samples/demo"), "impl/x")
+      |> should
+      |> be_equal("samples/demo/impl/x")
+      |> or_fail_with("a branch in a folder is joined with one \"/\"")
     }),
   ])
 }

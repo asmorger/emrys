@@ -13,6 +13,9 @@ hero:
       text: Get started
       link: /guide/getting-started
     - theme: alt
+      text: Start with your role
+      link: /roles/
+    - theme: alt
       text: Why emrys
       link: /guide/
 

@@ -6,6 +6,7 @@ import emrys/feature_map
 import emrys/files.{type Files}
 import emrys/settings.{type Settings}
 import emrys/stacks
+import emrys/trackers
 import gleam/list
 import gleam/result
 import gleam/string
@@ -37,7 +38,8 @@ pub fn new(
         document.with_field(text, "Opened", files.today())
           |> with_feature(feature)
           |> with_brief_title(name)
-          |> with_stacks(settings.read(files)),
+          |> with_stacks(settings.read(files))
+          |> with_trackers(settings.read(files)),
       )
     }
   }
@@ -82,6 +84,23 @@ fn with_feature(text: String, feature: String) -> String {
   case feature {
     "" -> text
     _ -> document.with_field(text, "Feature", feature)
+  }
+}
+
+/// One line "Tracker <name>: <link>" for each tracker of the settings, below
+/// the line "Feature" (engine record 0029).
+fn with_trackers(text: String, env: Settings) -> String {
+  let wanted =
+    list.map(trackers.all(env), fn(tracker) {
+      trackers.empty_line(tracker.name)
+    })
+  let #(before, after) =
+    string.split(text, "\n")
+    |> list.split_while(fn(line) { !string.starts_with(line, "Feature:") })
+  case wanted, after {
+    [], _ | _, [] -> text
+    _, [feature, ..rest] ->
+      list.flatten([before, [feature, ..wanted], rest]) |> string.join("\n")
   }
 }
 

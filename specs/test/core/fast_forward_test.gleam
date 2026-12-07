@@ -269,7 +269,7 @@ pub fn tests() {
                   list.flatten([
                     on_main(),
                     [
-                      #("add -A", Ok("")),
+                      #("add -A -- .", Ok("")),
                       #(
                         "show --name-only --format= HEAD",
                         Ok("docs/briefs/x.md\nother.md\n"),
@@ -396,7 +396,7 @@ fn on_main() -> List(#(String, Result(String, String))) {
 
 fn commits(statuses: List(String)) -> List(#(String, Result(String, String))) {
   [
-    #("add -A", Ok("")),
+    #("add -A -- .", Ok("")),
     #("show --name-only --format= HEAD", Ok("docs/briefs/x.md\nother.md\n")),
     ..list.map(statuses, fn(status) {
       #(

@@ -32,7 +32,7 @@ pub fn tests() {
                   #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
                   #("rev-parse --verify -q plan/x", Error("")),
                   #("checkout -q -b plan/x", Ok("")),
-                  #("add -A", Ok("")),
+                  #("add -A -- .", Ok("")),
                   #("commit -q -m Brief x: proposed (decided by P)", Ok("")),
                   #(
                     "show --name-only --format= HEAD",
@@ -79,7 +79,7 @@ pub fn tests() {
                     Ok(""),
                   ),
                   #("checkout -q -b impl/x main", Ok("")),
-                  #("add -A", Ok("")),
+                  #("add -A -- .", Ok("")),
                   #("commit -q -m Brief x: specified (decided by P)", Ok("")),
                   #(
                     "show --name-only --format= HEAD",
@@ -108,7 +108,7 @@ pub fn tests() {
               #("rev-parse --is-inside-work-tree", Ok("true\n")),
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("impl/x\n")),
-              #("status --porcelain", Ok("")),
+              #("status --porcelain -- .", Ok("")),
               #("checkout -q main", Ok("")),
               #(
                 "merge -q --no-ff impl/x -m Merge the implementation of x (approved by P)",
@@ -148,7 +148,7 @@ pub fn tests() {
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("plan/x\n")),
               #("rev-parse --verify -q plan/x", Ok("abc\n")),
-              #("add -A", Ok("")),
+              #("add -A -- .", Ok("")),
               #("commit -q -m Brief x: proposed (decided by P)", Error("no\n")),
               #("add -- docs/briefs/x.md", Ok("")),
             ],
@@ -322,7 +322,7 @@ pub fn tests() {
               #("rev-parse --is-inside-work-tree", Ok("true\n")),
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("impl/x\n")),
-              #("status --porcelain", Ok("")),
+              #("status --porcelain -- .", Ok("")),
               #("checkout -q main", Ok("")),
               #(
                 "merge -q --no-ff impl/x -m Merge the implementation of x (approved by Bo)",
@@ -433,7 +433,7 @@ fn to_specified(
             Ok(""),
           ),
           #("checkout -q -b impl/x main", Ok("")),
-          #("add -A", Ok("")),
+          #("add -A -- .", Ok("")),
           #("commit -q -m Brief x: specified (decided by P)", Ok("")),
           #(
             "show --name-only --format= HEAD",
@@ -488,7 +488,7 @@ fn propose(by: String, owner: String, feature: String) -> cli.Outcome {
           #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
           #("rev-parse --verify -q plan/x", Error("")),
           #("checkout -q -b plan/x", Ok("")),
-          #("add -A", Ok("")),
+          #("add -A -- .", Ok("")),
           #(
             "commit -q -m Brief x: proposed (decided by "
               <> by

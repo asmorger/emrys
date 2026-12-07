@@ -30,10 +30,11 @@ pub fn current_branch(files: Files) -> String {
   |> string.trim
 }
 
-/// No change is waiting to be committed. A warning of git is not a change: a
-/// change has two signs and a space.
+/// No change in the root is waiting to be committed. git starts in the root,
+/// so the path "." is the root; a change outside it is not asked. A warning of
+/// git is not a change: a change has two signs and a space.
 pub fn is_clean(files: Files) -> Bool {
-  case files.git(["status", "--porcelain"]) {
+  case files.git(["status", "--porcelain", "--", "."]) {
     Error(_) -> False
     Ok(text) ->
       document.lines(text)
@@ -65,9 +66,10 @@ pub fn switch(files: Files, name: String) -> Result(Nil, String) {
   act(files, ["checkout", "-q", name])
 }
 
-/// Stage each change, and commit it with this message.
+/// Stage each change in the root, and commit it with this message. A change
+/// outside the root stays as it is.
 pub fn commit_all(files: Files, message: String) -> Result(Nil, String) {
-  use _ <- result.try(act(files, ["add", "-A"]))
+  use _ <- result.try(act(files, ["add", "-A", "--", "."]))
   act(files, ["commit", "-q", "-m", message])
 }
 

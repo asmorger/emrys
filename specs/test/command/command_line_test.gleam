@@ -15,10 +15,11 @@ import simplifile
 import support/spec.{feature}
 import support/terminal.{
   Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
-  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_on_branch,
-  emrys_standard_output, emrys_with_files, files_of_package, have_exit_code,
-  have_output, json_value, npm_package_installed, npx_and_release_file,
-  release_file_alone, release_file_and_source_build, today, version_of_app,
+  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_in_roots_and_git,
+  emrys_on_branch, emrys_runs_in_folder, emrys_standard_output, emrys_with_files,
+  files_of_package, have_exit_code, have_output, json_value,
+  npm_package_installed, npx_and_release_file, release_file_alone,
+  release_file_and_source_build, today, version_of_app,
 }
 
 const map_of_another_repository =
@@ -1021,6 +1022,206 @@ pub fn tests() {
               Ok("a skill\n"),
             ))
             |> or_fail_with("with no terminal, emrys uninstall should refuse")
+          },
+        ),
+      ]),
+      feature("trackers", [
+        it(
+          "emrys brief check, with TRACKERS='ado beads': a proposed brief whose link of beads the adapter does not accept shows the fault on the output stream, with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "tools/settings.env",
+                  "TRACKERS='ado beads'\nADO_TRACKER='node tracker.mjs'\nBEADS_TRACKER='node tracker.mjs'\n",
+                ),
+                // The adapter accepts each link but bd-zzzz.
+                #(
+                  "tracker.mjs",
+                  "if (process.argv[3] === 'bd-zzzz') { console.error('no bead bd-zzzz'); process.exit(1); }\n",
+                ),
+                #(
+                  "docs/briefs/t.md",
+                  "# Brief: t\n\nStatus: proposed\nFeature: none\nTracker ado: AB#123\nTracker beads: bd-zzzz\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n",
+                ),
+              ],
+              ["brief", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  docs/briefs/t.md: The tracker beads does not accept bd-zzzz: \"node tracker.mjs check bd-zzzz\" ended with a fault.",
+            )
+            |> or_fail_with("the person should see the fault of the tracker")
+          },
+        ),
+      ]),
+      feature("in-a-folder", [
+        it(
+          "emrys brief advance, in samples/demo, a root of emrys in a larger repository, with outer.txt changed at the top: shows the commit of the draft with \"(1 file(s))\", and git status at the top still shows outer.txt as changed",
+          fn() {
+            emrys_and_git(
+              "samples/demo",
+              [
+                #("samples/demo/docs/feature-map.yml", "features: []\n"),
+                #("outer.txt", "one\n"),
+              ],
+              [
+                #("outer.txt", "two\n"),
+                #(
+                  "samples/demo/docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                ),
+              ],
+              ["brief", "advance", "x", "--by", "A Person"],
+              ["status", "--short"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by A Person)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner\n",
+                0,
+              ),
+              " M outer.txt\n",
+            ))
+            |> or_fail_with(
+              "the change outside the root should stay out of the commit",
+            )
+          },
+        ),
+      ]),
+      feature("branch-names", [
+        it(
+          "emrys brief advance, with BRANCH_PREFIX=samples/demo in samples/demo, a root of emrys in a larger repository: shows \"created the branch samples/demo/plan/x\", and git has the branch samples/demo/plan/x with the commit of the draft",
+          fn() {
+            emrys_and_git(
+              "samples/demo",
+              [
+                #("samples/demo/docs/feature-map.yml", "features: []\n"),
+                #(
+                  "samples/demo/tools/settings.env",
+                  "BRANCH_PREFIX=samples/demo\n",
+                ),
+              ],
+              [
+                #(
+                  "samples/demo/docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                ),
+              ],
+              ["brief", "advance", "x", "--by", "A Person"],
+              ["log", "-1", "--format=%s", "samples/demo/plan/x"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created the branch samples/demo/plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on samples/demo/plan/x: \"Brief x: proposed (decided by A Person)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner\n",
+                0,
+              ),
+              "Brief x: proposed (decided by A Person)\n",
+            ))
+            |> or_fail_with("the branch should be in the folder of the prefix")
+          },
+        ),
+        it(
+          "emrys brief advance, in two roots samples/a and samples/b of one repository, each with its own BRANCH_PREFIX and a draft brief x: git has the two branches samples/a/plan/x and samples/b/plan/x, each with the commit of its own brief",
+          fn() {
+            let #(terminals, output) =
+              emrys_in_roots_and_git(
+                [
+                  #("samples/a/docs/feature-map.yml", "features: []\n"),
+                  #("samples/a/tools/settings.env", "BRANCH_PREFIX=samples/a\n"),
+                  #("samples/b/docs/feature-map.yml", "features: []\n"),
+                  #("samples/b/tools/settings.env", "BRANCH_PREFIX=samples/b\n"),
+                ],
+                [
+                  #(
+                    "samples/a/docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                  #(
+                    "samples/b/docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                ],
+                [
+                  #("samples/a", ["brief", "advance", "x", "--by", "A Person"]),
+                  #("samples/b", ["brief", "advance", "x", "--by", "A Person"]),
+                ],
+                [
+                  ["show", "--name-only", "--format=%s", "samples/a/plan/x"],
+                  ["show", "--name-only", "--format=%s", "samples/b/plan/x"],
+                ],
+              )
+            #(list.map(terminals, fn(terminal) { terminal.exit_code }), output)
+            |> should
+            |> be_equal(#(
+              [0, 0],
+              "Brief x: proposed (decided by A Person)\n\nsamples/a/docs/briefs/x.md\nBrief x: proposed (decided by A Person)\n\nsamples/b/docs/briefs/x.md\n",
+            ))
+            |> or_fail_with("each root should have its own branch and commit")
+          },
+        ),
+      ]),
+      feature("init", [
+        it(
+          "emrys init: in an empty folder, shows an ok line for each starting file and \"Next: emrys ready\", with exit code 0, and then emrys brief new first-change creates the brief there",
+          fn() {
+            emrys_runs_in_folder("", [], [
+              ["init"],
+              ["brief", "new", "first-change"],
+            ])
+            |> should
+            |> be_equal(
+              #(
+                [
+                  Terminal(
+                    "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nok    wrote templates/record.md\nok    wrote templates/finding.md\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nNext: emrys ready\n",
+                    0,
+                  ),
+                  Terminal(
+                    "ok    created docs/briefs/first-change.md\n      Next: the Product Owner writes Part 1 with the skill emrys-brief.\n",
+                    0,
+                  ),
+                ],
+                [
+                  "docs/briefs/.gitkeep", "docs/briefs/first-change.md",
+                  "docs/feature-map.yml", "docs/findings/.gitkeep",
+                  "templates/brief.md", "templates/finding.md",
+                  "templates/record.md", "tools/settings.env",
+                ],
+              ),
+            )
+            |> or_fail_with("init should start a root where brief new works")
+          },
+        ),
+        it(
+          "emrys init: in samples/demo, below a root of emrys at the top of the repository, writes samples/demo/docs/feature-map.yml and not a file at the top, and then emrys map check in samples/demo reads that map",
+          fn() {
+            let #(terminals, paths) =
+              emrys_runs_in_folder(
+                "samples/demo",
+                [#("docs/feature-map.yml", map_of_another_repository)],
+                [["init"], ["map", "check"]],
+              )
+            #(
+              list.drop(terminals, 1),
+              list.filter(paths, fn(path) {
+                !string.starts_with(path, "samples/demo/")
+              }),
+              list.contains(paths, "samples/demo/docs/feature-map.yml"),
+            )
+            |> should
+            |> be_equal(#(
+              [Terminal("ok    docs/feature-map.yml (0 features, 0 now)\n", 0)],
+              ["docs/feature-map.yml"],
+              True,
+            ))
+            |> or_fail_with(
+              "init should start a root in samples/demo, and map check there should read its map",
+            )
           },
         ),
       ]),

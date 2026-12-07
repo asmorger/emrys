@@ -8,6 +8,7 @@ import emrys/kind.{type Kind, type Rule, Kind, Status}
 import emrys/report
 import emrys/settings.{type Settings}
 import emrys/stacks as named_stacks
+import emrys/trackers
 import gleam/int
 import gleam/list
 import gleam/result
@@ -32,10 +33,14 @@ pub fn kind(ids: List(String), env: Settings) -> Kind {
     ),
     Status(
       name: "proposed",
-      rules: list.append(part_one(), case settings.require_ticket(env) {
-        True -> [ticket]
-        False -> []
-      }),
+      rules: list.flatten([
+        part_one(),
+        case settings.require_ticket(env) {
+          True -> [ticket]
+          False -> []
+        },
+        [trackers.rule(env)],
+      ]),
       notes: [],
       step: proposed_step,
       entered: proposed_entered,
@@ -55,6 +60,16 @@ pub fn kind(ids: List(String), env: Settings) -> Kind {
       entered: specified_entered,
     ),
   ])
+}
+
+/// The brief has a status from which it carries a link for each tracker, so
+/// that emrys asks the trackers about its links (engine record 0029).
+pub fn has_links(text: String) -> Bool {
+  let status = document.field(text, "Status")
+  status == "proposed"
+  || kind.after(shape(), "proposed")
+  |> result.unwrap([])
+  |> list.contains(status)
 }
 
 fn proposed_entered() -> List(String) {
