@@ -14,7 +14,7 @@ explains the idea. These tutorials make one, for four stacks.
 2. **Write the record of the stack.** One record in
    `docs/records/<stack>` states the form of step 1. An agent reads it
    before it writes a stub, and `emrys ready` asks for it.
-3. **Write the adapter.** It answers the four questions below. Most
+3. **Write the adapter.** It answers the five questions below. Most
    adapters run the tests once, read a report of the test tool, and
    print lines.
 4. **Name it in the settings.** `tools/settings.env` gives the folder of
@@ -23,7 +23,7 @@ explains the idea. These tutorials make one, for four stacks.
 5. **Check it with emrys.** `emrys ready`, `emrys spec check`, `emrys
    feature specs <feature>` and `emrys feature pending <feature>`.
 
-## The four questions
+## The five questions
 
 | emrys runs | The adapter prints |
 | --- | --- |
@@ -31,6 +31,7 @@ explains the idea. These tutorials make one, for four stacks.
 | `<adapter> render <feature> pending` | The pending specifications of the feature, as Markdown |
 | `<adapter> render <feature> all` | All the specifications of the feature, as Markdown |
 | `<adapter> render <feature> tests` | The tests of the feature that are not specifications: `## <group>` headings, and `- <name>` lines |
+| `<adapter> report [feature]` | Runs the tests and makes the report of the test tool that a person reads. One line: `feature` when the report holds only the feature, or `all` for the whole run, then a tab, then a path from the root or a URL. A path can end with `#...` or `?...`. With no feature, only `all`. Nothing when the tool makes no such report. Keep the reports in a folder that git ignores |
 
 A page of Markdown has a `## <heading>` for each group of
 specifications, and a `- <sentence>` line for each one. emrys starts the

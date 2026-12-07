@@ -12,7 +12,7 @@ This page is written from its README and its
 as read on 2026-12-06.
 
 ::: warning emrys is young
-emrys started on 2026-12-02, and is at v0.5.0. Spec Kit is older, has a large
+emrys started on 2026-12-02, and is at v0.6.0. Spec Kit is older, has a large
 community, and has the support of GitHub. Read
 the table below with that in mind.
 :::

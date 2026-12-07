@@ -1165,6 +1165,46 @@ pub fn tests() {
           },
         ),
       ]),
+      feature("reports", [
+        it(
+          "emrys feature report usage: in this repository, each adapter names the report of dream_test for the feature, specs/build/reports/engine/usage.txt and specs/build/reports/client/usage.txt, which git ignores, so emrys says \"ok    engine: specs/build/reports/engine/usage.txt\" and \"ok    client: specs/build/reports/client/usage.txt\", with exit code 0",
+          fn() {
+            // The real adapter, with the reports already made: a run of the
+            // tests cannot start a second one.
+            let assert Ok(adapter) =
+              simplifile.read("../tools/adapters/emrys.mjs")
+            let assert Ok(ignored) = simplifile.read("../.gitignore")
+            emrys_in_git(
+              "",
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: usage\n    name: Usage\n    horizon: now\n",
+                ),
+                #(
+                  "tools/settings.env",
+                  "ENGINE_ADAPTER='node tools/adapters/emrys.mjs --report report.json engine'\nCLIENT_ADAPTER='node tools/adapters/emrys.mjs --report report.json client'\n",
+                ),
+                #("tools/adapters/emrys.mjs", adapter),
+                #(".gitignore", ignored),
+              ],
+              [
+                #("specs/build/reports/engine/usage.txt", "core\n"),
+                #("specs/build/reports/client/usage.txt", "command\n"),
+              ],
+              ["feature", "report", "usage"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "ok    engine: specs/build/reports/engine/usage.txt\nok    client: specs/build/reports/client/usage.txt\n",
+              0,
+            ))
+            |> or_fail_with(
+              "the person should see where the report of each stack is",
+            )
+          },
+        ),
+      ]),
       feature("init", [
         it(
           "emrys init: in an empty folder, shows an ok line for each starting file and \"Next: emrys ready\", with exit code 0, and then emrys brief new first-change creates the brief there",

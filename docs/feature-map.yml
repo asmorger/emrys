@@ -127,3 +127,9 @@ features:
     horizon: shipped
     area: set-up
     after: [ready, stacks]
+  - id: reports
+    name: Open the report of a test tool
+    outcome: A person opens the readable report of a stack's test tool for a feature, made fresh by emrys, or the whole report when the tool cannot filter.
+    horizon: now
+    area: find-and-read
+    after: [feature, stacks]

@@ -133,6 +133,23 @@ heading for each group and a `-` line for each sentence. With
 `pending`, it keeps only the stubs. With `tests`, it reads the suite
 `unit` in place of the specifications.
 
+**report** answers `emrys feature report` (engine record 0031). The
+runner takes two more words: `--tag <feature>` keeps only the tests that
+carry the feature id, with `runner.filter_tests`, and `--report <file>`
+adds a `Custom` reporter of dream_test that writes the BDD text of the
+run, `bdd.format(report)`, to the file. The adapter deletes the old
+file, runs the suite, and names the new one:
+
+```js
+spawnSync("gleam", ["test", "--", "--only", suite, "--tag", feature,
+  "--report", `build/reports/${stack}/${feature}.txt`], { cwd: `${root}specs` });
+console.log(`feature\tspecs/build/reports/${stack}/${feature}.txt`);
+```
+
+With no feature, it runs the whole suite, writes
+`build/reports/<stack>.txt`, and prints `all`. Git already ignores
+`build/`.
+
 When the tests do not run at all, the adapter prints the reason and
 exits with 1. When they run, it exits with 0, whatever their results:
 a failed specification is an answer, not a fault of the adapter.
@@ -157,6 +174,7 @@ emrys ready
 emrys spec check
 emrys feature specs greet
 emrys feature pending greet
+emrys feature report greet
 ```
 
 `emrys ready` starts each adapter once. `spec check` confirms that each

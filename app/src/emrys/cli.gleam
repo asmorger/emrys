@@ -12,6 +12,7 @@ import emrys/context
 import emrys/feature_check
 import emrys/feature_map
 import emrys/feature_pages
+import emrys/feature_report
 import emrys/files.{type Files}
 import emrys/finding
 import emrys/init
@@ -27,10 +28,11 @@ import emrys/specification
 import emrys/uninstall
 import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.5.0"
+pub const version = "0.6.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -169,6 +171,9 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     commands.FeatureCheck, [feature] -> Ok(feature_check(files, feature))
     commands.FeaturePending, [feature] ->
       Ok(feature_page(files, feature_pages.Pending, feature))
+    commands.FeatureReport, [] -> Ok(feature_report(files, None))
+    commands.FeatureReport, [feature] ->
+      Ok(feature_report(files, Some(feature)))
     commands.FeatureSpecs, [feature] ->
       Ok(feature_page(files, feature_pages.Specs, feature))
     commands.FeatureSpecs, [feature, "--all"] ->
@@ -188,6 +193,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.Context, _
     | commands.FeatureCheck, _
     | commands.FeaturePending, _
+    | commands.FeatureReport, _
     | commands.FeatureSpecs, _
     | commands.FindingList, _
     | commands.FindingNew, _
@@ -291,6 +297,13 @@ fn feature_page(
   case feature_pages.lines(files, page, feature) {
     Ok(lines) -> Answer(string.join(lines, "\n"))
     Error(lines) -> Report(string.join(lines, "\n"))
+  }
+}
+
+fn feature_report(files: Files, feature: Option(String)) -> Outcome {
+  case feature_report.lines(files, feature) {
+    Ok(lines) -> Answer(report.text(lines))
+    Error(lines) -> Report(report.text(lines))
   }
 }
 

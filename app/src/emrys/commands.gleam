@@ -23,6 +23,7 @@ pub type Id {
   Context
   FeatureCheck
   FeaturePending
+  FeatureReport
   FeatureSpecs
   FindingList
   FindingNew
@@ -277,6 +278,23 @@ pub fn all() -> List(Command) {
       [],
       ["Print the specifications with no code."],
       "emrys feature pending usage",
+      ShowForm,
+    ),
+    Command(
+      FeatureReport,
+      ["feature", "report"],
+      [
+        optional(
+          "feature",
+          "The id of a feature in docs/feature-map.yml. With none, the whole run.",
+        ),
+      ],
+      [],
+      [
+        "Make the report of each test tool, and print where it is.",
+        "With no feature, the report of the whole run.",
+      ],
+      "emrys feature report usage",
       ShowForm,
     ),
     Command(

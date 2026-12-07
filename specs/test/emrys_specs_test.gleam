@@ -6,25 +6,25 @@
 //// function tests(). The runner finds them: a new file needs no line here.
 //// With the argument --json, the report is JSON for the adapters:
 //// gleam test -- --json
+//// With --report <file>, it also writes the report of dream_test for a
+//// person to the file, and with --tag <feature>, only the tests of the
+//// feature run (engine record 0031):
+//// gleam test -- --only core --tag usage --report build/reports/core/usage.txt
 
 import argv
 import dream_test/discover
-import dream_test/reporters/bdd
-import dream_test/reporters/json
 import dream_test/runner
-import gleam/list
+import support/person_report
 
 pub fn main() {
-  let reporter = case list.contains(argv.load().arguments, "--json") {
-    True -> json.new()
-    False -> bdd.new()
-  }
+  let asked = person_report.asked(argv.load().arguments)
   runner.new([
     discover.tests("core/**_test.gleam") |> discover.to_suite("core"),
     discover.tests("command/**_test.gleam") |> discover.to_suite("command"),
     discover.tests("unit/**_test.gleam") |> discover.to_suite("unit"),
   ])
-  |> runner.results_reporters([reporter])
+  |> runner.filter_tests(person_report.runs(asked))
+  |> runner.results_reporters(person_report.reporters(asked))
   |> runner.max_concurrency(8)
   |> runner.exit_on_failure()
   |> runner.run()

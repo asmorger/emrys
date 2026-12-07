@@ -49,6 +49,7 @@ pub fn tests() {
         commands.Context,
         commands.FeatureCheck,
         commands.FeaturePending,
+        commands.FeatureReport,
         commands.FeatureSpecs,
         commands.FindingNew,
         commands.Init,
@@ -67,6 +68,7 @@ pub fn tests() {
         "Use: emrys context <brief name or feature id>",
         "Use: emrys feature check <feature>",
         "Use: emrys feature pending <feature>",
+        "Use: emrys feature report [feature]",
         "Use: emrys feature specs <feature> [--all]",
         "Use: emrys finding new <slug>",
         "Use: emrys init",
@@ -81,7 +83,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(14)
+      |> be_equal(15)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -119,6 +121,8 @@ pub fn tests() {
   emrys feature check <feature>   Compare the results of a feature with the map.
   emrys feature pending <feature>
                                   Print the specifications with no code.
+  emrys feature report [feature]  Make the report of each test tool, and print where it is.
+                                  With no feature, the report of the whole run.
   emrys feature specs <feature> [--all]
                                   Print all specifications of a feature. With --all,
                                   also its tests and recorded cases.

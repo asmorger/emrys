@@ -100,6 +100,11 @@ pub fn is_tracked(files: Files, path: String) -> Bool {
   succeeds(files, ["ls-files", "--error-unmatch", "--", path])
 }
 
+/// git ignores this path: a file there is never committed.
+pub fn is_ignored(files: Files, path: String) -> Bool {
+  succeeds(files, ["check-ignore", "-q", "--", path])
+}
+
 /// Delete a path that git has, and stage the deletion, also when it has
 /// changes.
 pub fn remove(files: Files, path: String) -> Result(Nil, String) {
