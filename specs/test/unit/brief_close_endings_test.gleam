@@ -13,7 +13,7 @@ const stays =
   "\nThe brief stays. Correct the lines above and run the command again."
 
 const no_ending =
-  " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), or (expires)."
+  " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
 
 pub fn tests() {
   describe(
@@ -75,7 +75,7 @@ pub fn tests() {
         },
       ),
       it(
-        "a non-goal with (test: <name>): has no ending, because a test is an ending of goals and rows only",
+        "a non-goal with (test: <name>) and no ENGINE_ADAPTER: the test cannot be checked, as for a goal",
         fn() {
           close(
             "- g (expires)",
@@ -85,25 +85,29 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Report(
-            "FAIL  Non-goals: \"- n (test: t)\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires)."
+            "FAIL  Non-goals: the test \"t\" cannot be checked: tools/settings.env has no ENGINE_ADAPTER, and the full page of the feature comes from it."
             <> stays,
           ))
           |> or_fail_with("a non-goal")
         },
       ),
-      it("a goal with (record: <path>): has no ending", fn() {
-        close(
-          "- g (record: p)",
-          "| s | i | r (expires) |\n",
-          [],
-          "- n (expires)",
-        )
-        |> should
-        |> be_equal(Report(
-          "FAIL  Goals: \"- g (record: p)\"" <> no_ending <> stays,
-        ))
-        |> or_fail_with("a record")
-      }),
+      it(
+        "a goal with (record: <path that does not exist>): the record does not exist, under Goals",
+        fn() {
+          close(
+            "- g (record: p)",
+            "| s | i | r (expires) |\n",
+            [],
+            "- n (expires)",
+          )
+          |> should
+          |> be_equal(Report(
+            "FAIL  Goals: the record \"p\" does not exist. Create it with \"emrys record new\"."
+            <> stays,
+          ))
+          |> or_fail_with("a record")
+        },
+      ),
       it(
         "a goal with (spec: <a name that no specification has>): the fault of a missing specification, under Goals",
         fn() {
@@ -249,9 +253,9 @@ pub fn tests() {
           |> be_equal(Report(
             "FAIL  Goals: \"- g\""
             <> no_ending
-            <> "\nFAIL  Non-goals: \"- n\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\""
+            <> "\nFAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\""
             <> no_ending
-            <> "\nFAIL  Decisions: \"- d\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires)."
+            <> "\nFAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
             <> stays,
           ))
           |> or_fail_with("the order")

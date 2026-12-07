@@ -105,8 +105,7 @@ async function viewFaults() {
   const url = (path) => new URL(`file://${path.split(sep).join("/")}`).href;
   const work = await import(url(core));
   const kinds = await import(url(join(built, "emrys", "emrys", "kind.mjs")));
-  const { toList } = await import(url(join(built, "prelude.mjs")));
-  const kind = work.kind(toList([]), "");
+  const kind = work.shape();
   const statuses = kinds.names(kind).toArray();
   const who = (status, waits) => {
     const lines = kinds.step(kind, status, "x", waits)[0]?.toArray() ?? [];

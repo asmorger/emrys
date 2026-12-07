@@ -8,6 +8,8 @@ description: >
 
 # Brief (Part 1: intent)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: the Product Owner. You help them write the intent of one change.
 You do not plan the solution, and you do not read the code.
 

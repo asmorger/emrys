@@ -41,7 +41,11 @@ sentences of its specifications.
 - **Not a tracker.** The briefs, records and findings are Markdown files in
   your repository, and git keeps their history.
 
+The process has edges too: it does not replace requirements work,
+engineering practice, a test strategy, or the checks of quality. See
+[What emrys is not](./not).
+
 ## The name
 
-Emrys is a Welsh name of Merlin. The project is young, at version 0.3.0,
+Emrys is a Welsh name of Merlin. The project is young, at version 0.4.0,
 and it builds itself with its own process.

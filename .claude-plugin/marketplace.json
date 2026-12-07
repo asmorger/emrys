@@ -1,0 +1,17 @@
+{
+  "name": "emrys",
+  "description": "emrys: commands and skills for a development process where agents type and people approve",
+  "owner": {
+    "name": "Andrew Morger"
+  },
+  "plugins": [
+    {
+      "name": "emrys",
+      "source": {
+        "source": "npm",
+        "package": "emrys"
+      },
+      "description": "The skills of emrys, one for each step of a development process where agents type and people approve"
+    }
+  ]
+}

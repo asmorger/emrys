@@ -15,7 +15,7 @@ import gleam/string
 const template = "templates/record.md"
 
 /// The path and the text of a new record, or the fault that stops it. The
-/// feature is "" when there is none.
+/// feature is the id of the feature or of the area, or "" when there is none.
 pub fn new(
   files: Files,
   level: String,
@@ -31,10 +31,7 @@ pub fn new(
     files.read(template)
     |> result.replace_error(template <> " does not exist."),
   )
-  let number =
-    next_number(files, folder)
-    |> int.to_string
-    |> string.pad_start(to: 4, with: "0")
+  let number = next_number(files, folder) |> record.four_digits
   #(
     folder <> "/" <> number <> "-" <> slug <> ".md",
     document.with_field(text, "Date", files.today())
@@ -49,10 +46,20 @@ fn folder(
   level: String,
   feature: String,
 ) -> Result(String, String) {
-  let stack_levels =
-    files.read(settings.path) |> result.unwrap("") |> stacks.names
+  let stack_levels = settings.read(files) |> stacks.names
   case level, feature {
     "product", _ -> Ok(record.folder <> "/" <> level)
+    "area", "" ->
+      Error(
+        "An area record needs the area id: emrys record new area <slug> <area>",
+      )
+    "area", id -> {
+      use map <- result.try(feature_map.read_map(files))
+      case list.any(map.areas, fn(area) { area.id.text == id }) {
+        True -> Ok(record.folder <> "/areas/" <> id)
+        False -> Error(feature_map.area_not_in_map(id))
+      }
+    }
     _, _ if level != "feature" ->
       case list.contains(stack_levels, level) {
         True -> Ok(record.folder <> "/" <> level)
@@ -76,26 +83,27 @@ fn folder(
 /// The highest number of a record in the folder, and one.
 fn next_number(files: Files, folder: String) -> Int {
   files.in_folder(files, folder)
-  |> list.filter_map(fn(path) {
-    string.drop_start(path, string.length(folder) + 1)
-    |> string.split_once("-")
-    |> result.try(fn(parts) { int.parse(parts.0) })
-  })
+  |> list.filter_map(record.number)
   |> list.fold(0, int.max)
   |> int.add(1)
 }
 
-fn with_feature(text: String, level: String, feature: String) -> String {
-  case level {
-    "feature" -> document.with_field(text, "Feature", feature)
-    _ -> document.without_field(text, "Feature")
+/// The line "Feature:" of a feature record, or "Area:" of an area record
+/// (engine record 0027); neither for a record of another level.
+fn with_feature(text: String, level: String, id: String) -> String {
+  let with = fn(text, field, its_level) {
+    case level == its_level {
+      True -> document.with_field(text, field, id)
+      False -> document.without_field(text, field)
+    }
   }
+  text |> with("Feature", "feature") |> with("Area", "area")
 }
 
 /// The refusal of a word that is not a level of a record, or none (engine
 /// record 0020).
 pub fn level_refusal(files: Files, level: String) -> Result(Nil, String) {
-  let levels = files.read(settings.path) |> result.unwrap("") |> stacks.levels
+  let levels = settings.read(files) |> stacks.levels
   case list.contains(levels, level) {
     True -> Ok(Nil)
     False ->

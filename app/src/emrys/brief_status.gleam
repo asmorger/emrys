@@ -1,7 +1,6 @@
 //// The change of the status of a brief to the next one.
 
 import emrys/checks
-import emrys/document
 import emrys/feature_map
 import emrys/feature_work
 import emrys/files.{type Files}
@@ -11,9 +10,10 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-/// A brief that a person can write, and what they read then.
+/// A brief that a person can write, the move that the kind allowed, and what
+/// they read then.
 pub type Change {
-  Change(path: String, text: String, lines: List(String))
+  Change(path: String, text: String, lines: List(String), move: kind.Move)
 }
 
 /// The change, or the lines that stop it.
@@ -38,13 +38,16 @@ pub fn of_text(
 ) -> Result(Change, List(String)) {
   use work <- result.try(kind_of(files))
   case kind.move(work, text, new) {
-    Ok(entered) ->
-      Ok(
-        Change(path, document.with_first_field(text, "Status", new), [
-          path <> ": " <> document.field(text, "Status") <> " -> " <> new,
-          ..entered
-        ]),
-      )
+    Ok(move) ->
+      Ok(Change(
+        path:,
+        text: kind.written(move, text),
+        lines: [
+          path <> ": " <> kind.from(move) <> " -> " <> kind.to(move),
+          ..kind.entered(move)
+        ],
+        move:,
+      ))
     Error(stop) -> Error(explain(stop, work, path, new))
   }
 }
@@ -90,6 +93,6 @@ pub fn kind_of(files: Files) -> Result(Kind, List(String)) {
   )
   Ok(feature_work.kind(
     list.map(features, fn(feature) { feature.id }),
-    files.read(settings.path) |> result.unwrap(""),
+    settings.read(files),
   ))
 }

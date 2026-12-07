@@ -8,6 +8,8 @@ description: >
 
 # Plan (Part 2: proof that the change is possible)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: a developer or an architect. Part 1 belongs to the Product Owner.
 If Part 1 has a problem or a gap, tell the Product Owner and propose a
 change. Write it in Part 1 only with their words or agreement, with the

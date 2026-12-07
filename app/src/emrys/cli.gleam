@@ -10,7 +10,7 @@ import emrys/checks.{type Printed, Fault, FileFault, Line}
 import emrys/commands.{type Id}
 import emrys/context
 import emrys/feature_check
-import emrys/feature_map.{type Feature}
+import emrys/feature_map
 import emrys/feature_pages
 import emrys/files.{type Files}
 import emrys/finding
@@ -21,6 +21,7 @@ import emrys/new_brief
 import emrys/new_record
 import emrys/opencli
 import emrys/ready
+import emrys/report
 import emrys/specification
 import emrys/uninstall
 import gleam/int
@@ -28,7 +29,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-pub const version = "0.3.0"
+pub const version = "0.4.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -36,7 +37,13 @@ pub const version = "0.3.0"
 pub type Outcome {
   Answer(text: String)
   Report(text: String)
-  Refusal(text: String, exit_code: Int)
+  /// The exit code of a refusal is 2 (`commands.exit_codes`).
+  Refusal(text: String)
+}
+
+/// A report of one fault.
+fn failed(fault: String) -> Outcome {
+  Report(report.render(report.Failed(fault)))
 }
 
 pub fn run(arguments: List(String), files: Files) -> Outcome {
@@ -63,15 +70,14 @@ fn dispatch(words: List(String), files: Files) -> Outcome {
         Ok(outcome) -> outcome
         Error(Nil) ->
           case command.wrong_form {
-            commands.ShowForm -> Refusal(commands.use_form(command.id), 2)
-            commands.NotACommand ->
-              Refusal(commands.not_a_command_form(words), 2)
+            commands.ShowForm -> Refusal(commands.use_form(command.id))
+            commands.NotACommand -> Refusal(commands.not_a_command_form(words))
           }
       }
     Error(Nil) ->
       case commands.group(words) {
         Ok(group) -> Answer(commands.group_text(group))
-        Error(Nil) -> Refusal(commands.not_a_command(words), 2)
+        Error(Nil) -> Refusal(commands.not_a_command(words))
       }
   }
 }
@@ -94,7 +100,7 @@ fn help(words: List(String)) -> Outcome {
   case commands.named(words), commands.group(words) {
     Ok(#(command, [])), _ -> Answer(commands.command_text(command))
     _, Ok(group) -> Answer(commands.group_text(group))
-    _, _ -> Refusal(commands.not_a_command(words), 2)
+    _, _ -> Refusal(commands.not_a_command(words))
   }
 }
 
@@ -102,7 +108,7 @@ fn install_outcome(files: Files) -> Outcome {
   case install.run(files) {
     install.Installed(text:) -> Answer(text)
     install.Failed(text:) | install.Stopped(text:) -> Report(text)
-    install.NoTerminal(text:) -> Refusal(text, 2)
+    install.NoTerminal(text:) -> Refusal(text)
   }
 }
 
@@ -110,7 +116,7 @@ fn uninstall_outcome(files: Files) -> Outcome {
   case uninstall.run(files) {
     uninstall.Uninstalled(text:) -> Answer(text)
     uninstall.Failed(text:) | uninstall.Stopped(text:) -> Report(text)
-    uninstall.NoTerminal(text:) -> Refusal(text, 2)
+    uninstall.NoTerminal(text:) -> Refusal(text)
   }
 }
 
@@ -132,14 +138,17 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     commands.Check, ["--changed"] -> Ok(outcome(checks.changed(files)))
     commands.MapCheck, [] -> Ok(outcome(checks.map(files)))
     commands.MapNext, [] -> Ok(map_next(files))
+    commands.MapNext, [area] -> Ok(map_next_of_area(files, area))
     commands.MapRender, [] -> Ok(map_render(files))
     commands.Context, [name] -> Ok(context_lines(files, name))
     commands.FindingNew, [slug] -> Ok(finding_new(files, slug))
     commands.FindingList, [] ->
       Ok(Answer(finding.lines(files) |> string.join("\n")))
     commands.RecordNew, [level, slug] -> Ok(record_new(files, level, slug, ""))
-    commands.RecordNew, ["feature", slug, feature] ->
-      Ok(record_new(files, "feature", slug, feature))
+    commands.RecordNew, ["feature", slug, id] ->
+      Ok(record_new(files, "feature", slug, id))
+    commands.RecordNew, ["area", slug, id] ->
+      Ok(record_new(files, "area", slug, id))
     commands.RecordCheck, paths -> Ok(outcome(checks.records(files, paths)))
     commands.BriefNext, [name] -> Ok(brief_next(files, name))
     commands.BriefStatus, [name, new] -> Ok(set_status(files, name, new))
@@ -191,7 +200,7 @@ pub fn exit_code(outcome: Outcome) -> Int {
   case outcome {
     Answer(_) -> 0
     Report(_) -> 1
-    Refusal(exit_code:, ..) -> exit_code
+    Refusal(_) -> 2
   }
 }
 
@@ -200,8 +209,9 @@ fn outcome(printed: List(Printed)) -> Outcome {
   let text =
     list.map(printed, fn(line) {
       case line {
-        Line(text:) -> text
-        Fault(text:) | FileFault(text:, ..) -> "FAIL  " <> text
+        Line(said:) -> report.render(said)
+        Fault(text:) | FileFault(text:, ..) ->
+          report.render(report.Failed(text))
       }
     })
     |> string.join("\n")
@@ -218,40 +228,48 @@ fn outcome(printed: List(Printed)) -> Outcome {
 }
 
 fn map_next(files: Files) -> Outcome {
-  use features <- with_features(files)
-  map_next.lines(features, checks.brief_texts(files))
+  use map <- with_map(files)
+  map_next.lines(map, checks.brief_texts(files))
+}
+
+fn map_next_of_area(files: Files, area: String) -> Outcome {
+  case checks.the_map(files) {
+    Error(fault) -> failed(fault)
+    Ok(map) ->
+      case map_next.lines_of_area(map, checks.brief_texts(files), area) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(fault) -> failed(fault)
+      }
+  }
 }
 
 fn map_render(files: Files) -> Outcome {
-  use features <- with_features(files)
-  map_render.lines(features, checks.brief_texts(files), checks.record_count(
-    files,
-    _,
-  ))
+  use map <- with_map(files)
+  map_render.lines(map, checks.brief_texts(files), checks.record_count(files, _))
 }
 
 /// A map that cannot be read gives its fault alone, with no count.
-fn with_features(
+fn with_map(
   files: Files,
-  lines: fn(List(Feature)) -> List(String),
+  lines: fn(feature_map.Map) -> List(String),
 ) -> Outcome {
-  case checks.features(files) {
-    Ok(features) -> Answer(lines(features) |> string.join("\n"))
-    Error(fault) -> Report("FAIL  " <> fault)
+  case checks.the_map(files) {
+    Ok(map) -> Answer(lines(map) |> string.join("\n"))
+    Error(fault) -> failed(fault)
   }
 }
 
 fn context_lines(files: Files, name: String) -> Outcome {
   case context.lines(files, name) {
     Ok(lines) -> Answer(string.join(lines, "\n"))
-    Error(fault) -> Report("FAIL  " <> fault)
+    Error(fault) -> failed(fault)
   }
 }
 
 fn feature_check(files: Files, feature: String) -> Outcome {
   case feature_check.lines(files, feature) {
     Ok(printed) -> outcome(printed)
-    Error(fault) -> Report("FAIL  " <> fault)
+    Error(fault) -> failed(fault)
   }
 }
 
@@ -269,8 +287,8 @@ fn feature_page(
 fn spec_search(files: Files, word: String) -> Outcome {
   case checks.specification_paths(files) {
     [] ->
-      Report(
-        "FAIL  No specification files in "
+      failed(
+        "No specification files in "
         <> string.join(checks.specification_folders(files), " or ")
         <> ".",
       )
@@ -296,9 +314,7 @@ fn brief_next(files: Files, name: String) -> Outcome {
   let path = checks.brief_path(name)
   case files.read(path) {
     Error(Nil) ->
-      Report(
-        "FAIL  Use: emrys brief next <name>. " <> path <> " does not exist.",
-      )
+      failed("Use: emrys brief next <name>. " <> path <> " does not exist.")
     Ok(text) ->
       case brief_next.lines(files, path, text) {
         Ok(lines) -> Answer(string.join(lines, "\n"))
@@ -310,18 +326,18 @@ fn brief_next(files: Files, name: String) -> Outcome {
 fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
   case brief_advance.asked(words) {
     brief_advance.NotAsked -> Error(Nil)
-    brief_advance.NoPerson(name) ->
-      Ok(Refusal(brief_advance.no_person(name), 2))
-    brief_advance.Asked(name, by, fast_forward) ->
+    brief_advance.NoPerson(name) -> Ok(Refusal(brief_advance.no_person(name)))
+    brief_advance.Asked(name, by, mode) ->
       Ok(
         case
-          case fast_forward {
-            True -> brief_advance.fast_forward(files, name, by)
-            False -> brief_advance.advance(files, name, by)
+          case mode {
+            brief_advance.FastForward ->
+              brief_advance.fast_forward(files, name, by)
+            brief_advance.OneStatus -> brief_advance.advance(files, name, by)
           }
         {
-          Ok(lines) -> Answer(string.join(lines, "\n"))
-          Error(lines) -> Report(string.join(lines, "\n"))
+          Ok(lines) -> Answer(report.text(lines))
+          Error(lines) -> Report(report.text(lines))
         },
       )
   }
@@ -329,12 +345,14 @@ fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
 
 fn set_status(files: Files, name: String, new: String) -> Outcome {
   case brief_status.change(files, name, new) {
-    Error(lines) -> Report("FAIL  " <> string.join(lines, "\n"))
+    Error(lines) -> failed(string.join(lines, "\n"))
     Ok(change) -> {
       case files.write(change.path, change.text) {
-        Error(Nil) ->
-          Report("FAIL  " <> change.path <> " could not be written.")
-        Ok(Nil) -> Answer("ok    " <> string.join(change.lines, "\n      "))
+        Error(Nil) -> failed(change.path <> " could not be written.")
+        Ok(Nil) ->
+          Answer(
+            report.render(report.Done(string.join(change.lines, "\n      "))),
+          )
       }
     }
   }
@@ -342,8 +360,8 @@ fn set_status(files: Files, name: String, new: String) -> Outcome {
 
 fn brief_close(files: Files, name: String) -> Outcome {
   case brief_close.close(files, name) {
-    Ok(lines) -> Answer(string.join(lines, "\n"))
-    Error(lines) -> Report(string.join(lines, "\n"))
+    Ok(lines) -> Answer(report.text(lines))
+    Error(lines) -> Report(report.text(lines))
   }
 }
 
@@ -360,7 +378,7 @@ fn record_new(
   feature: String,
 ) -> Outcome {
   case new_record.level_refusal(files, level) {
-    Error(refusal) -> Refusal(refusal, 2)
+    Error(refusal) -> Refusal(refusal)
     Ok(Nil) -> record_new_of_a_level(files, level, slug, feature)
   }
 }
@@ -383,14 +401,14 @@ fn create(
   notes: List(String),
 ) -> Outcome {
   case new {
-    Error(fault) -> Report("FAIL  " <> fault)
+    Error(fault) -> failed(fault)
     Ok(#(path, text)) ->
       case files.write(path, text) {
-        Error(Nil) -> Report("FAIL  " <> path <> " could not be written.")
+        Error(Nil) -> failed(path <> " could not be written.")
         Ok(Nil) ->
           Answer(
             [
-              "ok    created " <> path,
+              report.render(report.Done("created " <> path)),
               ..list.map(notes, fn(note) { "      " <> note })
             ]
             |> string.join("\n"),

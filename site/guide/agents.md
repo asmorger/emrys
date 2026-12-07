@@ -26,7 +26,9 @@ decides, with the one question of that decision. `emrys install` writes
 them into your profile or the current folder, in `.agents/skills/` or in
 `.claude/skills/` for Claude Code. Their names start with `emrys-`, so
 that they do not collide with other skills. `emrys uninstall` removes
-them again, and only them.
+them again, and only them. Claude Code, Codex and Pi can also install
+them as a plugin, from the package of npm
+([Install in your harness](/guide/harnesses)).
 
 | Step | Skill | Starts from | Stops at |
 | --- | --- | --- | --- |

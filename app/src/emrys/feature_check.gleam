@@ -6,6 +6,7 @@ import emrys/brief
 import emrys/checks.{type Printed, Fault, Line}
 import emrys/feature_map.{type Feature}
 import emrys/files.{type Files}
+import emrys/report.{Done, Skipped, Text, Warned}
 import emrys/settings
 import gleam/int
 import gleam/list
@@ -37,13 +38,13 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
   case ran {
     False ->
       list.append(printed, [
-        Line(
-          "skip  feature check for \""
+        Line(Skipped(
+          "feature check for \""
           <> id
           <> "\": no adapters in "
           <> settings.path
           <> ".",
-        ),
+        )),
       ])
     True -> list.append(printed, compare(files, feature, sum(results), printed))
   }
@@ -57,12 +58,12 @@ fn results(
   case adapter {
     NoAdapter(stack:, setting:) -> #(
       [
-        Line(
+        Line(Warned(
           adapter.missing(stack, setting)
           <> " The "
           <> stack
           <> " specifications are not checked.",
-        ),
+        )),
       ],
       Counts(0, 0, 0),
     )
@@ -73,7 +74,9 @@ fn results(
           let lines = string.split(text, "\n")
           #(
             starting_with(lines, "failed")
-              |> list.map(fn(line) { Line("      " <> stack <> ": " <> line) }),
+              |> list.map(fn(line) {
+                Line(Text("      " <> stack <> ": " <> line))
+              }),
             Counts(
               passed: list.length(starting_with(lines, "passed")),
               failed: list.length(starting_with(lines, "failed")),
@@ -110,7 +113,7 @@ fn compare(
   let faults =
     [
       #(
-        feature.horizon == "shipped" && counts.failed > 0,
+        feature.horizon == feature_map.Shipped && counts.failed > 0,
         "Feature \""
           <> feature.id
           <> "\" is shipped, and "
@@ -118,7 +121,7 @@ fn compare(
           <> " of its specifications fail.",
       ),
       #(
-        feature.horizon == "shipped" && counts == Counts(0, 0, 0),
+        feature.horizon == feature_map.Shipped && counts == Counts(0, 0, 0),
         "Feature \""
           <> feature.id
           <> "\" is shipped, and it has no specification.",
@@ -139,15 +142,15 @@ fn compare(
       }
     })
   let end = case list.any(before, checks.is_fault), faults {
-    False, [] -> [Line("ok    feature " <> feature.id)]
+    False, [] -> [Line(Done("feature " <> feature.id))]
     _, _ -> faults
   }
   [
-    Line(
+    Line(Text(
       "      "
       <> feature.id
       <> " ("
-      <> feature.horizon
+      <> feature_map.horizon_text(feature.horizon)
       <> "): "
       <> int.to_string(counts.passed)
       <> " passed, "
@@ -159,7 +162,7 @@ fn compare(
         True -> "yes"
         False -> "no"
       },
-    ),
+    )),
     ..end
   ]
 }

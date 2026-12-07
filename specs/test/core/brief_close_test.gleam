@@ -2,7 +2,8 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
 import emrys/files.{Files}
-import support/files.{files, files_and_git} as _
+import gleam/string
+import support/files.{files, files_and_git, files_and_programs} as _
 import support/outcome.{be_a_report, be_an_answer, have_exit_code}
 import support/spec.{feature}
 
@@ -55,7 +56,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Non-goals: \"- n\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).\nFAIL  Decisions: the record \"no\" does not exist. Create it with \"emrys record new\".\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Decisions: the record \"no\" does not exist. Create it with \"emrys record new\".\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("each item should have its fault")
         },
@@ -76,7 +77,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Open questions: \"- q?\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Open questions: \"- q?\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("the open question should have its fault")
         },
@@ -219,7 +220,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("each goal and row should have its fault")
         },
@@ -266,6 +267,116 @@ pub fn tests() {
           |> or_fail_with("the architect should review the model")
         },
       ),
+      it(
+        "deletes a specified brief when its goal ends with (record: <path of a record that exists>)",
+        fn() {
+          close([
+            section("Goals", "- g (record: docs/records/features/a/0001-r.md)"),
+          ])
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal(
+            "ok    closed and deleted docs/briefs/x.md\n      Commit this deletion in the implementation pull request. The version history keeps the text.",
+          )
+          |> or_fail_with("the ending should close the brief")
+        },
+      ),
+      it(
+        "gives the fault \"Goals: the record \"<path>\" does not exist. Create it with \"emrys record new\".\" for a goal that ends with (record: <path that does not exist>), and does not delete, with exit code 1",
+        fn() {
+          close([
+            section("Goals", "- g (record: docs/records/features/a/0009-no.md)"),
+          ])
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  Goals: the record \"docs/records/features/a/0009-no.md\" does not exist. Create it with \"emrys record new\".\nThe brief stays. Correct the lines above and run the command again.",
+          )
+          |> or_fail_with("the ending should stop the close")
+        },
+      ),
+      it(
+        "deletes a specified brief when the last cell of its example row ends with (record: <path of a record that exists>)",
+        fn() {
+          close([
+            rows("| s | i | r (record: docs/records/features/a/0001-r.md) |"),
+          ])
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal(
+            "ok    closed and deleted docs/briefs/x.md\n      Commit this deletion in the implementation pull request. The version history keeps the text.",
+          )
+          |> or_fail_with("the ending should close the brief")
+        },
+      ),
+      it(
+        "deletes a specified brief when its decision ends with (test: <a name on the full page of the feature>)",
+        fn() {
+          close([section("Decisions", "- d (test: TestOfA)")])
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal(
+            "ok    closed and deleted docs/briefs/x.md\n      Commit this deletion in the implementation pull request. The version history keeps the text.",
+          )
+          |> or_fail_with("the ending should close the brief")
+        },
+      ),
+      it(
+        "gives the fault \"Decisions: the test \"<name>\" is not on the full page of the feature \"<feature>\". Add the id of its feature to it, in the form that the stack records give.\" for a decision that ends with (test: <a name only on the page of another feature>), and does not delete, with exit code 1",
+        fn() {
+          close([section("Decisions", "- d (test: TestOfB)")])
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  Decisions: the test \"TestOfB\" is not on the full page of the feature \"a\". Add the id of its feature to it, in the form that the stack records give.\nThe brief stays. Correct the lines above and run the command again.",
+          )
+          |> or_fail_with("the ending should stop the close")
+        },
+      ),
+      it(
+        "gives the fault \"Non-goals: no test has the name \"<name>\". Give the name as \"emrys feature specs <feature> --all\" shows it, or write that test.\" for a non-goal that ends with (test: <a name that no page shows>), and does not delete, with exit code 1",
+        fn() {
+          close([section("Non-goals", "- n (test: TestOfNothing)")])
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  Non-goals: no test has the name \"TestOfNothing\". Give the name as \"emrys feature specs a --all\" shows it, or write that test.\nThe brief stays. Correct the lines above and run the command again.",
+          )
+          |> or_fail_with("the ending should stop the close")
+        },
+      ),
+      it(
+        "gives the fault \"Goals: \"<line>\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\" for a goal with no ending, and does not delete, with exit code 1",
+        fn() {
+          close([section("Goals", "- g")])
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+          )
+          |> or_fail_with("the ending should stop the close")
+        },
+      ),
+      it(
+        "gives the same fault as for a goal, \"Decisions: \"<line>\" has no ending. End it with (spec: ...), (test: ...), (record: <path>), or (expires).\", for a decision with no ending, and does not delete, with exit code 1",
+        fn() {
+          close([section("Decisions", "- d")])
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+          )
+          |> or_fail_with("the ending should stop the close")
+        },
+      ),
     ]),
   )
 }
@@ -276,4 +387,48 @@ fn with_goal_and_rows(goal: String, rows: String) -> String {
   <> "\n\n## Non-goals\n- n (expires)\n\n## Examples from the domain\n| Source | Input | Expected result |\n|---|---|---|\n"
   <> rows
   <> "\n## Decisions\n\n\n## Review triggers\n- Architecture: no\n"
+}
+
+/// A brief of the feature "a" with these sections, each "## <name>\n<text>".
+fn close(sections: List(String)) -> cli.Outcome {
+  cli.run(
+    ["brief", "close", "x"],
+    Files(
+      ..files_and_programs(
+        [
+          #(
+            "docs/briefs/x.md",
+            "Status: specified\nFeature: a\n\n"
+              <> string.join(sections, "\n")
+              <> "\n## Review triggers\n- Architecture: no\n",
+          ),
+          #(
+            "docs/feature-map.yml",
+            "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: b\n    name: B\n    horizon: later\n",
+          ),
+          #("tools/settings.env", "ENGINE_ADAPTER='adapter engine'\n"),
+          #(
+            "docs/records/features/a/0001-r.md",
+            "# 0001. R\n\nStatus: accepted\n",
+          ),
+        ],
+        [
+          #("adapter engine render a tests", Ok("## Tests: a\n\n- TestOfA\n\n")),
+          #("adapter engine render b tests", Ok("## Tests: b\n\n- TestOfB\n\n")),
+        ],
+      ),
+      remove: fn(_) { Ok(Nil) },
+    ),
+  )
+}
+
+fn section(name: String, text: String) -> String {
+  "## " <> name <> "\n" <> text <> "\n"
+}
+
+fn rows(row: String) -> String {
+  section(
+    "Examples from the domain",
+    "| Source | Input | Expected result |\n|---|---|---|\n" <> row,
+  )
 }

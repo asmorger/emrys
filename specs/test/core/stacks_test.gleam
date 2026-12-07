@@ -271,7 +271,7 @@ pub fn tests() {
         },
       ),
       it(
-        "record new client <slug> in the go repository, where client is not a stack: a refusal on the error stream, \"\"client\" is not a level of a record here. The levels are product, go and feature.\", and no file, with exit code 2",
+        "record new client <slug> in the go repository, where client is not a stack: a refusal on the error stream, \"\"client\" is not a level of a record here. The levels are product, go, area and feature.\", and no file, with exit code 2",
         fn() {
           cli.run(
             ["record", "new", "client", "x"],
@@ -279,8 +279,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(cli.Refusal(
-            "\"client\" is not a level of a record here. The levels are product, go and feature.",
-            2,
+            "\"client\" is not a level of a record here. The levels are product, go, area and feature.",
           ))
           |> or_fail_with("client is not a stack of the go repository")
         },
@@ -389,13 +388,12 @@ pub fn tests() {
         },
       ),
       it(
-        "record new team x in this repository, with the settings of today: a refusal on the error stream, \"\"team\" is not a level of a record here. The levels are product, engine, client and feature.\", and no file, with exit code 2",
+        "record new team x in this repository, with the settings of today: a refusal on the error stream, \"\"team\" is not a level of a record here. The levels are product, engine, client, area and feature.\", and no file, with exit code 2",
         fn() {
           cli.run(["record", "new", "team", "x"], files([]))
           |> should
           |> be_equal(cli.Refusal(
-            "\"team\" is not a level of a record here. The levels are product, engine, client and feature.",
-            2,
+            "\"team\" is not a level of a record here. The levels are product, engine, client, area and feature.",
           ))
           |> or_fail_with("team is not a level")
         },

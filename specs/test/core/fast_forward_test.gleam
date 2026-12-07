@@ -6,6 +6,7 @@ import dream_test/unit.{describe, it}
 import emrys/cli
 import emrys/files.{Files}
 import gleam/list
+import gleam/result
 import gleam/string
 import support/files.{files_and_git} as _
 import support/outcome.{be_a_report, be_an_answer, have_exit_code}
@@ -191,6 +192,157 @@ pub fn tests() {
           |> or_fail_with("a fast-forward should start from a draft")
         },
       ),
+      it(
+        "brief advance --fast-forward of a draft whose planning adds docs/records/areas/set-up/0001-x.md, proposed, in the area \"Set up\" with the owner Ana Ruiz: commits proposed and accepted, stops at accepted with \"stop  docs/records/areas/set-up/0001-x.md has the status proposed. Ana Ruiz, the owner of the area \"Set up\", accepts it before the last status.\", the next step \"Ana Ruiz accepts docs/records/areas/set-up/0001-x.md. Then: emrys brief advance x --by <Product Owner>\" and \"who     owner of the area \"Set up\", then Product Owner\", with exit code 0",
+        fn() {
+          fast_forward_in(
+            "areas:\n  - id: set-up\n    name: Set up\n    owner: Ana Ruiz\nfeatures: []\n",
+            [
+              brief("draft", "no"),
+              settings(""),
+              #(
+                "docs/records/areas/set-up/0001-x.md",
+                "Status: proposed\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+              ),
+            ],
+            list.flatten([
+              on_main(),
+              commits(["proposed", "accepted"]),
+              [
+                #(
+                  "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/areas",
+                  Ok(""),
+                ),
+                #(
+                  "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/areas",
+                  Ok("docs/records/areas/set-up/0001-x.md\n"),
+                ),
+              ],
+            ]),
+            True,
+          )
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal(
+            list.flatten([
+              ["ok    created the branch plan/x"],
+              moved("draft", "proposed"),
+              moved("proposed", "accepted"),
+              [
+                "stop  docs/records/areas/set-up/0001-x.md has the status proposed. Ana Ruiz, the owner of the area \"Set up\", accepts it before the last status.",
+                "",
+                "brief   docs/briefs/x.md",
+                "status  accepted",
+                "next    Ana Ruiz accepts docs/records/areas/set-up/0001-x.md. Then: emrys brief advance x --by <Product Owner>",
+                "who     owner of the area \"Set up\", then Product Owner",
+              ],
+            ])
+            |> string.join("\n"),
+          )
+          |> or_fail_with("the fast-forward should stop for the owner")
+        },
+      ),
+      it(
+        "brief advance --fast-forward --by Bo of a draft of the feature \"a\" in the area \"Set up\" with the owner Ana Ruiz: three commits of the form \"Brief x: proposed (decided by Bo, fast-forward, owner Ana Ruiz)\", and one note at the end, \"note  Bo is not the owner of the area \"Set up\", Ana Ruiz. emrys does not stop: the commit records it.\", with exit code 0",
+        fn() {
+          let outcome =
+            cli.run(
+              ["brief", "advance", "x", "--by", "Bo", "--fast-forward"],
+              Files(
+                ..files_and_git(
+                  [
+                    #(
+                      "docs/feature-map.yml",
+                      "areas:\n  - id: set-up\n    name: Set up\n    owner: Ana Ruiz\nfeatures:\n  - id: a\n    name: A\n    horizon: now\n    area: set-up\n",
+                    ),
+                    #(
+                      "docs/briefs/x.md",
+                      string.replace(
+                        brief("draft", "no").1,
+                        "Feature: none",
+                        "Feature: a",
+                      ),
+                    ),
+                    settings(""),
+                  ],
+                  list.flatten([
+                    on_main(),
+                    [
+                      #("add -A", Ok("")),
+                      #(
+                        "show --name-only --format= HEAD",
+                        Ok("docs/briefs/x.md\nother.md\n"),
+                      ),
+                      ..list.map(
+                        ["proposed", "accepted", "specified"],
+                        fn(status) {
+                          #(
+                            "commit -q -m Brief x: "
+                              <> status
+                              <> " (decided by Bo, fast-forward, owner Ana Ruiz)",
+                            Ok(""),
+                          )
+                        },
+                      )
+                    ],
+                    [
+                      #(
+                        "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/areas",
+                        Ok(""),
+                      ),
+                      #(
+                        "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/areas",
+                        Ok(""),
+                      ),
+                      #("rev-parse --verify -q impl/x", Error("")),
+                      #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                      #("checkout -q main", Ok("")),
+                      #(
+                        "merge -q --no-ff plan/x -m Merge the planning of x (specified by Bo, fast-forward)",
+                        Ok(""),
+                      ),
+                      #("checkout -q -b impl/x main", Ok("")),
+                    ],
+                  ]),
+                ),
+                write: fn(_, _) { Ok(Nil) },
+                run: fn(words) {
+                  case words {
+                    ["adapter", "render", "a", "pending"] ->
+                      Ok("## Core: x\n\n- a stub\n")
+                    _ -> panic as { "a run of " <> string.join(words, " ") }
+                  }
+                },
+                on_main: fn(_) { True },
+              ),
+            )
+          let #(text, code) = case outcome {
+            cli.Answer(text) -> #(text, 0)
+            _ -> #("", 1)
+          }
+          let lines = string.split(text, "\n")
+          #(
+            code,
+            string.contains(
+              text,
+              "committed on plan/x: \"Brief x: specified (decided by Bo, fast-forward, owner Ana Ruiz)\"",
+            ),
+            list.count(lines, string.starts_with(_, "note  ")),
+            list.last(lines) |> result.unwrap(""),
+          )
+          |> should
+          |> be_equal(#(
+            0,
+            True,
+            1,
+            "note  Bo is not the owner of the area \"Set up\", Ana Ruiz. emrys does not stop: the commit records it.",
+          ))
+          |> or_fail_with(
+            "each commit names the owner, and one note ends the answer",
+          )
+        },
+      ),
     ]),
   )
 }
@@ -202,13 +354,20 @@ fn fast_forward(
   git: List(#(String, Result(String, String))),
   is_on_main: Bool,
 ) -> cli.Outcome {
+  fast_forward_in("features: []\n", content, git, is_on_main)
+}
+
+/// The same, with this text of the map.
+fn fast_forward_in(
+  map: String,
+  content: List(#(String, String)),
+  git: List(#(String, Result(String, String))),
+  is_on_main: Bool,
+) -> cli.Outcome {
   cli.run(
     ["brief", "advance", "x", "--by", "P", "--fast-forward"],
     Files(
-      ..files_and_git(
-        [#("docs/feature-map.yml", "features: []\n"), ..content],
-        git,
-      ),
+      ..files_and_git([#("docs/feature-map.yml", map), ..content], git),
       write: fn(_, _) { Ok(Nil) },
       run: adapter("## Core: x\n\n- a stub\n"),
       on_main: fn(_) { is_on_main },

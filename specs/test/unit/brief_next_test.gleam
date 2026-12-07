@@ -109,17 +109,17 @@ pub fn tests() {
     it("no name", fn() {
       cli.run(["brief", "next"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys brief next <name>", 2))
+      |> be_equal(Refusal("Use: emrys brief next <name>"))
       |> or_fail_with("no name")
     }),
     it("two names", fn() {
       cli.run(["brief", "next", "x", "y"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys brief next <name>", 2))
+      |> be_equal(Refusal("Use: emrys brief next <name>"))
       |> or_fail_with("two names")
     }),
     it("the name of a file that is no document", fn() {
-      brief.name(#("notes/y.txt", ""))
+      brief.name_of("notes/y.txt")
       |> should
       |> be_equal("y.txt")
       |> or_fail_with("the name of a file that is no document")

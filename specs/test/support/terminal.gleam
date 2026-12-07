@@ -373,3 +373,46 @@ fn in_shell(script: String) -> Terminal {
     Error(#(exit_code, output)) -> Terminal(output:, exit_code:)
   }
 }
+
+/// The texts of these files of the package of npm,
+/// build/release/emrys-<version>.tgz, by their path in the package, as a
+/// harness reads them when it installs the package (client record 0006).
+/// Build it first: node tools/bundle
+pub fn files_of_package(paths: List(String)) -> List(Result(String, Nil)) {
+  let folder = new_folder()
+  let assert Ok(_) =
+    shellout.command(
+      run: "tar",
+      with: ["-xzf", package_file(), "-C", folder],
+      in: folder,
+      opt: [],
+    )
+  let texts =
+    list.map(paths, fn(path) {
+      simplifile.read(folder <> "/package/" <> path)
+      |> result.replace_error(Nil)
+    })
+  let _ = simplifile.delete(folder)
+  texts
+}
+
+/// A value of a JSON document, as JSON on one line: `expression` is
+/// JavaScript, with the document as `json`. Node reads it, as a harness
+/// does: the specifications have no JSON library.
+pub fn json_value(document: String, expression: String) -> String {
+  let script =
+    "const json = JSON.parse(process.argv[1]); console.log(JSON.stringify("
+    <> expression
+    <> "))"
+  case
+    shellout.command(
+      run: "node",
+      with: ["-e", script, document],
+      in: ".",
+      opt: [],
+    )
+  {
+    Ok(output) -> string.trim(output)
+    Error(#(_, output)) -> "not JSON: " <> string.trim(output)
+  }
+}

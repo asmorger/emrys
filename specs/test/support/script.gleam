@@ -124,7 +124,7 @@ fn argument(folder: String) -> String {
 
 fn shown(outcome: cli.Outcome) -> String {
   let text = case outcome {
-    Answer(text:) | Report(text:) | Refusal(text:, ..) -> text
+    Answer(text:) | Report(text:) | Refusal(text:) -> text
   }
   // The snapshot leaves out the empty lines at the end.
   string.trim_end(text)

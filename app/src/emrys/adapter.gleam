@@ -17,8 +17,7 @@ pub type Adapter {
 /// The adapters of the stacks, in the order of the settings (engine record
 /// 0020).
 pub fn all(files: Files) -> List(Adapter) {
-  let text = files.read(settings.path) |> result.unwrap("")
-  list.map(stacks.all(text), fn(stack) {
+  list.map(stacks.all(settings.read(files)), fn(stack) {
     case stack.adapter {
       [] -> NoAdapter(stack.name, stacks.setting(stack.name, "ADAPTER"))
       command -> Adapter(stack.name, command)
@@ -28,15 +27,14 @@ pub fn all(files: Files) -> List(Adapter) {
 
 /// The adapter of the stack that gives the page of the tests.
 pub fn of_tests(files: Files) -> Adapter {
-  let text = files.read(settings.path) |> result.unwrap("")
-  let name = stacks.tests_stack(text)
+  let name = stacks.tests_stack(settings.read(files))
   list.find(all(files), fn(one) { one.stack == name })
   |> result.unwrap(NoAdapter(name, stacks.setting(name, "ADAPTER")))
 }
 
-/// The warning for a stack with no command.
+/// The warning for a stack with no command, with no mark.
 pub fn missing(stack: String, setting: String) -> String {
-  "warn  No adapter for the "
+  "No adapter for the "
   <> stack
   <> ": "
   <> settings.path

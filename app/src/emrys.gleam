@@ -18,7 +18,7 @@ pub fn main() -> Nil {
   case outcome {
     Answer(text: "") -> Nil
     Answer(text:) | Report(text:) -> io.println(text)
-    Refusal(text:, ..) -> io.println_error(text)
+    Refusal(text:) -> io.println_error(text)
   }
   exit(cli.exit_code(outcome))
 }

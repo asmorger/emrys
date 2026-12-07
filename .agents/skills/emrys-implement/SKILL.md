@@ -7,6 +7,8 @@ description: >
 
 # Implement (code until the specifications pass)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: a developer.
 
 ## Before you start

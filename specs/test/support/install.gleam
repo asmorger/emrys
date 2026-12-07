@@ -100,7 +100,7 @@ fn run(
   let assert Ok([]) = get("answers")
   let assert Ok(seen) = get("seen")
   let text = case outcome {
-    cli.Answer(text:) | cli.Report(text:) | cli.Refusal(text:, ..) -> text
+    cli.Answer(text:) | cli.Report(text:) | cli.Refusal(text:) -> text
   }
   let found =
     simplifile.get_files(root)

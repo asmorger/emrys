@@ -1,35 +1,34 @@
 //// The stack-level records that a change adds: an architect must review.
 
-import emrys/document
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/git
 import emrys/record
 import emrys/settings
 import gleam/list
-import gleam/result
 import gleam/string
 
 /// The records that are not in this git revision, and the ones that git does
 /// not have, in the order of their paths.
 pub fn added(files: Files, since: String) -> List(String) {
-  let folders =
-    list.map(
-      feature_work.stack_levels(files.read(settings.path) |> result.unwrap("")),
-      fn(level) { record.folder <> "/" <> level },
-    )
-  let git = fn(words) {
-    files.git(
-      list.flatten([["-c", "core.quotepath=off"], words, ["--"], folders]),
-    )
-    |> result.unwrap("")
-    |> document.lines
-    // A warning of git is not a path.
-    |> list.filter(string.starts_with(_, record.folder <> "/"))
-  }
-  list.append(
-    git(["diff", "--name-only", "--relative", "--diff-filter=A", since]),
-    git(["ls-files", "--others", "--exclude-standard"]),
-  )
+  list.map(feature_work.stack_levels(settings.read(files)), fn(level) {
+    record.folder <> "/" <> level
+  })
+  |> added_in(files, since, _)
+}
+
+/// The records of the areas that are not in this git revision, and the ones
+/// that git does not have, in the order of their paths (engine record 0027).
+pub fn added_to_areas(files: Files, since: String) -> List(String) {
+  added_in(files, since, [record.folder <> "/areas"])
+}
+
+fn added_in(
+  files: Files,
+  since: String,
+  folders: List(String),
+) -> List(String) {
+  git.added_paths(files, since, folders, record.folder <> "/")
   |> list.unique
   |> list.sort(string.compare)
 }
@@ -38,8 +37,7 @@ pub fn added(files: Files, since: String) -> List(String) {
 /// MODEL_DIR is the same as none.
 pub fn model_folder(files: Files) -> String {
   case
-    files.read(settings.path)
-    |> result.unwrap("")
+    settings.read(files)
     |> settings.value("MODEL_DIR")
   {
     Ok(folder) if folder != "" -> folder
@@ -52,19 +50,7 @@ pub fn model_folder(files: Files) -> String {
 /// paths.
 pub fn model_changes(files: Files, since: String) -> List(String) {
   let folder = model_folder(files)
-  let git = fn(words) {
-    files.git(
-      list.flatten([["-c", "core.quotepath=off"], words, ["--", folder]]),
-    )
-    |> result.unwrap("")
-    |> document.lines
-    // A warning of git is not a path.
-    |> list.filter(string.starts_with(_, folder <> "/"))
-  }
-  list.append(
-    git(["diff", "--name-only", "--relative", since]),
-    git(["ls-files", "--others", "--exclude-standard"]),
-  )
+  git.changed_paths(files, since, [folder], folder <> "/")
   |> list.unique
   |> list.sort(string.compare)
 }

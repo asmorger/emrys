@@ -20,7 +20,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "check"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature check <feature>", 2))
+          |> be_equal(Refusal("Use: emrys feature check <feature>"))
           |> or_fail_with("no feature")
         },
       ),
@@ -29,7 +29,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "check", "a", "b"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature check <feature>", 2))
+          |> be_equal(Refusal("Use: emrys feature check <feature>"))
           |> or_fail_with("two features")
         },
       ),

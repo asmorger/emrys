@@ -16,6 +16,11 @@ has an id, a name, an outcome, a horizon (`now`, `next`, `later`,
 Owner owns the map. A limit in the settings keeps the number of features
 with the horizon `now` small.
 
+A large map can declare areas: the parts of a product that a team owns.
+Each feature then names its area, and an area can have its own limit of
+features `now`, an owner, and records of its own.
+[Large products: areas](./areas) explains how a team uses them.
+
 ## The brief
 
 A brief is one change, in two parts, in `docs/briefs/<name>.md`.
@@ -85,7 +90,7 @@ no Gherkin: a specification is a test in your own test tool, and a
 ## Records
 
 Records are [Architecture Decision Records](https://adr.github.io/)
-(ADRs), at three levels. A record keeps one decision or one non-goal,
+(ADRs), at four levels. A record keeps one decision or one non-goal,
 and its reason, in `docs/records/`, in the form that Michael Nygard gave
 in [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions):
 a title, a status, the decision, the reason, and the consequences.
@@ -96,11 +101,14 @@ does not change it.
 | --- | --- | --- | --- |
 | Product | `docs/records/product` | A decision or a non-goal for the whole product | The Product Owner |
 | Stack | `docs/records/<stack>`, one folder for each stack | A decision about how one stack is built and tested | The architect, before the code is built on it |
+| Area | `docs/records/areas/<id>`, for an area of the map | A decision for the features of one area, such as one part of a large product | The owner of the area, or the Product Owner when it has none, before `specified` |
 | Feature | `docs/records/features/<id>` | The reason behind a choice in one feature, kept when its brief closes | The people who decided it in the brief |
 
-The three levels give a reason the right scope. A later brief reads the
-records of its level with `emrys context`, so an agent learns why the
-system is as it is before it changes it.
+The four levels give a reason the right scope. A later brief reads the
+records of its levels with `emrys context`: the product, its stacks, the
+area of its feature, and the feature. An agent learns why the system is
+as it is before it changes it, and a decision of one area is not read
+by the briefs of the others.
 
 ## The architecture model
 

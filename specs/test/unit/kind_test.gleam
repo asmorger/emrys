@@ -3,6 +3,7 @@ import dream_test/unit.{describe, it}
 import emrys/feature_work
 import emrys/kind.{Kind, Status}
 import gleam/list
+import gleam/result
 
 pub fn tests() {
   describe("kind", [
@@ -49,7 +50,7 @@ pub fn tests() {
       |> or_fail_with("no notes for an unknown status")
     }),
     it("the feature has four statuses in order", fn() {
-      list.map(feature_work.kind([], "").statuses, fn(status) { status.name })
+      list.map(feature_work.shape().statuses, fn(status) { status.name })
       |> should
       |> be_equal(["draft", "proposed", "accepted", "specified"])
       |> or_fail_with("the feature has four statuses in order")
@@ -82,8 +83,25 @@ pub fn tests() {
     }),
     it("a bug moves to its next status when its rules have no fault", fn() {
       kind.move(free_bug(), "Status: reported", "confirmed")
+      |> result.map(fn(move) {
+        #(
+          kind.from(move),
+          kind.to(move),
+          kind.is_last(move),
+          kind.entered(move),
+          kind.written(move, "Status: reported\nOther: x"),
+        )
+      })
       |> should
-      |> be_equal(Ok(["a person confirmed it"]))
+      |> be_equal(
+        Ok(#(
+          "reported",
+          "confirmed",
+          False,
+          ["a person confirmed it"],
+          "Status: confirmed\nOther: x",
+        )),
+      )
       |> or_fail_with(
         "a bug moves to its next status when its rules have no fault",
       )
@@ -129,6 +147,31 @@ pub fn tests() {
       |> should
       |> be_equal(Error(kind.UnknownStatus))
       |> or_fail_with("the new status is read before the current one")
+    }),
+    it("the first, the last, and the statuses after one", fn() {
+      #(
+        kind.first(free_bug()),
+        kind.last(free_bug()),
+        kind.after(free_bug(), "reported"),
+        kind.after(free_bug(), "fixed"),
+        kind.after(free_bug(), "odd"),
+      )
+      |> should
+      |> be_equal(#(
+        Ok("reported"),
+        Ok("fixed"),
+        Ok(["confirmed", "fixed"]),
+        Ok([]),
+        Error(Nil),
+      ))
+      |> or_fail_with("the order of the statuses")
+    }),
+    it("a move to the last status says so", fn() {
+      kind.move(free_bug(), "Status: confirmed", "fixed")
+      |> result.map(kind.is_last)
+      |> should
+      |> be_equal(Ok(True))
+      |> or_fail_with("a move to the last status")
     }),
   ])
 }

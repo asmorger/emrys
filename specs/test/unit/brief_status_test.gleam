@@ -12,7 +12,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "Use: emrys brief status <name> <proposed|accepted|specified>",
-        2,
       ))
       |> or_fail_with("no words")
     }),
@@ -21,7 +20,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "Use: emrys brief status <name> <proposed|accepted|specified>",
-        2,
       ))
       |> or_fail_with("a name only")
     }),
@@ -30,7 +28,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "Use: emrys brief status <name> <proposed|accepted|specified>",
-        2,
       ))
       |> or_fail_with("a word too many")
     }),

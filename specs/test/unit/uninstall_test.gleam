@@ -129,7 +129,7 @@ fn skill(path: String) -> Result(String, Nil) {
 
 fn text(outcome: cli.Outcome) -> String {
   case outcome {
-    Answer(text:) | Report(text:) | cli.Refusal(text:, ..) -> text
+    Answer(text:) | Report(text:) | cli.Refusal(text:) -> text
   }
 }
 

@@ -13,7 +13,7 @@ pub fn tests() {
       it("no name", fn() {
         cli.run(["brief", "close"], files([]))
         |> should
-        |> be_equal(Refusal("Use: emrys brief close <name>", 2))
+        |> be_equal(Refusal("Use: emrys brief close <name>"))
         |> or_fail_with("no name")
       }),
       it(
@@ -21,7 +21,7 @@ pub fn tests() {
         fn() {
           cli.run(["brief", "close", "x", "y"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys brief close <name>", 2))
+          |> be_equal(Refusal("Use: emrys brief close <name>"))
           |> or_fail_with("two names")
         },
       ),
@@ -397,7 +397,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Report(
-            "FAIL  Non-goals: \"- n\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           ))
           |> or_fail_with("CONTRACT_COMPARE is yes, and an item has no ending")
         },

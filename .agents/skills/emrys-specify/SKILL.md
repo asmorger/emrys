@@ -8,6 +8,8 @@ description: >
 
 # Specify (stubs that a person can read)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: a developer. You write the behavior as sentences, with
 no implementation. The Product Owner reads the result before any code
 exists.

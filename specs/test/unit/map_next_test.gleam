@@ -1,8 +1,11 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/brief
 import emrys/cli.{Answer, Refusal, Report}
 import emrys/feature_map.{Feature}
 import emrys/map_next
+import gleam/list
+import gleam/option
 import support/files.{files}
 
 pub fn tests() {
@@ -20,14 +23,13 @@ pub fn tests() {
       ))
       |> or_fail_with("a map that is not YAML gives its fault, with no count")
     }),
-    it("an extra word is refused", fn() {
-      cli.run(["map", "next", "extra"], files([]))
+    it("a word after the area is refused", fn() {
+      cli.run(["map", "next", "set-up", "extra"], files([]))
       |> should
       |> be_equal(Refusal(
-        "\"map next extra\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
+        "\"map next set-up extra\" is not a command of emrys. Run \"emrys help\" to see the commands.",
       ))
-      |> or_fail_with("an extra word is refused")
+      |> or_fail_with("a word after the area is refused")
     }),
     it("a list of \"after\" over several lines counts", fn() {
       cli.run(
@@ -60,7 +62,7 @@ pub fn tests() {
       |> or_fail_with("a name with a colon, in quotes")
     }),
     it("no features and no briefs", fn() {
-      map_next.lines([], [])
+      lines_of([], [])
       |> should
       |> be_equal([
         "No feature has the horizon \"now\". The Product Owner sets the order in docs/feature-map.yml.",
@@ -68,7 +70,7 @@ pub fn tests() {
       |> or_fail_with("no features and no briefs")
     }),
     it("the last of three briefs, in their order", fn() {
-      map_next.lines([a()], [
+      lines_of([a()], [
         #("docs/briefs/x.md", "Feature: a"),
         #("docs/briefs/y.md", "Feature: b"),
         #("docs/briefs/z.md", "Feature: a"),
@@ -80,7 +82,7 @@ pub fn tests() {
       |> or_fail_with("the last of three briefs, in their order")
     }),
     it("a brief on Windows", fn() {
-      map_next.lines([a()], [
+      lines_of([a()], [
         #("docs/briefs/x.md", "Status: draft\r\nFeature: a\r\n"),
       ])
       |> should
@@ -93,5 +95,22 @@ pub fn tests() {
 }
 
 fn a() -> feature_map.Feature {
-  Feature(id: "a", name: "A", horizon: "now", after: [])
+  Feature(
+    id: "a",
+    name: "A",
+    horizon: feature_map.Now,
+    after: [],
+    area: option.None,
+    after_areas: [],
+  )
+}
+
+fn lines_of(
+  features: List(feature_map.Feature),
+  briefs: List(#(String, String)),
+) -> List(String) {
+  map_next.lines(
+    feature_map.Map([], features),
+    list.map(briefs, fn(pair) { brief.parse(pair.0, pair.1) }),
+  )
 }

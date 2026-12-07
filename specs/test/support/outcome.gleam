@@ -14,7 +14,7 @@ pub fn be_an_answer(result: MatchResult(Outcome)) -> MatchResult(String) {
     MatchOk(Answer(text:)) -> MatchOk(text)
     MatchOk(Report(text:)) ->
       failed("be_an_answer", "the report: " <> text, "expected an answer")
-    MatchOk(Refusal(text:, ..)) ->
+    MatchOk(Refusal(text:)) ->
       failed("be_an_answer", "the refusal: " <> text, "expected an answer")
   }
 }
@@ -23,7 +23,7 @@ pub fn be_an_answer(result: MatchResult(Outcome)) -> MatchResult(String) {
 pub fn be_a_refusal(result: MatchResult(Outcome)) -> MatchResult(String) {
   case result {
     MatchFailed(failure) -> MatchFailed(failure)
-    MatchOk(Refusal(text:, ..)) -> MatchOk(text)
+    MatchOk(Refusal(text:)) -> MatchOk(text)
     MatchOk(Report(text:)) ->
       failed("be_a_refusal", "the report: " <> text, "expected a refusal")
     MatchOk(Answer(text:)) ->
@@ -38,7 +38,7 @@ pub fn be_a_report(result: MatchResult(Outcome)) -> MatchResult(String) {
     MatchOk(Report(text:)) -> MatchOk(text)
     MatchOk(Answer(text:)) ->
       failed("be_a_report", "the answer: " <> text, "expected a report")
-    MatchOk(Refusal(text:, ..)) ->
+    MatchOk(Refusal(text:)) ->
       failed("be_a_report", "the refusal: " <> text, "expected a report")
   }
 }

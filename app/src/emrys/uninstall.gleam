@@ -5,6 +5,7 @@
 
 import emrys/files.{type Files}
 import emrys/install.{type Said, Said}
+import emrys/report
 import emrys/skill_texts
 import gleam/list
 import gleam/string
@@ -26,7 +27,10 @@ pub fn run(files: Files) -> Ending {
     False -> NoTerminal(install.no_terminal("uninstall"))
     True ->
       case install.ask_folder(files, "Where are the skills?") {
-        Error(Nil) -> Stopped("FAIL  No answer: nothing is removed.")
+        Error(Nil) ->
+          Stopped(
+            report.render(report.Failed("No answer: nothing is removed.")),
+          )
         Ok(folder) -> uninstall(files, folder)
       }
   }
@@ -45,7 +49,10 @@ fn uninstall(files: Files, folder: String) -> Ending {
       }
     })
   case found {
-    [] -> Uninstalled("ok    No skill of emrys is in " <> folder)
+    [] ->
+      Uninstalled(
+        report.render(report.Done("No skill of emrys is in " <> folder)),
+      )
     found -> {
       let said =
         list.fold(found, install.nothing_said, fn(said, skill) {
@@ -81,7 +88,7 @@ fn remove_one(files: Files, skill: String, same: Bool, said: Said) -> Said {
         )
       {
         #(True, said) -> remove(files, skill, said)
-        #(False, said) -> install.add(said, "kept  " <> skill)
+        #(False, said) -> install.add(said, report.render(report.Kept(skill)))
       }
   }
 }
@@ -90,21 +97,26 @@ fn remove_one(files: Files, skill: String, same: Bool, said: Said) -> Said {
 fn remove(files: Files, skill: String, said: Said) -> Said {
   let path = skill <> "/SKILL.md"
   case files.remove(path) {
-    Error(Nil) -> fail(said, "FAIL  could not remove " <> path)
+    Error(Nil) ->
+      fail(said, report.render(report.Failed("could not remove " <> path)))
     Ok(Nil) ->
       case files.remove_folder(skill) {
-        Ok(Nil) -> install.add(said, "ok    removed " <> skill)
+        Ok(Nil) ->
+          install.add(said, report.render(report.Done("removed " <> skill)))
         Error(Nil) ->
           case files.list(skill) {
-            [] -> fail(said, "FAIL  could not remove " <> skill)
+            [] ->
+              fail(
+                said,
+                report.render(report.Failed("could not remove " <> skill)),
+              )
             _ ->
               install.add(
                 said,
-                "ok    removed "
-                  <> path
-                  <> "\nkept  "
-                  <> skill
-                  <> ": the folder holds other files",
+                report.text([
+                  report.Done("removed " <> path),
+                  report.Kept(skill <> ": the folder holds other files"),
+                ]),
               )
           }
       }

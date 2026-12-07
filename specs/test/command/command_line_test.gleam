@@ -8,6 +8,7 @@
 
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/skill_texts
 import gleam/list
 import gleam/string
 import simplifile
@@ -15,9 +16,9 @@ import support/spec.{feature}
 import support/terminal.{
   Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
   emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_on_branch,
-  emrys_standard_output, emrys_with_files, have_exit_code, have_output,
-  npm_package_installed, npx_and_release_file, release_file_alone,
-  release_file_and_source_build, today, version_of_app,
+  emrys_standard_output, emrys_with_files, files_of_package, have_exit_code,
+  have_output, json_value, npm_package_installed, npx_and_release_file,
+  release_file_alone, release_file_and_source_build, today, version_of_app,
 }
 
 const map_of_another_repository =
@@ -190,6 +191,34 @@ pub fn tests() {
               1,
             ))
             |> or_fail_with("only the new record should be a fault")
+          },
+        ),
+        it(
+          "emrys check --changed: shows \"warn\" for docs/records/engine/0026-a.md, committed on main, and \"FAIL\" for 0026-b.md, which the branch adds, with exit code 1",
+          fn() {
+            emrys_in_git(
+              "",
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "docs/records/engine/0026-a.md",
+                  "Status: accepted\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+                ),
+              ],
+              [
+                #(
+                  "docs/records/engine/0026-b.md",
+                  "Status: accepted\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
+                ),
+              ],
+              ["check", "--changed"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "warn  docs/records/engine/0026-a.md: The number 0026 is also used by docs/records/engine/0026-b.md. Give one of them the next number of the folder, 0027, and change each link to it.\nFAIL  docs/records/engine/0026-b.md: The number 0026 is also used by docs/records/engine/0026-a.md. Give one of them the next number of the folder, 0027, and change each link to it.\nok    checked 2 records\n1 fault(s). Correct them and run the command again.\n",
+              1,
+            ))
+            |> or_fail_with("only the record of the branch should be a fault")
           },
         ),
         it(
@@ -477,6 +506,32 @@ pub fn tests() {
             |> or_fail_with("the person should see the line")
           },
         ),
+        it(
+          "emrys context: shows the records of the area \"Set up\" of a brief, in a repository, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "areas:\n  - id: set-up\n    name: Set up\nfeatures:\n  - id: a\n    name: A\n    horizon: now\n    area: set-up\n",
+                ),
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: a\n",
+                ),
+                #("docs/records/product/1.md", "x"),
+                #("docs/records/areas/set-up/0001-one.md", "Status: accepted\n"),
+              ],
+              ["context", "x"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "# Read these files for docs/briefs/x.md. Do not read other records or deleted briefs.\nAGENTS.md\ndocs/briefs/x.md\ndocs/feature-map.yml\ndocs/records/product/1.md\n# The records of the area \"Set up\":\ndocs/records/areas/set-up/0001-one.md\n# Specifications that carry the feature id \"a\":\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the records of the area")
+          },
+        ),
       ]),
       feature("feature", [
         it(
@@ -682,6 +737,27 @@ pub fn tests() {
             |> or_fail_with("the person should see the table")
           },
         ),
+        it(
+          "emrys map check: shows the limit of 1 of the area \"Set up\" to a person with 2 features \"now\" in it, with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "areas:\n  - id: set-up\n    name: Set up\n    limit: 1\nfeatures:\n  - id: a\n    name: A\n    horizon: now\n    area: set-up\n  - id: b\n    name: B\n    horizon: now\n    area: set-up\n",
+                ),
+              ],
+              ["map", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "2 features of the area \"Set up\" have the horizon \"now\". The limit of the area is 1.",
+            )
+            |> or_fail_with("the person should see the limit of the area")
+          },
+        ),
       ]),
       feature("fast-forward", [
         it(
@@ -848,6 +924,66 @@ pub fn tests() {
         ),
       ]),
       feature("skills", [
+        it(
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the six skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close and emrys-fast-forward, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the six skills of that version",
+          fn() {
+            skill_texts.all
+            |> list.map(fn(skill) { "skills/" <> skill.0 <> "/SKILL.md" })
+            |> files_of_package
+            |> should
+            |> be_equal(list.map(skill_texts.all, fn(skill) { Ok(skill.1) }))
+            |> or_fail_with(
+              "the package should carry each skill, with the text of emrys install",
+            )
+          },
+        ),
+        it(
+          "emrys-<version>.tgz as a plugin: the package carries .claude-plugin/plugin.json for Claude Code and plugin.json for Codex, each with the name emrys and the version of the package, and no hook, command or MCP server",
+          fn() {
+            let manifest =
+              "[json.name, json.version, Object.keys(json).filter((key) => /hook|command|mcp|agent|skill/i.test(key))]"
+            files_of_package([".claude-plugin/plugin.json", "plugin.json"])
+            |> list.map(fn(text) {
+              case text {
+                Ok(text) -> json_value(text, manifest)
+                Error(Nil) -> "no file"
+              }
+            })
+            |> should
+            |> be_equal(list.repeat(
+              "[\"emrys\",\"" <> version_of_app() <> "\",[]]",
+              2,
+            ))
+            |> or_fail_with(
+              "each manifest should name emrys, with the version of the package, and nothing more to run",
+            )
+          },
+        ),
+        it(
+          "marketplace.json: .claude-plugin/marketplace.json for Claude Code and .agents/plugins/marketplace.json for Codex, at the root of the repository, each list one plugin, emrys, whose source is the npm package emrys with no version, so that an install or an update takes the last release",
+          fn() {
+            let plugins =
+              "json.plugins.map((plugin) => [plugin.name, plugin.version ?? null, plugin.source])"
+            [
+              ".claude-plugin/marketplace.json",
+              ".agents/plugins/marketplace.json",
+            ]
+            |> list.map(fn(path) {
+              case simplifile.read("../" <> path) {
+                Ok(text) -> json_value(text, plugins)
+                Error(_) -> "no file"
+              }
+            })
+            |> should
+            |> be_equal(list.repeat(
+              "[[\"emrys\",null,{\"source\":\"npm\",\"package\":\"emrys\"}]]",
+              2,
+            ))
+            |> or_fail_with(
+              "each marketplace should list emrys, from the npm package emrys, with no version",
+            )
+          },
+        ),
         it(
           "emrys install with no terminal (its input is a pipe): writes nothing, says that emrys install asks two questions and needs a terminal, with exit code 2",
           fn() {

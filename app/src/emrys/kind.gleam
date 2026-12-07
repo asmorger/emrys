@@ -40,6 +40,38 @@ pub type Kind {
   Kind(name: String, statuses: List(Status))
 }
 
+/// A move of a document to the next status, that the kind allowed: only
+/// `move` makes one, and only a move writes a new status into a text (engine
+/// record 0028).
+pub opaque type Move {
+  Move(from: String, to: String, is_last: Bool, entered: List(String))
+}
+
+/// The status before the move.
+pub fn from(move: Move) -> String {
+  move.from
+}
+
+/// The status after the move.
+pub fn to(move: Move) -> String {
+  move.to
+}
+
+/// The move is to the last status of the kind.
+pub fn is_last(move: Move) -> Bool {
+  move.is_last
+}
+
+/// What a person reads when the document gets the new status.
+pub fn entered(move: Move) -> List(String) {
+  move.entered
+}
+
+/// The text with the new status of the move in its first line "Status".
+pub fn written(move: Move, text: String) -> String {
+  document.with_first_field(text, "Status", move.to)
+}
+
 /// The faults of a document, for the status that it has.
 pub fn faults(kind: Kind, text: String) -> List(String) {
   let status = document.field(text, "Status")
@@ -49,13 +81,8 @@ pub fn faults(kind: Kind, text: String) -> List(String) {
   }
 }
 
-/// What a person reads when the document gets this status, or why it does
-/// not get it.
-pub fn move(
-  kind: Kind,
-  text: String,
-  new: String,
-) -> Result(List(String), Stop) {
+/// The move of the document to this status, or why it does not get it.
+pub fn move(kind: Kind, text: String, new: String) -> Result(Move, Stop) {
   let current = document.field(text, "Status")
   let after =
     list.drop_while(names(kind), fn(name) { name != current })
@@ -67,10 +94,40 @@ pub fn move(
     [status, ..] as statuses, True ->
       case after == Ok(new), rule_faults(list.reverse(statuses), text) {
         False, _ -> Error(NotNext(current, after))
-        True, [] -> Ok(status.entered())
+        True, [] ->
+          Ok(Move(
+            from: current,
+            to: new,
+            is_last: last(kind) == Ok(new),
+            entered: status.entered(),
+          ))
         True, faults -> Error(HasFaults(faults))
       }
   }
+}
+
+/// The first status of the kind.
+pub fn first(kind: Kind) -> Result(String, Nil) {
+  names(kind) |> list.first
+}
+
+/// The last status of the kind.
+pub fn last(kind: Kind) -> Result(String, Nil) {
+  names(kind) |> list.last
+}
+
+/// The statuses after this one, in order, or an error when the kind does not
+/// have it.
+pub fn after(kind: Kind, status: String) -> Result(List(String), Nil) {
+  case list.drop_while(names(kind), fn(name) { name != status }) {
+    [] -> Error(Nil)
+    [_, ..later] -> Ok(later)
+  }
+}
+
+/// The faults that the text would have with this status.
+pub fn faults_at(kind: Kind, text: String, status: String) -> List(String) {
+  faults(kind, document.with_first_field(text, "Status", status))
 }
 
 /// The names of the statuses, in order.

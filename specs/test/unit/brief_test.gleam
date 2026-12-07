@@ -7,37 +7,37 @@ import support/files.{files}
 pub fn tests() {
   describe("brief", [
     it("the load limit is 20 with no value", fn() {
-      settings.po_load_limit("")
+      settings.po_load_limit(settings.parse(""))
       |> should
       |> be_equal(20)
       |> or_fail_with("the load limit is 20 with no value")
     }),
     it("the load limit is the value", fn() {
-      settings.po_load_limit("PO_LOAD_LIMIT=5")
+      settings.po_load_limit(settings.parse("PO_LOAD_LIMIT=5"))
       |> should
       |> be_equal(5)
       |> or_fail_with("the load limit is the value")
     }),
     it("no ticket with no value", fn() {
-      settings.require_ticket("")
+      settings.require_ticket(settings.parse(""))
       |> should
       |> be_equal(False)
       |> or_fail_with("no ticket with no value")
     }),
     it("a ticket with yes", fn() {
-      settings.require_ticket("REQUIRE_TICKET=yes")
+      settings.require_ticket(settings.parse("REQUIRE_TICKET=yes"))
       |> should
       |> be_equal(True)
       |> or_fail_with("a ticket with yes")
     }),
     it("no ticket with no", fn() {
-      settings.require_ticket("REQUIRE_TICKET=no")
+      settings.require_ticket(settings.parse("REQUIRE_TICKET=no"))
       |> should
       |> be_equal(False)
       |> or_fail_with("no ticket with no")
     }),
     it("no ticket with a different word", fn() {
-      settings.require_ticket("REQUIRE_TICKET=true")
+      settings.require_ticket(settings.parse("REQUIRE_TICKET=true"))
       |> should
       |> be_equal(False)
       |> or_fail_with("no ticket with a different word")

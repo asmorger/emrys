@@ -26,8 +26,14 @@ What a release holds is on the page of the feature
 
 ## Give your agent the skills
 
-The process has one skill for each step, and an agent follows them. Write
-them for your agent:
+The process has one skill for each step, and an agent follows them. Give
+them to your agent in one of two ways, not both: with both, it loads each
+skill two times.
+
+<Tabs :labels="['With emrys install', 'As a plugin']">
+<template #tab-0>
+
+Write the skills as files, for any agent:
 
 ```sh
 emrys install
@@ -37,12 +43,32 @@ It asks two questions: where (your profile, for each repository, or the
 current folder, for this one), and which folder structure
 (`.agents/skills`, or `.claude/skills` for Claude Code). Each skill is
 named `emrys-<step>`, so it does not collide with your other skills. A
-skill that you changed is kept unless you answer yes.
+skill that you changed is kept unless you answer yes. The files do not
+update: run `emrys install` again after an update of emrys.
 
 `emrys uninstall` asks the same two questions and removes only the
 skills of emrys. It keeps a folder that holds other files, and emrys
 itself stays installed. What the two commands do is on the page of the
 feature [Install the skills](/reference/features/skills).
+
+</template>
+<template #tab-1>
+
+The package of npm is also a plugin of Claude Code, Codex and Pi, and
+your harness updates it with each release:
+
+| Harness | Install |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add asmorger/emrys`, then `claude plugin install emrys@emrys` |
+| Codex | `codex plugin marketplace add asmorger/emrys`, then install the plugin `emrys` |
+| Pi | `pi install npm:emrys` |
+
+The plugin holds the skills, and not the command: keep `npm install -g
+emrys` too, at the same version. How to install for one project, update
+and remove is on the page [Install in your harness](/guide/harnesses).
+
+</template>
+</Tabs>
 
 ## Prepare your repository
 
@@ -57,7 +83,8 @@ emrys ready
 Each `todo` line names one item. In short, a repository has:
 
 - **A feature map**, `docs/feature-map.yml`: the features, their order
-  and their horizon.
+  and their horizon. A large product can split it into
+  [areas](./areas).
 - **The templates** of a brief, a record and a finding, in `templates/`.
   Start from the ones in the emrys repository.
 - **The settings**, `tools/settings.env`: the stacks, where their

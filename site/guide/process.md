@@ -66,7 +66,9 @@ checks every status before it changes anything, and makes one commit for
 each status, marked "fast-forward", so the history shows how the change
 was decided. It does not accept a record of a stack: with
 "Architecture: yes", it stops at `accepted` until the architect accepts
-the record.
+the record. It stops the same way for a record of an
+[area](./areas#the-records-of-an-area), until the owner of the area
+accepts it.
 
 Implement and Close do not change. The
 [Fast-forward](/reference/features/fast-forward) page gives the details.

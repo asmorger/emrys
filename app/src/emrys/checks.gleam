@@ -7,6 +7,7 @@ import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/kind
 import emrys/record
+import emrys/report.{type Said, Done, Text, Warned}
 import emrys/settings
 import emrys/specification
 import gleam/int
@@ -15,7 +16,7 @@ import gleam/result
 import gleam/string
 
 pub type Printed {
-  Line(text: String)
+  Line(said: Said)
   Fault(text: String)
   /// A fault that is only a warning when its file is not changed.
   FileFault(path: String, text: String)
@@ -64,7 +65,7 @@ fn warn_if_not_changed(printed: Printed, changed: List(String)) -> Printed {
     FileFault(path:, text:) ->
       case list.contains(changed, path) {
         True -> printed
-        False -> Line("warn  " <> text)
+        False -> Line(Warned(text))
       }
     Line(_) | Fault(_) -> printed
   }
@@ -73,26 +74,26 @@ fn warn_if_not_changed(printed: Printed, changed: List(String)) -> Printed {
 // The map
 
 pub fn map(files: Files) -> List(Printed) {
-  case features(files) {
+  case the_map(files) {
     Error(fault) -> [Fault(fault)]
-    Ok(features) -> {
-      let limit = settings.now_limit(settings_text(files))
+    Ok(map) -> {
+      let features = map.features
+      let limit = settings.now_limit(settings.read(files))
       let faults =
         list.append(
-          feature_map.faults(features, limit),
+          feature_map.faults(map, limit),
           feature_work.against_map(brief_texts(files), features),
         )
       case faults {
         [] -> [
-          Line(
-            "ok    "
-            <> feature_map.path
+          Line(Done(
+            feature_map.path
             <> " ("
             <> int.to_string(list.length(features))
             <> " features, "
             <> int.to_string(feature_map.count_now(features))
             <> " now)",
-          ),
+          )),
         ]
         _ -> list.map(faults, Fault)
       }
@@ -102,11 +103,17 @@ pub fn map(files: Files) -> List(Printed) {
 
 /// The features of the map, or the fault that stops the reading.
 pub fn features(files: Files) -> Result(List(feature_map.Feature), String) {
+  the_map(files) |> result.map(fn(map) { map.features })
+}
+
+/// The areas and the features of the map, or the fault that stops the
+/// reading.
+pub fn the_map(files: Files) -> Result(feature_map.Map, String) {
   use text <- result.try(
     files.read(feature_map.path)
     |> result.replace_error(feature_map.path <> " does not exist."),
   )
-  feature_map.parse(text)
+  feature_map.parse_map(text)
 }
 
 fn feature_ids(files: Files) -> List(String) {
@@ -116,10 +123,6 @@ fn feature_ids(files: Files) -> List(String) {
   })
   |> result.unwrap([])
   |> list.map(fn(feature) { feature.id })
-}
-
-pub fn settings_text(files: Files) -> String {
-  files.read(settings.path) |> result.unwrap("")
 }
 
 // The records
@@ -134,13 +137,30 @@ pub fn records(files: Files, paths: List(String)) -> List(Printed) {
     _ -> list.map(paths, with_slashes)
   }
   let ids = feature_ids(files)
+  let area_ids =
+    the_map(files)
+    |> result.map(fn(map) { list.map(map.areas, fn(area) { area.id.text }) })
+    |> result.unwrap([])
   let exists = fn(path) { result.is_ok(files.read(path)) }
+  // Each folder of the checked records is listed one time.
+  let folders =
+    paths
+    |> list.map(folder_of)
+    |> list.unique
+    |> list.map(fn(folder) { #(folder, files.in_folder(files, folder)) })
   let checks =
     list.map(paths, fn(path) {
       case files.read(path) {
         Ok(text) -> #(
           1,
-          record.faults(path, text, exists, ids)
+          list.flatten([
+            record.faults(path, text, exists, ids),
+            record.area_folder_faults(path, area_ids),
+            record.number_faults(
+              path,
+              list.key_find(folders, folder_of(path)) |> result.unwrap([]),
+            ),
+          ])
             |> list.map(FileFault(path, _)),
         )
         Error(Nil) -> #(0, [Fault(path <> " does not exist.")])
@@ -148,8 +168,16 @@ pub fn records(files: Files, paths: List(String)) -> List(Printed) {
     })
   let count = list.fold(checks, 0, fn(sum, check) { sum + check.0 })
   list.append(list.flat_map(checks, fn(check) { check.1 }), [
-    Line("ok    checked " <> int.to_string(count) <> " records"),
+    Line(Done("checked " <> int.to_string(count) <> " records")),
   ])
+}
+
+/// The folder of a path: all before its last "/".
+fn folder_of(path: String) -> String {
+  case string.split(path, "/") |> list.reverse {
+    [_, ..before] -> list.reverse(before) |> string.join("/")
+    [] -> path
+  }
 }
 
 /// The count of the records in the folder of a feature.
@@ -172,29 +200,29 @@ pub fn specifications(files: Files) -> List(Printed) {
       |> list.map(FileFault(path, _))
     }),
     [
-      Line(
-        "ok    checked "
+      Line(Done(
+        "checked "
         <> int.to_string(list.length(paths))
         <> " specification files for a feature id",
-      ),
+      )),
     ],
   )
 }
 
 /// The folders that can hold specification files.
 pub fn specification_folders(files: Files) -> List(String) {
-  settings_text(files)
+  settings.read(files)
   |> specification.places
   |> list.map(fn(place) { place.folder })
 }
 
 /// The places of the specification files, from the settings.
 pub fn specification_places(files: Files) -> List(specification.Place) {
-  settings_text(files) |> specification.places
+  settings.read(files) |> specification.places
 }
 
 pub fn specification_paths(files: Files) -> List(String) {
-  settings_text(files)
+  settings.read(files)
   |> specification.places
   |> specification.files(files.list)
 }
@@ -209,25 +237,22 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
     [] -> all_briefs(files)
     _ -> list.map(names, brief_path)
   }
-  let work = feature_work.kind(feature_ids(files), settings_text(files))
+  let work = feature_work.kind(feature_ids(files), settings.read(files))
   list.flat_map(paths, fn(path) {
     case files.read(path) {
       Error(Nil) -> [Fault(path <> " does not exist.")]
       Ok(text) ->
         case kind.faults(work, text) {
           [] -> [
-            Line(
-              "ok    " <> path <> " (" <> document.field(text, "Status") <> ")",
-            ),
+            Line(Done(path <> " (" <> document.field(text, "Status") <> ")")),
             ..list.append(
-              list.map(kind.notes(work, text), Line),
-              case feature_work.part_two_at_draft(text, settings_text(files)) {
+              list.map(kind.notes(work, text), fn(note) { Line(Text(note)) }),
+              case feature_work.part_two_at_draft(text, settings.read(files)) {
                 True -> [
-                  Line(
-                    "warn  "
-                    <> path
+                  Line(Warned(
+                    path
                     <> ": Part 2 has text at draft. The developer writes it after the Product Owner proposes the brief.",
-                  ),
+                  )),
                 ]
                 False -> []
               },
@@ -269,10 +294,10 @@ fn all_briefs(files: Files) -> List(String) {
   |> list.sort(string.compare)
 }
 
-/// Each brief as path and text, in the order of the paths.
+/// Each brief, in the order of the paths.
 pub fn brief_texts(files: Files) -> List(Brief) {
   all_briefs(files)
   |> list.filter_map(fn(path) {
-    files.read(path) |> result.map(fn(text) { #(path, text) })
+    files.read(path) |> result.map(brief.parse(path, _))
   })
 }

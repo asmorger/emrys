@@ -3,6 +3,7 @@
 
 import emrys/document
 import emrys/feature_map
+import emrys/settings.{type Settings}
 import emrys/stacks
 import gleam/int
 import gleam/list
@@ -24,8 +25,8 @@ const left_out = [
 
 /// The places of the stacks of the settings, in their order (engine record
 /// 0020).
-pub fn places(text: String) -> List(Place) {
-  stacks.all(text)
+pub fn places(env: Settings) -> List(Place) {
+  stacks.all(env)
   |> list.map(fn(stack) { Place(stack.folder, stack.pattern, stack.form) })
 }
 

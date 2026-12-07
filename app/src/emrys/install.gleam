@@ -4,6 +4,7 @@
 //// any folder.
 
 import emrys/files.{type Files}
+import emrys/report
 import emrys/skill_texts
 import gleam/list
 import gleam/result
@@ -41,7 +42,10 @@ pub fn run(files: Files) -> Ending {
     False -> NoTerminal(no_terminal("install"))
     True ->
       case ask_folder(files, "Where do the skills go?") {
-        Error(Nil) -> Stopped("FAIL  No answer: nothing is written.")
+        Error(Nil) ->
+          Stopped(
+            report.render(report.Failed("No answer: nothing is written.")),
+          )
         Ok(folder) -> install(files, folder)
       }
   }
@@ -185,7 +189,7 @@ fn install_one(files: Files, path: String, text: String, said: Said) -> Said {
     Error(Nil) -> write(files, path, text, said)
     Ok(found) ->
       case found == text {
-        True -> add(said, "ok    unchanged " <> path)
+        True -> add(said, report.render(report.Done("unchanged " <> path)))
         False ->
           case
             confirm(
@@ -196,7 +200,7 @@ fn install_one(files: Files, path: String, text: String, said: Said) -> Said {
             )
           {
             #(True, said) -> write(files, path, text, said)
-            #(False, said) -> add(said, "kept  " <> path)
+            #(False, said) -> add(said, report.render(report.Kept(path)))
           }
       }
   }
@@ -224,8 +228,11 @@ pub fn confirm(files: Files, question: String, said: Said) -> #(Bool, Said) {
 
 fn write(files: Files, path: String, text: String, said: Said) -> Said {
   case files.write(path, text) {
-    Ok(Nil) -> add(said, "ok    wrote " <> path)
+    Ok(Nil) -> add(said, report.render(report.Done("wrote " <> path)))
     Error(Nil) ->
-      Said(..add(said, "FAIL  could not write " <> path), failed: True)
+      Said(
+        ..add(said, report.render(report.Failed("could not write " <> path))),
+        failed: True,
+      )
   }
 }

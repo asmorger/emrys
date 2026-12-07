@@ -69,7 +69,7 @@ pub fn tests() {
         "Use: emrys feature specs <feature> [--all]",
         "Use: emrys finding new <slug>",
         "Use: emrys ready",
-        "Use: emrys record new <product|engine|client|feature> <slug> [feature]",
+        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
         "Use: emrys spec search <word>",
       ])
       |> or_fail_with("the forms of a refusal are the forms before the table")
@@ -85,7 +85,7 @@ pub fn tests() {
     it("a wrong form of brief new shows its form", fn() {
       cli.run(["brief", "new"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys brief new <name> [feature]", 2))
+      |> be_equal(Refusal("Use: emrys brief new <name> [feature]"))
       |> or_fail_with("a wrong form of brief new shows its form")
     }),
     it("a wrong form of map check names no form", fn() {
@@ -93,7 +93,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"map check x\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("a wrong form of map check names no form")
     }),
@@ -129,11 +128,11 @@ pub fn tests() {
   emrys install                   Write the skills of emrys for your agent. It asks
                                   where, and which folder structure.
   emrys map check                 Check the Feature Map.
-  emrys map next                  Print which work can start now.
+  emrys map next [area]           Print which work can start now.
   emrys map render                Print the map as a table.
   emrys ready                     Check the conditions of the repository.
   emrys record check [file ...]   Check some records, or all records.
-  emrys record new <level> <slug> [feature]
+  emrys record new <level> <slug> [id]
                                   Create a record from the template.
   emrys spec check                Check the feature id of each specification file.
   emrys spec search <word>        Search the specification files, case ignored.
@@ -190,7 +189,6 @@ Run \"emrys help <command>\" for the help of one command.",
       |> should
       |> be_equal(Refusal(
         "\"brief --json\" is not a command of emrys. Run \"emrys help brief\" to see the commands of brief.",
-        2,
       ))
       |> or_fail_with("--json is only for the list")
     }),
@@ -199,7 +197,6 @@ Run \"emrys help <command>\" for the help of one command.",
       |> should
       |> be_equal(Refusal(
         "\"--version x\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("--version x is refused")
     }),
@@ -208,7 +205,6 @@ Run \"emrys help <command>\" for the help of one command.",
       |> should
       |> be_equal(Refusal(
         "\"chek\" is not a command of emrys. Did you mean \"emrys check\"? Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("chek names emrys check, not emrys brief check")
     }),
@@ -217,7 +213,6 @@ Run \"emrys help <command>\" for the help of one command.",
       |> should
       |> be_equal(Refusal(
         "\"map chek\" is not a command of emrys. Did you mean \"emrys map check\"? Run \"emrys help map\" to see the commands of map.",
-        2,
       ))
       |> or_fail_with("map chek names map check")
     }),

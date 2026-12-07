@@ -17,8 +17,8 @@ pub fn lines(
     ["brief   " <> path, "status  " <> status, ..next]
   }
   let step =
-    feature_work.kind([], "")
-    |> kind.step(status, brief.name(#(path, text)), !files.on_main(path))
+    feature_work.shape()
+    |> kind.step(status, brief.name_of(path), !files.on_main(path))
   case step {
     Ok(next) -> Ok(with_brief(next))
     Error(fault) -> Error(with_brief(["next    " <> fault]))

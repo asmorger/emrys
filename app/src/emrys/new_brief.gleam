@@ -1,9 +1,10 @@
 //// A new brief, from the template. The template gives its first status.
 
+import emrys/brief
 import emrys/document
 import emrys/feature_map
 import emrys/files.{type Files}
-import emrys/settings
+import emrys/settings.{type Settings}
 import emrys/stacks
 import gleam/list
 import gleam/result
@@ -36,7 +37,7 @@ pub fn new(
         document.with_field(text, "Opened", files.today())
           |> with_feature(feature)
           |> with_brief_title(name)
-          |> with_stacks(files.read(settings.path) |> result.unwrap("")),
+          |> with_stacks(settings.read(files)),
       )
     }
   }
@@ -45,9 +46,9 @@ pub fn new(
 /// A feature of the brief is in the map: an id of docs/feature-map.yml, or
 /// "none". With no feature, there is nothing to check.
 fn in_the_map(files: Files, feature: String) -> Result(Nil, String) {
-  case feature {
-    "" | "none" -> Ok(Nil)
-    id -> {
+  case brief.feature_of_word(feature) {
+    brief.NoFeature | brief.Maintenance -> Ok(Nil)
+    brief.OfFeature(id) -> {
       use features <- result.try(feature_map.read(files))
       case list.any(features, fn(feature) { feature.id == id }) {
         True -> Ok(Nil)
@@ -87,17 +88,17 @@ fn with_feature(text: String, feature: String) -> String {
 /// When the settings list the stacks, the section "## Stacks" has one line
 /// for each, and the Contract line only when contracts are compared (engine
 /// record 0020). With no list, the template stays as it is.
-fn with_stacks(text: String, settings_text: String) -> String {
-  case stacks.listed(settings_text) {
+fn with_stacks(text: String, env: Settings) -> String {
+  case stacks.listed(env) {
     False -> text
     True -> {
-      let contract = case settings.contract_compare(settings_text) {
+      let contract = case settings.contract_compare(env) {
         True -> ["- Contract: <yes or no. Which endpoints or types change.>"]
         False -> []
       }
       let wanted =
         list.append(
-          list.map(stacks.names(settings_text), fn(name) {
+          list.map(stacks.names(env), fn(name) {
             "- " <> name <> ": <yes or no. Which specifications change.>"
           }),
           contract,

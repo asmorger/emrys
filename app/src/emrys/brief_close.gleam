@@ -7,8 +7,10 @@ import emrys/document
 import emrys/feature_map
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/git
 import emrys/kind
 import emrys/new_records
+import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
 import gleam/list
 import gleam/result
@@ -26,29 +28,25 @@ pub type Ending {
 
 /// What a person reads when the brief is deleted, or the lines that stop the
 /// close.
-pub fn close(files: Files, name: String) -> Result(List(String), List(String)) {
+pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
   let path = checks.brief_path(name)
   use text <- result.try(
     files.read(path)
     |> result.replace_error([
-      "FAIL  Use: emrys brief close <name>. " <> path <> " does not exist.",
+      Failed("Use: emrys brief close <name>. " <> path <> " does not exist."),
     ]),
   )
   use _ <- result.try(is_last(text))
   let feature = document.field(text, "Feature")
-  let kept = fn(section) {
-    feature_work.kept_items(text)
-    |> list.filter(fn(item) { item.0 == section })
-    |> list.filter_map(fn(item) { ending_fault(files, item.0, item.1) })
-  }
   // The page of the tests is asked one time, and only when a line ends
   // with a test.
   let tests_page = case
     list.any(
-      list.append(
+      list.flatten([
         goals(text),
         list.map(feature_work.example_rows(text), last_cell),
-      ),
+        list.map(feature_work.kept_items(text), fn(item) { item.1 }),
+      ]),
       fn(line) {
         case paired_ending(line) {
           Test(_) -> True
@@ -60,14 +58,21 @@ pub fn close(files: Files, name: String) -> Result(List(String), List(String)) {
     True -> test_names(files, feature)
     False -> Ok([])
   }
+  let kept = fn(section) {
+    feature_work.kept_items(text)
+    |> list.filter(fn(item) { item.0 == section })
+    |> list.filter_map(fn(item) {
+      line_fault(files, feature, tests_page, section, item.1, item.1)
+    })
+  }
   let faults =
     list.flatten([
       list.filter_map(goals(text), fn(item) {
-        behavior_fault(files, feature, tests_page, "Goals", item, item)
+        line_fault(files, feature, tests_page, "Goals", item, item)
       }),
       kept("Non-goals"),
       list.filter_map(feature_work.example_rows(text), fn(row) {
-        behavior_fault(
+        line_fault(
           files,
           feature,
           tests_page,
@@ -91,32 +96,35 @@ pub fn close(files: Files, name: String) -> Result(List(String), List(String)) {
   }
 }
 
-fn is_last(text: String) -> Result(Nil, List(String)) {
+fn is_last(text: String) -> Result(Nil, List(Said)) {
   let status = document.field(text, "Status")
-  case list.last(kind.names(feature_work.kind([], ""))) {
+  case kind.last(feature_work.shape()) {
     Ok(last) if last != status ->
       Error([
-        "FAIL  Only a brief with the status \""
-        <> last
-        <> "\" can close. This brief is \""
-        <> status
-        <> "\".",
+        Failed(
+          "Only a brief with the status \""
+          <> last
+          <> "\" can close. This brief is \""
+          <> status
+          <> "\".",
+        ),
       ])
     _ -> Ok(Nil)
   }
 }
 
-fn stays(faults: List(String)) -> Result(a, List(String)) {
+fn stays(faults: List(String)) -> Result(a, List(Said)) {
   Error(
-    list.append(list.map(faults, fn(fault) { "FAIL  " <> fault }), [
-      "The brief stays. Correct the lines above and run the command again.",
+    list.append(list.map(faults, Failed), [
+      Text(
+        "The brief stays. Correct the lines above and run the command again.",
+      ),
     ]),
   )
 }
 
 fn compares_contracts(files: Files) -> Bool {
-  files.read(settings.path)
-  |> result.unwrap("")
+  settings.read(files)
   |> settings.contract_compare
 }
 
@@ -183,56 +191,6 @@ fn leading_letters(graphemes: List(String), found: String) -> String {
   }
 }
 
-fn ending_fault(
-  files: Files,
-  section: String,
-  item: String,
-) -> Result(String, Nil) {
-  fault_of(files, section, item, ending(item))
-}
-
-/// The fault of an item and its ending, if the ending is not true.
-fn fault_of(
-  files: Files,
-  section: String,
-  item: String,
-  found: Ending,
-) -> Result(String, Nil) {
-  case found {
-    Record(path) ->
-      when(
-        result.is_error(files.read(path)),
-        section
-          <> ": the record \""
-          <> path
-          <> "\" does not exist. Create it with \"emrys record new\".",
-      )
-    Spec(name) ->
-      when(
-        !is_specified(files, name),
-        section
-          <> ": no specification file has the name \""
-          <> name
-          <> "\". Give the exact name of the specification that states this line, or write that specification.",
-      )
-    Expires(text) ->
-      when(
-        text != "",
-        section
-          <> ": \""
-          <> item
-          <> "\": write (expires) with no text. If a specification states this line, end it with (spec: <name>).",
-      )
-    Test(_) | NoEnding ->
-      Ok(
-        section
-        <> ": \""
-        <> item
-        <> "\" has no ending. End the line with (record: <path>), (spec: <name of the specification that states it>), or (expires).",
-      )
-  }
-}
-
 fn goals(text: String) -> List(String) {
   document.section(text, "Goals") |> document.items
 }
@@ -246,9 +204,9 @@ fn last_cell(row: List(String)) -> String {
   |> result.unwrap("")
 }
 
-/// A goal or a row states behavior: a specification or a test states it, or
-/// it expires.
-fn behavior_fault(
+/// The fault of a line of any section and its ending, if the ending is not
+/// true. Each line takes the same four endings.
+fn line_fault(
   files: Files,
   feature: String,
   tests_page: Result(List(String), String),
@@ -257,7 +215,7 @@ fn behavior_fault(
   ending_text: String,
 ) -> Result(String, Nil) {
   let none =
-    " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), or (expires)."
+    " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
   case paired_ending(ending_text) {
     Test(name) ->
       case find_test(files, feature, tests_page, name) {
@@ -290,17 +248,39 @@ fn behavior_fault(
             <> " --all\" shows it, or write that test.",
           )
       }
-    Spec(_) as found | Expires(_) as found ->
-      fault_of(files, section, ending_text, found)
-    Record(_) | NoEnding ->
-      Ok(section <> ": " <> quoted(shown, section) <> none)
+    Record(path) ->
+      when(
+        result.is_error(files.read(path)),
+        section
+          <> ": the record \""
+          <> path
+          <> "\" does not exist. Create it with \"emrys record new\".",
+      )
+    Spec(name) ->
+      when(
+        !is_specified(files, name),
+        section
+          <> ": no specification file has the name \""
+          <> name
+          <> "\". Give the exact name of the specification that states this line, or write that specification.",
+      )
+    Expires(text) ->
+      when(
+        text != "",
+        section
+          <> ": \""
+          <> ending_text
+          <> "\": write (expires) with no text. If a specification states this line, end it with (spec: <name>).",
+      )
+    NoEnding -> Ok(section <> ": " <> quoted(shown, section) <> none)
   }
 }
 
+/// A row is shown as "the row ...", and each other line in quotes.
 fn quoted(shown: String, section: String) -> String {
   case section {
-    "Goals" -> "\"" <> shown <> "\""
-    _ -> shown
+    "Examples" -> shown
+    _ -> "\"" <> shown <> "\""
   }
 }
 
@@ -401,9 +381,9 @@ fn is_specified(files: Files, name: String) -> Bool {
 /// A new record of a stack means that an architect must review. The records
 /// are new when the branch main does not have them.
 fn new_records_fault(files: Files, text: String) -> List(String) {
-  case files.git(["rev-parse", "--verify", "-q", "main"]) {
-    Error(_) -> []
-    Ok(_) ->
+  case git.branch_exists(files, "main") {
+    False -> []
+    True ->
       case new_records.added(files, "main"), feature_work.architecture(text) {
         [], _ | _, True -> []
         added, False -> [
@@ -418,9 +398,9 @@ fn new_records_fault(files: Files, text: String) -> List(String) {
 /// A change of the architecture model means that an architect must review:
 /// each file under its folder that differs from the branch main.
 fn model_fault(files: Files, text: String) -> List(String) {
-  case files.git(["rev-parse", "--verify", "-q", "main"]) {
-    Error(_) -> []
-    Ok(_) ->
+  case git.branch_exists(files, "main") {
+    False -> []
+    True ->
       case
         new_records.model_changes(files, "main"),
         feature_work.architecture(text)
@@ -435,31 +415,32 @@ fn model_fault(files: Files, text: String) -> List(String) {
   }
 }
 
-fn delete(files: Files, path: String) -> Result(List(String), List(String)) {
-  let deleted = case files.git(["ls-files", "--error-unmatch", "--", path]) {
-    // With -f: the endings were just written, so the brief has changes that
-    // are not committed.
-    Ok(_) ->
-      files.git(["rm", "-q", "-f", "--", path])
-      |> result.replace(Nil)
+fn delete(files: Files, path: String) -> Result(List(Said), List(Said)) {
+  let deleted = case git.is_tracked(files, path) {
+    // Also with changes: the endings were just written, so the brief has
+    // changes that are not committed.
+    True ->
+      git.remove(files, path)
       |> result.map_error(fn(said) {
         "git could not delete "
         <> path
         <> ". The brief stays."
         <> files.said(said)
       })
-    Error(_) ->
+    False ->
       files.remove(path)
       |> result.replace_error(
         "Could not delete " <> path <> ". The brief stays.",
       )
   }
   case deleted {
-    Error(fault) -> Error(["FAIL  " <> fault])
+    Error(fault) -> Error([Failed(fault)])
     Ok(Nil) ->
       Ok([
-        "ok    closed and deleted " <> path,
-        "      Commit this deletion in the implementation pull request. The version history keeps the text.",
+        Done("closed and deleted " <> path),
+        Text(
+          "      Commit this deletion in the implementation pull request. The version history keeps the text.",
+        ),
       ])
   }
 }

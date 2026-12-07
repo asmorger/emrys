@@ -27,7 +27,10 @@ pub fn tests() {
           brief_advance.asked(["--fast-forward", "x", "--by", "A"]),
         )
         |> should
-        |> be_equal(#(Asked("x", "A", True), Asked("x", "A", True)))
+        |> be_equal(#(
+          Asked("x", "A", brief_advance.FastForward),
+          Asked("x", "A", brief_advance.FastForward),
+        ))
         |> or_fail_with("--fast-forward should be read anywhere")
       }),
       it(
@@ -38,7 +41,6 @@ pub fn tests() {
           |> should
           |> be_equal(Refusal(
             "Give the person who made the decision: emrys brief advance x --by \"<name of the person>\". An agent does not decide a status.",
-            2,
           ))
           |> or_fail_with("an agent should not decide a status")
         },

@@ -7,9 +7,12 @@ description: >
 
 # Close (records, then delete the brief)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: a developer. The brief is temporary. Before it is deleted, each
-goal, non-goal, example row and decision in it gets an ending: a record
-keeps it, a specification or a test states it, or it expires.
+goal, non-goal, example row, open question and decision in it gets an
+ending: a specification or a test states it, a record keeps it, or it
+expires.
 
 ## Before you start
 
@@ -19,33 +22,37 @@ keeps it, a specification or a test states it, or it expires.
 
 ## Steps
 
-1. Read each line of "Non-goals" and "Decisions" in the brief. Give
-   each line one ending. Ask these questions in this order:
+1. Give each line of the brief one ending: each goal, non-goal, example
+   row, open question and decision. Each line takes the same four
+   endings. Ask these questions in this order, for every line:
    - **Does the line say what the system does or refuses?** For
      example: "an item that does not apply still counts toward the
      limit". That is behavior, and behavior lives in a specification.
      Find the specification that states it, with an example that fails
-     if the behavior changes. If there is none, write it now. End the
-     line with `(spec: <name of the specification>)`. The name is the
-     full sentence of the specification.
+     if the behavior changes. End the line with
+     `(spec: <name of the specification>)`. The name is the full
+     sentence of the specification.
+   - **Does a test state it, and no specification?** An edge is a test,
+     not a specification. End the line with `(test: <name>)`: the name
+     as `emrys feature specs <feature> --all` shows it, a test or a
+     recorded case. The test must carry the feature id of the brief. If
+     the name of the test does not say the condition and the result,
+     rename it first, in the form "condition: result", and say only what
+     the test asserts. If a line about behavior has neither, write the
+     specification now.
    - **Would a later brief for this feature be incorrect without the
      reason in this line?** Write a record: `emrys record new
-     <level> <slug> [feature]`. The level is product, engine, client,
-     or feature. End the line with `(record: <path>)`.
+     <level> <slug> [id]`. The level is product, a stack such as
+     engine or client, area, or feature; the id is the area or the
+     feature. End the line with `(record: <path>)`.
    - **If not one of these,** end the line with `(expires)`.
    Do not let a line expire because "a specification already states
    it". That is the `spec` ending, and the command checks the name.
-   Open the specification or the record, and find the line in it, before
-   you write its name: do not name it from memory. An item with two
-   statements is two lines, each with its ending.
-   Then give each goal and each example row an ending: `(spec: <name>)`,
-   `(test: <name>)`, or `(expires)`. A row ends in its last cell, the
-   expected result. `(test: <name>)` is the name as
-   `emrys feature specs <feature> --all` shows it: a test, or a recorded
-   case. The test must carry the feature id of the brief. If the name of
-   the test does not say the condition and the result, rename it first,
-   in the form "condition: result", and say only what the test asserts.
-   A row with the source "difference" ends the same way.
+   Open the specification, the test or the record, and find the line in
+   it, before you write its name: do not name it from memory. An item
+   with two statements is two lines, each with its ending.
+   A row ends in its last cell, the expected result. A row with the
+   source "difference" ends the same way.
    An ending can name a sentence that has parentheses: the ending is the
    "( ... )" that closes at the end of the line.
 2. A record holds one decision or one non-goal, and its reason. It does
@@ -56,9 +63,10 @@ keeps it, a specification or a test states it, or it expires.
    An open question is theirs too. Before step 4, ask the Product Owner
    each line of "Open questions", one at a time. Write their answer in
    the line, with its source and date, and give the line an ending, as
-   in step 1: a spec for an answer that changed the code in this change,
-   a record for a reason that a later brief needs, or `(expires)` for a
-   question that they leave open or whose answer changes nothing now.
+   in step 1: a spec or a test for an answer that changed the code in
+   this change, a record for a reason that a later brief needs, or
+   `(expires)` for a question that they leave open or whose answer
+   changes nothing now.
    An answer that needs new behavior is a new brief: write that in the
    line, and end it with `(expires)`. `emrys brief close` refuses an
    open question with no ending.
@@ -71,8 +79,8 @@ keeps it, a specification or a test states it, or it expires.
 5. Run `tools/premerge`: `tools/precommit`, and the build of the
    documentation site. Commit the close.
 6. List each specification sentence, table row, or expected result
-   that changed after the Product Owner read it. Then list each goal and
-   example row that ended with `(test: <name>)`, with the name: the
+   that changed after the Product Owner read it. Then list each line
+   that ended with `(test: <name>)`, with the name: the
    Product Owner did not read these as sentences, and a reader of the
    specifications alone does not find them. Give both lists to the
    person, and put them in the description of the pull request if there

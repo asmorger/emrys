@@ -20,54 +20,41 @@ const emrys = (...words) =>
 // Text from emrys, shown as text: no HTML tags and no Vue interpolation.
 const text = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/{{/g, "&#123;&#123;");
 
-// The features of the map, in its order, from "emrys map render".
-const features = emrys("map", "render")
-  .split("\n")
-  .filter((line) => line.startsWith("| ") && !line.startsWith("| Feature") && !line.startsWith("| ---"))
-  .map((line) => line.split("|").map((cell) => cell.trim()))
-  .map(([, name, id, horizon]) => ({ name, id, horizon }));
+// A map with a fault makes no site: "emrys map check" names the fault, and the build stops.
+try {
+  emrys("map", "check");
+} catch (error) {
+  console.error(`${error.stdout ?? ""}${error.stderr ?? ""}`.trim());
+  process.exit(1);
+}
+
+// The areas and the features of the map, in its order, from "emrys map render": a heading
+// "## <area>" before the table of each area, or one table with no heading for a map with no
+// areas (engine record 0026).
+const areas = [];
+for (const line of emrys("map", "render").split("\n")) {
+  if (line.startsWith("## ")) areas.push({ text: line.slice(3).trim(), items: [] });
+  if (!line.startsWith("| ") || line.startsWith("| Feature") || line.startsWith("| ---")) continue;
+  if (areas.length === 0) areas.push({ text: "", items: [] });
+  const [, name, id, horizon] = line.split("|").map((cell) => cell.trim());
+  areas.at(-1).items.push({ name, id, horizon });
+}
+const features = areas.flatMap((g) => g.items);
 
 // The outcome of each feature, from the map: one line, under its id.
 const outcomes = new Map();
 let current = null;
+let inFeatures = false;
 for (const line of readFileSync(`${root}docs/feature-map.yml`, "utf8").split(/\r?\n/)) {
+  if (/^\S/.test(line)) inFeatures = /^features:/.test(line);
+  if (!inFeatures) continue;
   const id = line.match(/^\s*- id:\s*(\S+)/);
   if (id) current = id[1];
   const outcome = line.match(/^\s+outcome:\s*(.+)$/);
   if (outcome && current) outcomes.set(current, outcome[1].trim());
 }
 
-// The groups of the features on the site, by what a reader does. They are a fact of the site
-// only: the map gives the features and their order. Each feature of the map is in one group, or
-// the build stops. A "group" field in the map is a possible later step (docs/discovery/open-items.md).
-const groupsOfSite = [
-  { text: "Set up", ids: ["packaging", "skills", "ready", "stacks"] },
-  { text: "Run a change", ids: ["brief", "advance", "fast-forward"] },
-  { text: "Find and read", ids: ["map", "context", "feature", "usage"] },
-  { text: "Keep the record", ids: ["check", "notes"] },
-  { text: "Planned", ids: ["contract"] },
-];
-const grouped = groupsOfSite.flatMap((g) => g.ids);
-const ungrouped = features.filter((f) => !grouped.includes(f.id)).map((f) => f.id);
-const unknown = grouped.filter((id) => !features.some((f) => f.id === id));
-const twice = grouped.filter((id, i) => grouped.indexOf(id) !== i);
-if (ungrouped.length || unknown.length || twice.length) {
-  console.error(
-    [
-      ungrouped.length && `A feature of the map has no group on the site: ${ungrouped.join(", ")}.`,
-      unknown.length && `A group of the site names a feature that the map does not have: ${unknown.join(", ")}.`,
-      twice.length && `A feature is in two groups of the site: ${twice.join(", ")}.`,
-      "Correct groupsOfSite in tools/site/generate.mjs.",
-    ]
-      .filter(Boolean)
-      .join("\n"),
-  );
-  process.exit(1);
-}
-const groups = groupsOfSite.map((g) => ({
-  text: g.text,
-  items: g.ids.map((id) => ({ ...features.find((f) => f.id === id), outcome: outcomes.get(id) ?? "" })),
-}));
+for (const g of areas) for (const f of g.items) f.outcome = outcomes.get(f.id) ?? "";
 
 // A page of a feature: its sentences, as the Product Owner reads them.
 const featurePage = ({ name, id, horizon }) => {
@@ -153,11 +140,10 @@ writeFileSync(
     note,
     ":::",
     "",
-    "The features of the map, grouped by what you do. Each page gives the sentences of its specifications.",
+    "The features of the map, by area. Each page gives the sentences of its specifications.",
     "",
-    ...groups.flatMap((g) => [
-      `## ${g.text}`,
-      "",
+    ...areas.flatMap((g) => [
+      ...(g.text ? [`## ${g.text}`, ""] : []),
       "| Feature | What it is for | Horizon |",
       "| --- | --- | --- |",
       ...g.items.map((f) => `| [${text(f.name)}](./${f.id}) | ${text(f.outcome).replace(/\|/g, "\\|")} | ${f.horizon} |`),
@@ -170,5 +156,5 @@ execFileSync(
   ["gen", "webcomponent", "docs/architecture", "-o", "site/public/likec4-views.js", "--webcomponent-prefix", "likec4"],
   { cwd: root, stdio: ["ignore", "ignore", "inherit"] },
 );
-writeFileSync(`${root}site/.vitepress/features.json`, JSON.stringify(groups, null, 2) + "\n");
+writeFileSync(`${root}site/.vitepress/features.json`, JSON.stringify(areas, null, 2) + "\n");
 console.log(`generated site/reference/commands.md, ${features.length} feature pages, and site/public/likec4-views.js`);

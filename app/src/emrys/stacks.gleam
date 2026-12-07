@@ -1,6 +1,6 @@
 //// The stacks of a repository, from its settings (engine record 0020).
 
-import emrys/settings
+import emrys/settings.{type Settings}
 import gleam/list
 import gleam/result
 import gleam/string
@@ -21,10 +21,10 @@ pub type Stack {
 }
 
 /// The names of the stacks: STACKS, or engine and client.
-pub fn names(text: String) -> List(String) {
-  case listed(text) {
+pub fn names(env: Settings) -> List(String) {
+  case listed(env) {
     True ->
-      settings.value(text, "STACKS")
+      settings.value(env, "STACKS")
       |> result.unwrap("")
       |> string.split(" ")
       |> list.filter(fn(word) { word != "" })
@@ -33,30 +33,30 @@ pub fn names(text: String) -> List(String) {
 }
 
 /// The settings list the stacks.
-pub fn listed(text: String) -> Bool {
-  case settings.value(text, "STACKS") {
+pub fn listed(env: Settings) -> Bool {
+  case settings.value(env, "STACKS") {
     Ok(value) -> string.trim(value) != ""
     Error(Nil) -> False
   }
 }
 
 /// The stacks, in the order of the settings.
-pub fn all(text: String) -> List(Stack) {
-  list.map(names(text), fn(name) {
+pub fn all(env: Settings) -> List(Stack) {
+  list.map(names(env), fn(name) {
     let #(folder, pattern) = case name {
       "engine" -> #("specs/test/core", "*_test.gleam")
       "client" -> #("specs/test/command", "*_test.gleam")
       _ -> #(name, "*")
     }
     let value = fn(suffix, other) {
-      settings.value(text, setting(name, suffix)) |> result.unwrap(other)
+      settings.value(env, setting(name, suffix)) |> result.unwrap(other)
     }
     Stack(
       name:,
       folder: value("DIR", folder),
       pattern: value("SPEC_FILES", pattern),
       form: value("FEATURE_ID", default_form),
-      adapter: settings.command(text, setting(name, "ADAPTER")),
+      adapter: settings.command(env, setting(name, "ADAPTER")),
     )
   })
 }
@@ -68,14 +68,14 @@ pub fn setting(name: String, suffix: String) -> String {
 
 /// The stack whose adapter gives the page of the tests: TESTS_STACK, or the
 /// first stack.
-pub fn tests_stack(text: String) -> String {
-  case settings.value(text, "TESTS_STACK") {
+pub fn tests_stack(env: Settings) -> String {
+  case settings.value(env, "TESTS_STACK") {
     Ok(name) if name != "" -> name
-    _ -> names(text) |> list.first |> result.unwrap("engine")
+    _ -> names(env) |> list.first |> result.unwrap("engine")
   }
 }
 
 /// The levels of a record: product, each stack, and feature.
-pub fn levels(text: String) -> List(String) {
-  list.flatten([["product"], names(text), ["feature"]])
+pub fn levels(env: Settings) -> List(String) {
+  list.flatten([["product"], names(env), ["area", "feature"]])
 }

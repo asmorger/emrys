@@ -1,11 +1,94 @@
-//// The briefs of the work, as path and text, in the order of their paths.
+//// A brief of the work, read once from its path and text (engine record
+//// 0028). Its name, feature and status are fields, not lines that each
+//// module finds again in the text.
 
 import emrys/document
 import gleam/list
 import gleam/string
 
-pub type Brief =
-  #(String, String)
+/// What the line "Feature" of a brief names (engine record 0028).
+pub type FeatureRef {
+  /// An id, which the map may or may not have.
+  OfFeature(id: String)
+  /// "none": a brief of maintenance, of no feature.
+  Maintenance
+  /// No line, an empty line, or the text of the template ("<...").
+  NoFeature
+}
+
+/// The feature that a word names: "" is none, and "none" is maintenance.
+pub fn feature_of_word(word: String) -> FeatureRef {
+  case word {
+    "" -> NoFeature
+    "none" -> Maintenance
+    id -> OfFeature(id)
+  }
+}
+
+/// The feature of the text of a brief. The text of the template is none.
+pub fn feature_of_text(text: String) -> FeatureRef {
+  case document.field(text, "Feature") {
+    "<" <> _ -> NoFeature
+    word -> feature_of_word(word)
+  }
+}
+
+/// A brief: only `parse` makes one, so its fields always agree with its text.
+pub opaque type Brief {
+  Brief(
+    path: String,
+    name: String,
+    feature: FeatureRef,
+    status: String,
+    text: String,
+  )
+}
+
+/// The brief of this path and text.
+pub fn parse(path: String, text: String) -> Brief {
+  Brief(
+    path:,
+    name: name_of(path),
+    feature: feature_of_text(text),
+    status: document.field(text, "Status"),
+    text:,
+  )
+}
+
+pub fn path(brief: Brief) -> String {
+  brief.path
+}
+
+/// The name of a brief is the name of its file, with no ".md".
+pub fn name(brief: Brief) -> String {
+  brief.name
+}
+
+/// What the line "Feature" names.
+pub fn feature(brief: Brief) -> FeatureRef {
+  brief.feature
+}
+
+/// The text of the line "Status", or "" with no line.
+pub fn status(brief: Brief) -> String {
+  brief.status
+}
+
+pub fn text(brief: Brief) -> String {
+  brief.text
+}
+
+/// The name of the brief of this path: the name of its file, with no ".md".
+pub fn name_of(path: String) -> String {
+  case string.split(path, "/") |> list.last {
+    Ok(file) ->
+      case string.ends_with(file, ".md") {
+        True -> string.drop_end(file, 3)
+        False -> file
+      }
+    Error(Nil) -> path
+  }
+}
 
 /// The last brief of a feature, by name.
 pub fn of_feature(briefs: List(Brief), id: String) -> Result(Brief, Nil) {
@@ -14,21 +97,10 @@ pub fn of_feature(briefs: List(Brief), id: String) -> Result(Brief, Nil) {
 
 /// Each brief that names this feature.
 pub fn for_feature(briefs: List(Brief), id: String) -> List(Brief) {
-  list.filter(briefs, fn(brief) { document.field(brief.1, "Feature") == id })
+  list.filter(briefs, fn(brief) { brief.feature == OfFeature(id) })
 }
 
-/// The name of a brief is the name of its file, with no ".md".
-pub fn name(brief: Brief) -> String {
-  case string.split(brief.0, "/") |> list.last {
-    Ok(file) ->
-      case string.ends_with(file, ".md") {
-        True -> string.drop_end(file, 3)
-        False -> file
-      }
-    Error(Nil) -> brief.0
-  }
-}
-
-pub fn status(brief: Brief) -> String {
-  document.field(brief.1, "Status")
+/// Each brief of maintenance.
+pub fn of_maintenance(briefs: List(Brief)) -> List(Brief) {
+  list.filter(briefs, fn(brief) { brief.feature == Maintenance })
 }

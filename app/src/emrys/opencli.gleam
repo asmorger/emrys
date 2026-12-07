@@ -5,6 +5,7 @@
 import emrys/commands.{type Argument, type Command, type Flag}
 import gleam/json.{type Json}
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/string
 
 /// The version of the draft of OpenCLI that the document follows.
@@ -128,15 +129,15 @@ fn leaf(command: Command) -> Json {
 }
 
 fn argument(argument: Argument) -> Json {
-  let maximum = case argument.many {
-    True -> []
-    False -> [#("maximum", json.int(1))]
+  let maximum = case argument.arity {
+    commands.Any -> []
+    commands.One | commands.MaybeOne -> [#("maximum", json.int(1))]
   }
   json.object(
     list.flatten([
       [
         #("name", json.string(argument.name)),
-        #("required", json.bool(argument.required)),
+        #("required", json.bool(argument.arity == commands.One)),
         #("arity", json.object([#("minimum", json.int(1)), ..maximum])),
       ],
       case argument.accepted {
@@ -150,8 +151,8 @@ fn argument(argument: Argument) -> Json {
 
 fn option(flag: Flag) -> Json {
   let arguments = case flag.value {
-    "" -> []
-    value -> [
+    None -> []
+    Some(value) -> [
       #(
         "arguments",
         json.preprocessed_array([

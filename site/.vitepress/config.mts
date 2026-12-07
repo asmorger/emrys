@@ -3,10 +3,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig } from "vitepress";
 
-// The features of the map in the groups of the site, written by tools/site/generate.mjs.
+// The features in the areas of the map (engine record 0026), written by tools/site/generate.mjs.
 type Feature = { name: string; id: string; horizon: string };
 const list = new URL("./features.json", import.meta.url);
-const groups: { text: string; items: Feature[] }[] = existsSync(list)
+const areas: { text: string; items: Feature[] }[] = existsSync(list)
   ? JSON.parse(readFileSync(list, "utf8"))
   : [];
 
@@ -40,9 +40,12 @@ export default defineConfig({
           items: [
             { text: "Why emrys", link: "/guide/" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Install in your harness", link: "/guide/harnesses" },
             { text: "Philosophy", link: "/guide/philosophy" },
+            { text: "What emrys is not", link: "/guide/not" },
             { text: "Concepts", link: "/guide/concepts" },
             { text: "The process", link: "/guide/process" },
+            { text: "Large products: areas", link: "/guide/areas" },
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
             { text: "Tickets and boards", link: "/guide/tickets" },
@@ -88,7 +91,7 @@ export default defineConfig({
           text: "Features",
           items: [{ text: "All features", link: "/reference/features/" }],
         },
-        ...groups.map((g) => ({ text: g.text, collapsed: false, items: g.items.map(featureItem) })),
+        ...areas.map((g) => ({ text: g.text, collapsed: false, items: g.items.map(featureItem) })),
       ],
     },
     search: { provider: "local" },

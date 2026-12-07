@@ -23,20 +23,19 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"finding list extra\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("an extra word is refused")
     }),
     it("no slug", fn() {
       cli.run(["finding", "new"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys finding new <slug>", 2))
+      |> be_equal(Refusal("Use: emrys finding new <slug>"))
       |> or_fail_with("no slug")
     }),
     it("two slugs", fn() {
       cli.run(["finding", "new", "a", "b"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys finding new <slug>", 2))
+      |> be_equal(Refusal("Use: emrys finding new <slug>"))
       |> or_fail_with("two slugs")
     }),
     it("each line keeps its Windows line ending", fn() {

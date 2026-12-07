@@ -26,7 +26,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "pending"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature pending <feature>", 2))
+          |> be_equal(Refusal("Use: emrys feature pending <feature>"))
           |> or_fail_with("pending with no feature")
         },
       ),
@@ -35,7 +35,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "pending", "a", "b"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature pending <feature>", 2))
+          |> be_equal(Refusal("Use: emrys feature pending <feature>"))
           |> or_fail_with("pending with two features")
         },
       ),
@@ -44,7 +44,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "specs"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]", 2))
+          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
           |> or_fail_with("specs with no feature")
         },
       ),
@@ -53,7 +53,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "specs", "a", "b"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]", 2))
+          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
           |> or_fail_with("specs with two features")
         },
       ),
@@ -206,7 +206,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "specs", "a", "--al"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]", 2))
+          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
           |> or_fail_with("--al")
         },
       ),
@@ -215,7 +215,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "specs", "a", "--all", "x"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]", 2))
+          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
           |> or_fail_with("--all and a word too many")
         },
       ),

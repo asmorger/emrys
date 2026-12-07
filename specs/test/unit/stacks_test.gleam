@@ -3,6 +3,7 @@ import dream_test/unit.{describe, it}
 import emrys/cli
 import emrys/feature_work
 import emrys/new_brief
+import emrys/settings
 import emrys/specification
 import emrys/stacks
 import gleam/list
@@ -61,9 +62,9 @@ pub fn tests() {
         "a form for each stack in the settings: a file has the form of its place, and a file of no place has the form of this repository",
         fn() {
           let places =
-            specification.places(
+            specification.places(settings.parse(
               "ENGINE_DIR=e\nCLIENT_DIR=c\nENGINE_FEATURE_ID='E({id}'\nCLIENT_FEATURE_ID='C({id}'\n",
-            )
+            ))
           #(
             specification.form_of(places, "e/x_test.gleam"),
             specification.form_of(places, "c/x_test.gleam"),
@@ -77,7 +78,7 @@ pub fn tests() {
       it(
         "no form in the settings: each stack has the form of this repository, the word feature, a parenthesis, and the id in quotes",
         fn() {
-          specification.places("")
+          specification.places(settings.parse(""))
           |> list.map(fn(place) { place.form })
           |> should
           |> be_equal(["feature(\"{id}\"", "feature(\"{id}\""])
@@ -87,7 +88,11 @@ pub fn tests() {
       it(
         "no list of stacks: the stacks are engine and client, and the settings do not list them",
         fn() {
-          #(stacks.names(""), stacks.listed(""), stacks.listed("STACKS=\n"))
+          #(
+            stacks.names(settings.parse("")),
+            stacks.listed(settings.parse("")),
+            stacks.listed(settings.parse("STACKS=\n")),
+          )
           |> should
           |> be_equal(#(["engine", "client"], False, False))
           |> or_fail_with("the stacks of today")
@@ -105,7 +110,7 @@ pub fn tests() {
       it(
         "a stack with no settings but its name: its folder is its name, its pattern is a star, and its form is the form of this repository",
         fn() {
-          stacks.all("STACKS=go\n")
+          stacks.all(settings.parse("STACKS=go\n"))
           |> should
           |> be_equal([stacks.Stack("go", "go", "*", stacks.default_form, [])])
           |> or_fail_with("the defaults of a named stack")
@@ -114,7 +119,10 @@ pub fn tests() {
       it(
         "no TESTS_STACK: the page of the tests comes from the first stack, engine here",
         fn() {
-          #(stacks.tests_stack(""), stacks.tests_stack("STACKS='b a'\n"))
+          #(
+            stacks.tests_stack(settings.parse("")),
+            stacks.tests_stack(settings.parse("STACKS='b a'\n")),
+          )
           |> should
           |> be_equal(#("engine", "b"))
           |> or_fail_with("the first stack")
@@ -124,15 +132,17 @@ pub fn tests() {
         cli.run(["record", "new", "team", "Bad"], files([]))
         |> should
         |> be_equal(cli.Refusal(
-          "\"team\" is not a level of a record here. The levels are product, engine, client and feature.",
-          2,
+          "\"team\" is not a level of a record here. The levels are product, engine, client, area and feature.",
         ))
         |> or_fail_with("the level first")
       }),
       it(
         "a Stacks line in lower case, - engine: yes: it is the line of engine",
         fn() {
-          feature_work.stacks("- engine: yes\n- Client: no\n", "")
+          feature_work.stacks(
+            "- engine: yes\n- Client: no\n",
+            settings.parse(""),
+          )
           |> should
           |> be_equal(["engine"])
           |> or_fail_with("the case of the name is ignored")

@@ -4,7 +4,7 @@ Date: 2026-12-06
 Found by: Claude Code (Opus 5.5), with Andrew Morger
 During: brief uninstall-skills, skill emrys-close
 About: command
-Status: open
+Status: done
 
 ## What happened
 The decision "A file that cannot be removed ends as `install` does when it
@@ -30,6 +30,11 @@ not in the brief.
 ## What you did then
 Ended the decision with `(expires)`. The test stays, with the feature id
 skills, and `emrys feature specs skills --all` shows it.
+
+Corrected by the brief one-set-of-endings, on the word of Andrew Morger,
+2026-12-06: each line of a brief takes the four endings spec, test,
+record and expires, and the skill emrys-close asks one order of
+questions for every line.
 
 ## Proposed change to the design
 `emrys brief close` accepts `(test: <name>)` on a line of "Decisions",

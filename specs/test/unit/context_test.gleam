@@ -2,6 +2,7 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli.{Answer, Refusal, Report}
 import emrys/feature_work
+import emrys/settings
 import emrys/specification
 import support/files.{files}
 
@@ -24,13 +25,13 @@ pub fn tests() {
     it("no word", fn() {
       cli.run(["context"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys context <brief name or feature id>", 2))
+      |> be_equal(Refusal("Use: emrys context <brief name or feature id>"))
       |> or_fail_with("no word")
     }),
     it("two words", fn() {
       cli.run(["context", "a", "b"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys context <brief name or feature id>", 2))
+      |> be_equal(Refusal("Use: emrys context <brief name or feature id>"))
       |> or_fail_with("two words")
     }),
     it("a path with backslashes", fn() {
@@ -45,13 +46,13 @@ pub fn tests() {
       |> or_fail_with("a path with backslashes")
     }),
     it("the two stacks with no text", fn() {
-      feature_work.stacks("", "")
+      feature_work.stacks("", settings.parse(""))
       |> should
       |> be_equal(["engine", "client"])
       |> or_fail_with("the two stacks with no text")
     }),
     it("no stacks", fn() {
-      feature_work.stacks("- Engine: no\n- Client: no", "")
+      feature_work.stacks("- Engine: no\n- Client: no", settings.parse(""))
       |> should
       |> be_equal([])
       |> or_fail_with("no stacks")

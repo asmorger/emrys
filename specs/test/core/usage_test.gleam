@@ -42,7 +42,7 @@ pub fn tests() {
         |> should
         |> have_exit_code(0)
         |> be_an_answer()
-        |> be_equal("emrys 0.3.0")
+        |> be_equal("emrys 0.4.0")
         |> or_fail_with("the answer should be the name and the version")
       }),
       it("refuses a word that is not a command, with exit code 2", fn() {
@@ -185,18 +185,18 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys help record new gives the help of that command, with exit code 0: the form \"emrys record new <level> <slug> [feature]\", <level> is one of product, engine, client, feature, [feature] is given only with the level feature, and the example \"emrys record new engine one-table-of-commands\"",
+        "emrys help record new gives the help of that command, with exit code 0: the form \"emrys record new <level> <slug> [id]\", <level> is one of product, engine, client, area, feature, [id] is the id of the feature or of the area, given only with the level feature or area, and the example \"emrys record new engine one-table-of-commands\"",
         fn() {
           cli.run(["help", "record", "new"], no_files())
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
-          |> contain_string("emrys record new <level> <slug> [feature]\n")
+          |> contain_string("emrys record new <level> <slug> [id]\n")
           |> contain_string(
-            "  <level>    The level of the record. One of: product, engine, client, feature.",
+            "  <level>  The level of the record. One of: product, engine, client, area, feature.",
           )
           |> contain_string(
-            "  [feature]  The id of the feature. Only with the level feature.",
+            "  [id]     The id of the feature or of the area. Only with the level feature or area.",
           )
           |> contain_string("  emrys record new engine one-table-of-commands")
           |> or_fail_with("the help should give the levels and the example")
@@ -225,13 +225,13 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys --version gives \"emrys 0.3.0\", with exit code 0, the same as emrys version",
+        "emrys --version gives \"emrys 0.4.0\", with exit code 0, the same as emrys version",
         fn() {
           cli.run(["--version"], no_files())
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
-          |> be_equal("emrys 0.3.0")
+          |> be_equal("emrys 0.4.0")
           |> or_fail_with("--version should answer the version")
         },
       ),
@@ -273,7 +273,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys help --json gives one JSON document, with exit code 0: opencli is the version of the draft that it follows, info has the title emrys and the version 0.3.0, a root command emrys has subcommands that follow the groups, acceptedValues give the level of record new and the status of brief status, the options are --by, which brief advance requires, --fast-forward, --all and --changed, and exitCodes give 0, 1 and 2, each with its meaning",
+        "emrys help --json gives one JSON document, with exit code 0: opencli is the version of the draft that it follows, info has the title emrys and the version 0.4.0, a root command emrys has subcommands that follow the groups, acceptedValues give the level of record new and the status of brief status, the options are --by, which brief advance requires, --fast-forward, --all and --changed, and exitCodes give 0, 1 and 2, each with its meaning",
         fn() {
           cli.run(["help", "--json"], no_files())
           |> should
@@ -281,12 +281,12 @@ pub fn tests() {
           |> be_an_answer()
           |> contain_string("\"opencli\":\"0.1\"")
           |> contain_string("\"info\":{\"title\":\"emrys\",")
-          |> contain_string("\"version\":\"0.3.0\"")
+          |> contain_string("\"version\":\"0.4.0\"")
           |> contain_string(
             "{\"name\":\"brief\",\"description\":\"Start and follow a brief.\",\"commands\":[{\"name\":\"advance\"",
           )
           |> contain_string(
-            "\"acceptedValues\":[\"product\",\"engine\",\"client\",\"feature\"]",
+            "\"acceptedValues\":[\"product\",\"engine\",\"client\",\"area\",\"feature\"]",
           )
           |> contain_string(
             "\"acceptedValues\":[\"proposed\",\"accepted\",\"specified\"]",
@@ -312,6 +312,20 @@ pub fn tests() {
             "  emrys version                   Print the version.\n\nExit codes:\n  0  The answer.\n  1  A report with faults.\n  2  A refusal: the command or its form is wrong.\n",
           )
           |> or_fail_with("the list should end with the exit codes")
+        },
+      ),
+      it(
+        "emrys help map next gives the form \"emrys map next [area]\", and [area] is the id of an area of the map, with exit code 0",
+        fn() {
+          cli.run(["help", "map", "next"], no_files())
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> contain_string("emrys map next [area]\n")
+          |> contain_string(
+            "  [area]  The id of an area of the map. Only its work.",
+          )
+          |> or_fail_with("the help should give the area")
         },
       ),
     ]),

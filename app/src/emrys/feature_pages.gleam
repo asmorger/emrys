@@ -4,6 +4,7 @@
 import emrys/adapter.{Adapter, NoAdapter}
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/report.{Failed, Warned}
 import gleam/list
 import gleam/result
 import gleam/string
@@ -22,7 +23,7 @@ pub fn lines(
   feature: String,
 ) -> Result(List(String), List(String)) {
   case feature_map.read(files) {
-    Error(fault) -> Error(["FAIL  " <> fault])
+    Error(fault) -> Error([report.render(Failed(fault))])
     Ok(features) ->
       case list.any(features, fn(known) { known.id == feature }) {
         True ->
@@ -33,7 +34,7 @@ pub fn lines(
               })
             _ -> parts(files, page, feature)
           }
-        False -> Error(["FAIL  " <> feature_map.not_in_map(feature)])
+        False -> Error([report.render(Failed(feature_map.not_in_map(feature)))])
       }
   }
 }
@@ -47,11 +48,15 @@ fn parts(
     let #(warnings, texts) = so_far
     case adapter {
       NoAdapter(stack:, setting:) ->
-        Ok(#([adapter.missing(stack, setting), ..warnings], texts))
+        Ok(#(
+          [report.render(Warned(adapter.missing(stack, setting))), ..warnings],
+          texts,
+        ))
       Adapter(command:, ..) ->
         case adapter.ask(files, command, ["render", feature, mode(page)]) {
           Ok(text) -> Ok(#(warnings, [without_last_lines(text), ..texts]))
-          Error(fault) -> Error(list.reverse(["FAIL  " <> fault, ..warnings]))
+          Error(fault) ->
+            Error(list.reverse([report.render(Failed(fault)), ..warnings]))
         }
     }
   }
@@ -92,7 +97,7 @@ fn tests(files: Files, feature: String) -> Result(List(String), List(String)) {
               ])
             text -> Ok([text, ""])
           }
-        Error(fault) -> Error(["FAIL  " <> fault])
+        Error(fault) -> Error([report.render(Failed(fault))])
       }
     NoAdapter(..) -> Ok([])
   }

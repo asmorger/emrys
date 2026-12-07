@@ -18,19 +18,19 @@ pub fn tests() {
     it("no word", fn() {
       cli.run(["spec", "search"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys spec search <word>", 2))
+      |> be_equal(Refusal("Use: emrys spec search <word>"))
       |> or_fail_with("no word")
     }),
     it("an empty word", fn() {
       cli.run(["spec", "search", ""], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys spec search <word>", 2))
+      |> be_equal(Refusal("Use: emrys spec search <word>"))
       |> or_fail_with("an empty word")
     }),
     it("two words", fn() {
       cli.run(["spec", "search", "a", "b"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys spec search <word>", 2))
+      |> be_equal(Refusal("Use: emrys spec search <word>"))
       |> or_fail_with("two words")
     }),
     it("no carriage return at the end of a line", fn() {

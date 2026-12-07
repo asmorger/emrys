@@ -1,42 +1,48 @@
 //// The kind of work "feature": a brief in two parts. The only module that
 //// names its statuses and sections.
 
+import emrys/brief.{type Brief}
 import emrys/document
 import emrys/feature_map.{type Feature}
 import emrys/kind.{type Kind, type Rule, Kind, Status}
-import emrys/settings
+import emrys/report
+import emrys/settings.{type Settings}
 import emrys/stacks as named_stacks
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
 
+/// The statuses of the kind, in order, with their steps: for a question about
+/// the order or the next step. Its rules do not know the map or the settings,
+/// so a move asks `kind` (engine record 0028).
+pub fn shape() -> Kind {
+  kind([], settings.parse(""))
+}
+
 /// The kind, for the features of the map and the settings of the repository.
-pub fn kind(ids: List(String), settings_text: String) -> Kind {
+pub fn kind(ids: List(String), env: Settings) -> Kind {
   Kind(name: "feature", statuses: [
     Status(
       name: "draft",
       rules: [title, feature_is_known(_, ids)],
-      notes: [draft_load(_, settings.po_load_limit(settings_text))],
+      notes: [draft_load(_, settings.po_load_limit(env))],
       step: draft_step,
       entered: fn() { [] },
     ),
     Status(
       name: "proposed",
-      rules: list.append(
-        part_one(),
-        case settings.require_ticket(settings_text) {
-          True -> [ticket]
-          False -> []
-        },
-      ),
+      rules: list.append(part_one(), case settings.require_ticket(env) {
+        True -> [ticket]
+        False -> []
+      }),
       notes: [],
       step: proposed_step,
       entered: proposed_entered,
     ),
     Status(
       name: "accepted",
-      rules: part_two(settings_text),
+      rules: part_two(env),
       notes: [review],
       step: accepted_step,
       entered: accepted_entered,
@@ -151,22 +157,55 @@ fn title(text: String) -> List(String) {
 const no_title =
   "the brief has no title. Write \"# Brief: <name>\" on the first line."
 
+/// The answer of a line "- Name: ..." of Part 2 (engine record 0028).
+pub type Answer {
+  Yes
+  No
+  /// No line, or nothing after the name.
+  NotWritten
+  /// The text of the template: "<yes or no ...>".
+  Template
+  /// A first word that is not yes or no.
+  Other(word: String)
+}
+
+/// The answer of the line "- Name:" of a brief.
+pub fn answer(text: String, line: String) -> Answer {
+  case document.answer(text, line) {
+    "yes" -> Yes
+    "no" -> No
+    "" -> NotWritten
+    "<yes" -> Template
+    word -> Other(word)
+  }
+}
+
+fn is_answered(answer: Answer) -> Bool {
+  case answer {
+    Yes | No -> True
+    NotWritten | Template | Other(_) -> False
+  }
+}
+
+/// Yes, or not answered yet: a reader takes it as yes until Part 2 says.
+fn may_be_yes(answer: Answer) -> Bool {
+  case answer {
+    Yes | NotWritten | Template -> True
+    No | Other(_) -> False
+  }
+}
+
 /// A draft whose Part 2 has text: a fact, or a line of "Stacks" or "Review
 /// triggers" that starts with yes or no.
-pub fn part_two_at_draft(text: String, settings_text: String) -> Bool {
-  let answered = fn(line) {
-    case document.answer(text, line) {
-      "yes" | "no" -> True
-      _ -> False
-    }
-  }
+pub fn part_two_at_draft(text: String, env: Settings) -> Bool {
+  let answered = fn(line) { is_answered(answer(text, line)) }
   document.field(text, "Status") == "draft"
   && {
     rows_with_a_first_cell(text, "Verified facts") != []
     || list.any(
       list.flatten([
-        list.map(named_stacks.names(settings_text), line_name),
-        named_stacks.names(settings_text),
+        list.map(named_stacks.names(env), line_name),
+        named_stacks.names(env),
         ["Contract", "Architecture", "Breaking"],
       ]),
       answered,
@@ -176,8 +215,12 @@ pub fn part_two_at_draft(text: String, settings_text: String) -> Bool {
 
 fn feature_is_known(text: String, ids: List(String)) -> List(String) {
   let feature = document.field(text, "Feature")
-  let known = feature == "none" || list.contains(ids, feature)
-  case feature == "" || string.starts_with(feature, "<"), known {
+  let #(empty, known) = case brief.feature_of_text(text) {
+    brief.NoFeature -> #(True, False)
+    brief.Maintenance -> #(False, True)
+    brief.OfFeature(id) -> #(False, list.contains(ids, id))
+  }
+  case empty, known {
     True, _ -> [
       "The Feature line is empty. Write a feature id from "
       <> feature_map.path
@@ -216,12 +259,9 @@ fn part_one() -> List(Rule) {
   ]
 }
 
-fn part_two(settings_text: String) -> List(Rule) {
-  let names = named_stacks.names(settings_text)
-  let contract = case
-    named_stacks.listed(settings_text),
-    settings.contract_compare(settings_text)
-  {
+fn part_two(env: Settings) -> List(Rule) {
+  let names = named_stacks.names(env)
+  let contract = case named_stacks.listed(env), settings.contract_compare(env) {
     False, _ | _, True -> [yes_or_no("Contract", "Stacks")]
     True, False -> []
   }
@@ -304,9 +344,9 @@ fn facts(text: String) -> List(String) {
 
 fn yes_or_no(line: String, heading: String) -> Rule {
   fn(text) {
-    case document.answer(text, line) {
-      "yes" | "no" -> []
-      _ -> [
+    case is_answered(answer(text, line)) {
+      True -> []
+      False -> [
         "The line \"- "
         <> line
         <> ":\" in \"## "
@@ -321,8 +361,8 @@ fn yes_or_no(line: String, heading: String) -> Rule {
 /// "contract". With no row, no row is breaking.
 fn breaking(text: String) -> List(String) {
   let rows = rows_with_a_first_cell(text, "Contract changes")
-  case document.answer(text, "Breaking"), rows {
-    "yes", [] -> [
+  case answer(text, "Breaking"), rows {
+    Yes, [] -> [
       "\"- Breaking:\" is yes, but no row of \"## Contract changes\" is breaking. Add the row, or write no.",
     ]
     _, _ -> []
@@ -330,8 +370,8 @@ fn breaking(text: String) -> List(String) {
 }
 
 /// The levels of records of the stacks of the settings.
-pub fn stack_levels(settings_text: String) -> List(String) {
-  named_stacks.names(settings_text)
+pub fn stack_levels(env: Settings) -> List(String) {
+  named_stacks.names(env)
 }
 
 /// The name of the Stacks line of a stack, as a person writes it: "Engine".
@@ -341,9 +381,9 @@ pub fn line_name(stack: String) -> String {
 
 /// The answer of the Stacks line of a stack, with the case of its name
 /// ignored.
-fn stack_answer(text: String, stack: String) -> String {
-  case document.answer(text, line_name(stack)) {
-    "" -> document.answer(text, stack)
+fn stack_answer(text: String, stack: String) -> Answer {
+  case answer(text, line_name(stack)) {
+    NotWritten -> answer(text, stack)
     found -> found
   }
 }
@@ -351,9 +391,9 @@ fn stack_answer(text: String, stack: String) -> String {
 /// The Stacks line of a stack starts with yes or no.
 fn stack_line(stack: String) -> Rule {
   fn(text) {
-    case stack_answer(text, stack) {
-      "yes" | "no" -> []
-      _ -> yes_or_no(line_name(stack), "Stacks")(text)
+    case is_answered(stack_answer(text, stack)) {
+      True -> []
+      False -> yes_or_no(line_name(stack), "Stacks")(text)
     }
   }
 }
@@ -396,41 +436,48 @@ pub fn kept_items(text: String) -> List(#(String, String)) {
 
 /// The brief says that an architect must review.
 pub fn architecture(text: String) -> Bool {
-  document.answer(text, "Architecture") == "yes"
+  answer(text, "Architecture") == Yes
+}
+
+/// The brief may change the architecture: its line "Architecture" says yes,
+/// or does not say yet.
+pub fn may_change_architecture(text: String) -> Bool {
+  may_be_yes(answer(text, "Architecture"))
 }
 
 /// The levels of records that a brief reads: each stack that it changes, or
 /// each stack while its Part 2 does not say.
-pub fn stacks(text: String, settings_text: String) -> List(String) {
-  list.filter(named_stacks.names(settings_text), fn(stack) {
-    case stack_answer(text, stack) {
-      "yes" | "" | "<yes" -> True
-      _ -> False
-    }
+pub fn stacks(text: String, env: Settings) -> List(String) {
+  list.filter(named_stacks.names(env), fn(stack) {
+    may_be_yes(stack_answer(text, stack))
   })
 }
 
-/// The briefs, as path and text, against the map: the rules for parallel work.
+/// The briefs against the map: the rules for parallel work.
 pub fn against_map(
-  briefs: List(#(String, String)),
+  briefs: List(Brief),
   features: List(Feature),
 ) -> List(String) {
   let #(_, faults) =
-    list.fold(briefs, #([], []), fn(state, brief) {
+    list.fold(briefs, #([], []), fn(state, each) {
       let #(seen, faults) = state
-      let #(path, text) = brief
-      let id = document.field(text, "Feature")
-      case
-        list.find(features, fn(feature) { id != "none" && feature.id == id })
-      {
-        Error(Nil) -> state
-        Ok(feature) -> #(
-          [id, ..seen],
-          list.append(
-            faults,
-            list.append(dropped(path, feature), in_work_already(path, id, seen)),
-          ),
-        )
+      let path = brief.path(each)
+      case brief.feature(each) {
+        brief.OfFeature(id) ->
+          case list.find(features, fn(feature) { feature.id == id }) {
+            Error(Nil) -> state
+            Ok(feature) -> #(
+              [id, ..seen],
+              list.append(
+                faults,
+                list.append(
+                  dropped(path, feature),
+                  in_work_already(path, id, seen),
+                ),
+              ),
+            )
+          }
+        brief.Maintenance | brief.NoFeature -> state
       }
     })
   list.append(faults, contract_changes(briefs))
@@ -438,7 +485,7 @@ pub fn against_map(
 
 fn dropped(path: String, feature: Feature) -> List(String) {
   case feature.horizon {
-    "dropped" -> [
+    feature_map.Dropped -> [
       path
       <> ": feature \""
       <> feature.id
@@ -464,16 +511,14 @@ fn in_work_already(
   }
 }
 
-fn contract_changes(briefs: List(#(String, String))) -> List(String) {
+fn contract_changes(briefs: List(Brief)) -> List(String) {
   case
-    list.filter(briefs, fn(brief) {
-      document.answer(brief.1, "Contract") == "yes"
-    })
+    list.filter(briefs, fn(each) { answer(brief.text(each), "Contract") == Yes })
   {
     [] | [_] -> []
     several -> [
       "Two briefs change the contract: "
-      <> string.join(list.map(several, fn(brief) { brief.0 }), " ")
+      <> string.join(list.map(several, brief.path), " ")
       <> ". Only one change to the contract can be in work.",
     ]
   }
@@ -503,11 +548,13 @@ fn load(text: String, limit: Int) -> List(String) {
   let total = rows + non_goals + questions
   let warning = case total > limit {
     True -> [
-      "warn  The load is above the limit of "
-      <> int.to_string(limit)
-      <> " ("
-      <> settings.path
-      <> "). Propose a split to the Product Owner.",
+      report.render(report.Warned(
+        "The load is above the limit of "
+        <> int.to_string(limit)
+        <> " ("
+        <> settings.path
+        <> "). Propose a split to the Product Owner.",
+      )),
     ]
     False -> []
   }
@@ -526,11 +573,8 @@ fn load(text: String, limit: Int) -> List(String) {
 }
 
 fn review(text: String) -> List(String) {
-  case
-    document.answer(text, "Architecture"),
-    document.answer(text, "Breaking")
-  {
-    "yes", _ | _, "yes" -> [
+  case answer(text, "Architecture"), answer(text, "Breaking") {
+    Yes, _ | _, Yes -> [
       "      A review trigger is yes: an architect must be in the review of this brief.",
     ]
     _, _ -> []

@@ -42,7 +42,7 @@ pub fn tests() {
         fn() {
           cli.run(["feature", "specs"], no_files())
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]", 2))
+          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
           |> or_fail_with("the refusal should not change")
         },
       ),
@@ -65,7 +65,7 @@ pub fn tests() {
 /// says ...".
 fn differs(words: List(String)) -> Result(String, Nil) {
   let refusal = case cli.run(words, no_files()) {
-    Refusal(text, _) ->
+    Refusal(text) ->
       text
       |> string.split(". ")
       |> list.first

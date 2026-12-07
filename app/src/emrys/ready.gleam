@@ -4,11 +4,12 @@
 
 import emrys/adapter.{Adapter, NoAdapter}
 import emrys/checks
-import emrys/document
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/git
 import emrys/new_records
 import emrys/record
+import emrys/report
 import emrys/settings
 import gleam/int
 import gleam/list
@@ -29,12 +30,10 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
     #("The adapters", list.map(adapter.all(files), adapter_runs(files, _))),
     #(
       "The records",
-      list.flat_map(
-        feature_work.stack_levels(
-          files.read(settings.path) |> result.unwrap(""),
-        ),
-        records(files, _),
-      ),
+      list.flat_map(feature_work.stack_levels(settings.read(files)), records(
+        files,
+        _,
+      )),
     ),
     #("The architecture model", [model(files)]),
   ]
@@ -82,9 +81,9 @@ fn to_do(conditions: List(Condition)) -> Int {
 
 fn show(condition: Condition) -> String {
   case condition {
-    Complete(text) -> "ok    " <> text
-    ToDo(text) -> "todo  " <> text
-    Warning(text) -> "warn  " <> text
+    Complete(text) -> report.render(report.Done(text))
+    ToDo(text) -> report.render(report.ToDo(text))
+    Warning(text) -> report.render(report.Warned(text))
   }
 }
 
@@ -96,16 +95,15 @@ fn when(complete: Bool, text: String, otherwise: String) -> Condition {
 }
 
 fn repository(files: Files) -> List(Condition) {
-  let has = fn(words) { result.is_ok(files.git(words)) }
   [
-    when(has(["--version"]), "git is installed", "git is not on the PATH."),
+    when(git.is_installed(files), "git is installed", "git is not on the PATH."),
     when(
-      has(["rev-parse", "--is-inside-work-tree"]),
+      git.is_repository(files),
       "git repository",
       "This folder is not a git repository. Run: git init -b main",
     ),
     when(
-      has(["rev-parse", "--verify", "-q", "main"]),
+      git.branch_exists(files, "main"),
       "branch main exists",
       "No commit on a branch named main.",
     ),
@@ -149,10 +147,7 @@ fn records(files: Files, level: String) -> List(Condition) {
       string.contains(string.lowercase(found.1), words)
     })
   }
-  let proposed =
-    list.filter(found, fn(found) {
-      document.field(found.1, "Status") == "proposed"
-    })
+  let proposed = list.filter(found, fn(found) { record.is_proposed(found.1) })
   [
     when(
       found != [],
@@ -191,9 +186,7 @@ fn model(files: Files) -> Condition {
 }
 
 fn gate(files: Files) -> Condition {
-  case
-    files.read(settings.path) |> result.unwrap("") |> settings.command("GATE")
-  {
+  case settings.read(files) |> settings.command("GATE") {
     [] -> ToDo(settings.path <> " has no GATE.")
     command -> {
       let name = string.join(command, " ")

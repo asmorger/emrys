@@ -7,6 +7,7 @@ import emrys/feature_work
 import emrys/kind
 import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -39,22 +40,32 @@ pub type Id {
   Version
 }
 
+/// How many words an argument takes (engine record 0028).
+pub type Arity {
+  /// Exactly one: the argument is required.
+  One
+  /// None or one.
+  MaybeOne
+  /// None, one, or more.
+  Any
+}
+
 /// A word that the person gives after the words of the command. `label` is
 /// its text in a "Use:" refusal, when it has no accepted values.
 pub type Argument {
   Argument(
     name: String,
     label: String,
-    required: Bool,
-    many: Bool,
+    arity: Arity,
     accepted: List(String),
     description: String,
   )
 }
 
-/// A word that starts with "--". `value` names the word after it, or is "".
+/// A word that starts with "--". `value` names the word after it, if it
+/// takes one.
 pub type Flag {
-  Flag(name: String, value: String, required: Bool, description: String)
+  Flag(name: String, value: Option(String), required: Bool, description: String)
 }
 
 /// What a person sees when the words name the command, and the rest of its
@@ -105,15 +116,15 @@ pub const groups = [
 ]
 
 fn required(name: String, description: String) -> Argument {
-  Argument(name, name, True, False, [], description)
+  Argument(name, name, One, [], description)
 }
 
 fn optional(name: String, description: String) -> Argument {
-  Argument(name, name, False, False, [], description)
+  Argument(name, name, MaybeOne, [], description)
 }
 
 fn some(name: String, description: String) -> Argument {
-  Argument(name, name, False, True, [], description)
+  Argument(name, name, Any, [], description)
 }
 
 const brief_name = "The name of the brief: docs/briefs/<name>.md."
@@ -123,10 +134,10 @@ const feature_id = "The id of a feature in docs/feature-map.yml."
 /// The statuses that `emrys brief status` can set: each status of a feature,
 /// after the first.
 pub fn statuses() -> List(String) {
-  list.drop(kind.names(feature_work.kind([], "")), 1)
+  list.drop(kind.names(feature_work.shape()), 1)
 }
 
-pub const levels = ["product", "engine", "client", "feature"]
+pub const levels = ["product", "engine", "client", "area", "feature"]
 
 /// The table, in the order of the list of `emrys help`.
 pub fn all() -> List(Command) {
@@ -138,13 +149,13 @@ pub fn all() -> List(Command) {
       [
         Flag(
           "--by",
-          "person",
+          Some("person"),
           True,
           "The person who made the decision. An agent does not decide a status.",
         ),
         Flag(
           "--fast-forward",
-          "",
+          None,
           False,
           "Take a draft through each status of the planning on one word of the Product Owner.",
         ),
@@ -203,8 +214,7 @@ pub fn all() -> List(Command) {
         Argument(
           "status",
           "status",
-          True,
-          False,
+          One,
           statuses(),
           "The next status of the brief.",
         ),
@@ -221,7 +231,7 @@ pub fn all() -> List(Command) {
       [
         Flag(
           "--changed",
-          "",
+          None,
           False,
           "A fault in a file that is not changed is a warning.",
         ),
@@ -240,8 +250,7 @@ pub fn all() -> List(Command) {
         Argument(
           "name",
           "brief name or feature id",
-          True,
-          False,
+          One,
           [],
           "The name of a brief, or the id of a feature.",
         ),
@@ -273,7 +282,7 @@ pub fn all() -> List(Command) {
       FeatureSpecs,
       ["feature", "specs"],
       [required("feature", feature_id)],
-      [Flag("--all", "", False, "Also the tests and the recorded cases.")],
+      [Flag("--all", None, False, "Also the tests and the recorded cases.")],
       [
         "Print all specifications of a feature. With --all,",
         "also its tests and recorded cases.",
@@ -305,7 +314,7 @@ pub fn all() -> List(Command) {
       Help,
       ["help"],
       [some("command", "The words of a command or of a group.")],
-      [Flag("--json", "", False, "The commands as an OpenCLI document.")],
+      [Flag("--json", None, False, "The commands as an OpenCLI document.")],
       [
         "List the commands, or the help of one command.",
         "With --json, the commands as an OpenCLI document.",
@@ -337,7 +346,7 @@ pub fn all() -> List(Command) {
     Command(
       MapNext,
       ["map", "next"],
-      [],
+      [optional("area", "The id of an area of the map. Only its work.")],
       [],
       ["Print which work can start now."],
       "emrys map next",
@@ -374,18 +383,11 @@ pub fn all() -> List(Command) {
       RecordNew,
       ["record", "new"],
       [
-        Argument(
-          "level",
-          "level",
-          True,
-          False,
-          levels,
-          "The level of the record.",
-        ),
+        Argument("level", "level", One, levels, "The level of the record."),
         required("slug", "The reason, in lower case words with hyphens."),
         optional(
-          "feature",
-          "The id of the feature. Only with the level feature.",
+          "id",
+          "The id of the feature or of the area. Only with the level feature or area.",
         ),
       ],
       [],
@@ -473,17 +475,17 @@ pub fn use_form(id: Id) -> String {
 }
 
 fn shown(argument: Argument, required: String) -> String {
-  case argument.required, argument.many {
-    True, _ -> required
-    False, False -> "[" <> argument.label <> "]"
-    False, True -> "[" <> argument.label <> " ...]"
+  case argument.arity {
+    One -> required
+    MaybeOne -> "[" <> argument.label <> "]"
+    Any -> "[" <> argument.label <> " ...]"
   }
 }
 
 fn flag_form(flag: Flag) -> String {
   let text = case flag.value {
-    "" -> flag.name
-    value -> flag.name <> " <" <> value <> ">"
+    None -> flag.name
+    Some(value) -> flag.name <> " <" <> value <> ">"
   }
   case flag.required {
     True -> text
@@ -584,8 +586,8 @@ pub fn command_text(command: Command) -> String {
         False -> ""
       }
       let name = case flag.value {
-        "" -> flag.name
-        value -> flag.name <> " <" <> value <> ">"
+        None -> flag.name
+        Some(value) -> flag.name <> " <" <> value <> ">"
       }
       #(name, flag.description <> required)
     })

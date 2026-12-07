@@ -1,10 +1,10 @@
 # 0001. The skills are named emrys-<name>, not emrys:<name>, and emrys is not a plugin of Claude Code
 
-Status: accepted
+Status: superseded
 Date: 2026-12-06
 Level: feature
 Feature: skills
-Superseded by:
+Superseded by: docs/records/features/skills/0004-emrys-is-a-plugin-and-keeps-the-names-emrys-dash.md
 
 ## Decision or non-goal
 Each skill of emrys is named `emrys-<name>`, in a folder of the same name.

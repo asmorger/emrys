@@ -6,12 +6,61 @@ import support/files.{files, files_to_write}
 
 pub fn tests() {
   describe("record new", [
+    it(
+      "a record of the engine, with a template that has the lines Feature and Area: neither line",
+      fn() {
+        cli.run(
+          ["record", "new", "engine", "one"],
+          files_to_write(
+            [
+              #(
+                "templates/record.md",
+                "# 0000. <title>\n\nStatus: proposed\nDate: <YYYY-MM-DD>\nLevel: <level>\nFeature: <id>\nArea: <id>\nSuperseded by:\n",
+              ),
+            ],
+            "docs/records/engine/0001-one.md",
+            "# 0001. <title>\n\nStatus: proposed\nDate: 2026-12-02\nLevel: engine\nSuperseded by:\n",
+          ),
+        )
+        |> should
+        |> be_equal(Answer(
+          "ok    created docs/records/engine/0001-one.md\n      Write one decision or one non-goal, and its reason. Do not describe behavior.",
+        ))
+        |> or_fail_with("no line of a feature or of an area")
+      },
+    ),
+    it(
+      "a record of the feature a, with a template that has the lines Feature and Area: Feature: a, and no line Area",
+      fn() {
+        cli.run(
+          ["record", "new", "feature", "f", "a"],
+          files_to_write(
+            [
+              #(
+                "docs/feature-map.yml",
+                "features:\n  - id: a\n    name: A\n    horizon: now\n",
+              ),
+              #(
+                "templates/record.md",
+                "# 0000. <title>\n\nStatus: proposed\nDate: <YYYY-MM-DD>\nLevel: <level>\nFeature: <id>\nArea: <id>\nSuperseded by:\n",
+              ),
+            ],
+            "docs/records/features/a/0001-f.md",
+            "# 0001. <title>\n\nStatus: proposed\nDate: 2026-12-02\nLevel: feature\nFeature: a\nSuperseded by:\n",
+          ),
+        )
+        |> should
+        |> be_equal(Answer(
+          "ok    created docs/records/features/a/0001-f.md\n      Write one decision or one non-goal, and its reason. Do not describe behavior.",
+        ))
+        |> or_fail_with("no line of an area")
+      },
+    ),
     it("no words", fn() {
       cli.run(["record", "new"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|feature> <slug> [feature]",
-        2,
+        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
       ))
       |> or_fail_with("no words")
     }),
@@ -19,8 +68,7 @@ pub fn tests() {
       cli.run(["record", "new", "engine"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|feature> <slug> [feature]",
-        2,
+        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
       ))
       |> or_fail_with("a level only")
     }),
@@ -28,8 +76,7 @@ pub fn tests() {
       cli.run(["record", "new", "engine", "x", "a"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|feature> <slug> [feature]",
-        2,
+        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
       ))
       |> or_fail_with("a word too many for the engine")
     }),
@@ -37,8 +84,7 @@ pub fn tests() {
       cli.run(["record", "new", "feature", "x", "a", "b"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|feature> <slug> [feature]",
-        2,
+        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
       ))
       |> or_fail_with("a word too many for a feature")
     }),

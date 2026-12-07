@@ -1,74 +1,105 @@
 
 
+areas:
+  - id: set-up
+    name: Set up
+    owner: Andrew Morger
+  - id: run-a-change
+    name: Run a change
+    owner: Andrew Morger
+  - id: find-and-read
+    name: Find and read
+    owner: Andrew Morger
+  - id: keep-the-record
+    name: Keep the record
+    owner: Andrew Morger
+  - id: planned
+    name: Planned
+    owner: Andrew Morger
+
 features:
   - id: usage
     name: See the commands of emrys
     outcome: A person who runs emrys sees its commands, and a mistyped command names the correction.
     horizon: shipped
+    area: find-and-read
     after: []
 
   - id: check
     name: Check the files of the process
     outcome: A person who runs emrys check sees each fault in the briefs, records, map and specification files, and how to correct it.
     horizon: shipped
+    area: keep-the-record
     after: [usage]
   - id: map
     name: See what can start
     outcome: A person sees which work can start now, and the map as a readable table.
     horizon: shipped
+    area: find-and-read
     after: [check]
   - id: context
     name: Find what to read
     outcome: A person or an agent sees the files to read for a brief or a feature, and finds a word in the specifications.
     horizon: shipped
+    area: find-and-read
     after: [check]
   - id: notes
     name: Write records and findings
     outcome: A person creates a record or a finding from its template, and sees the findings with their status.
     horizon: shipped
+    area: keep-the-record
     after: [check]
   - id: brief
     name: Start and follow a brief
     outcome: A person creates a brief, moves its status, and sees the next step.
     horizon: shipped
+    area: run-a-change
     after: [check]
   - id: feature
     name: See the specifications of a feature
     outcome: A person sees what a feature does, what is pending, and if its results agree with the map.
     horizon: shipped
+    area: find-and-read
     after: [check]
   - id: advance
     name: Do the bookkeeping of a decision
     outcome: A person gives a decision, and emrys does the status, the commit, the branch and the close.
     horizon: shipped
+    area: run-a-change
     after: [brief, feature]
   - id: ready
     name: Check that a repository is ready
     outcome: A person sees which conditions of the process are not complete.
     horizon: shipped
+    area: set-up
     after: [check]
   - id: stacks
     name: Use emrys with any stack
     outcome: A team with any language and test tool runs emrys through its adapters.
     horizon: shipped
+    area: set-up
     after: [ready]
   - id: contract
     name: Compare the API contract
     outcome: A person sees how the code changes the API, and if it agrees with the brief.
     horizon: later
+    area: planned
     after: [brief]
   - id: packaging
     name: Install emrys
     outcome: A person installs emrys and runs it with no build.
     horizon: shipped
+    area: set-up
     after: [usage]
   - id: skills
     name: Install the skills
     outcome: A person installs the skills of emrys for their agent, in their profile or in a project, with names that do not collide with other skills.
-    horizon: shipped
+    horizon: now
+    area: set-up
     after: [packaging]
   - id: fast-forward
     name: Fast-forward a brief
     outcome: An agent drafts the brief, the plan and the pending specifications in one run, and the Product Owner reads them and gives one word for the three statuses.
     horizon: shipped
+    area: run-a-change
     after: [advance]

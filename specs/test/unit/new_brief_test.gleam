@@ -9,13 +9,13 @@ pub fn tests() {
     it("no name", fn() {
       cli.run(["brief", "new"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys brief new <name> [feature]", 2))
+      |> be_equal(Refusal("Use: emrys brief new <name> [feature]"))
       |> or_fail_with("no name")
     }),
     it("a word too many", fn() {
       cli.run(["brief", "new", "x", "a", "b"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys brief new <name> [feature]", 2))
+      |> be_equal(Refusal("Use: emrys brief new <name> [feature]"))
       |> or_fail_with("a word too many")
     }),
     it("no template", fn() {

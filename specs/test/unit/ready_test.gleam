@@ -13,7 +13,7 @@ pub fn tests() {
     it("a word too many", fn() {
       cli.run(["ready", "x"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys ready", 2))
+      |> be_equal(Refusal("Use: emrys ready"))
       |> or_fail_with("a word too many")
     }),
     it("no GATE", fn() {
@@ -160,13 +160,13 @@ pub fn tests() {
       |> or_fail_with("Windows line endings")
     }),
     it("a command in the settings with no value", fn() {
-      emrys_settings.command("GATE=\n", "GATE")
+      emrys_settings.command(emrys_settings.parse("GATE=\n"), "GATE")
       |> should
       |> be_equal([])
       |> or_fail_with("a command in the settings with no value")
     }),
     it("a command in the settings, with quotes", fn() {
-      emrys_settings.command("GATE=\"a  b\"\n", "GATE")
+      emrys_settings.command(emrys_settings.parse("GATE=\"a  b\"\n"), "GATE")
       |> should
       |> be_equal(["a", "b"])
       |> or_fail_with("a command in the settings, with quotes")

@@ -166,7 +166,7 @@ pub fn tests() {
           })
           |> should
           |> be_equal(list.repeat(
-            cli.Refusal("Use: emrys feature specs <feature> [--all]", 2),
+            cli.Refusal("Use: emrys feature specs <feature> [--all]"),
             3,
           ))
           |> or_fail_with("each form should be refused")

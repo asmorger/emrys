@@ -10,6 +10,8 @@ description: >
 
 # Fast-forward (one review for the planning)
 
+If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+
 User: the Product Owner. You draft the whole planning of one change.
 They read it in one review, and give one word for the three statuses
 proposed, accepted and specified.
@@ -69,9 +71,12 @@ It checks every status before it changes anything. With a fault, it
 changes nothing: correct the fault, show the Product Owner what changed,
 and ask again.
 
-With "Architecture: yes" and a proposed record, the command stops at
-"accepted" and names the record. Stop, and give that line to the
-architect. After the architect accepts the record, "specified" is again
+With "Architecture: yes" and a proposed record, or with a proposed
+record of an area, the command stops at "accepted" and names the record
+and who accepts it: the architect for a record of a stack, the owner of
+the area for a record of an area, or the Product Owner when the area has
+no owner. Stop, and give that line to that person. After they accept
+the record, "specified" is again
 the word of the Product Owner, with the usual
 `emrys brief advance <name> --by "<their name>"`.
 
@@ -84,7 +89,8 @@ emrys-implement now. If not, stop and give them that line.
 - Do not run the command before the Product Owner answers the question
   of the review. An agent does not decide a status.
 - Do not use this route to accept a record: one word of the Product
-  Owner does not accept a record of the architect.
+  Owner does not accept a record of the architect or of the owner of an
+  area.
 - Do not fast-forward a brief that has a status after "draft": use the
   route step by step.
 - Do not start a second agent for a part of this work.

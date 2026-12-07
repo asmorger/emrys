@@ -2,8 +2,9 @@
 
 Status: proposed
 Date: <YYYY-MM-DD>
-Level: <product, engine, client, or feature>
+Level: <product, a stack such as engine or client, area, or feature>
 Feature: <feature id. Only for a record at the feature level.>
+Area: <area id. Only for a record at the area level.>
 Superseded by:
 
 ## Decision or non-goal

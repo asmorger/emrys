@@ -10,7 +10,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"x\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("refuses x")
     }),
@@ -18,7 +17,7 @@ pub fn tests() {
       cli.run(["map"], files([]))
       |> should
       |> be_equal(Answer(
-        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map next                  Print which work can start now.\n  emrys map render                Print the map as a table.\n\nRun \"emrys help map <command>\" for the help of one command.",
+        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map next [area]           Print which work can start now.\n  emrys map render                Print the map as a table.\n\nRun \"emrys help map <command>\" for the help of one command.",
       ))
       |> or_fail_with("map alone gives the help of the group map")
     }),
@@ -27,7 +26,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"map x\" is not a command of emrys. Run \"emrys help map\" to see the commands of map.",
-        2,
       ))
       |> or_fail_with("refuses map x")
     }),
@@ -36,7 +34,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"map check more\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("refuses map check more")
     }),
@@ -44,7 +41,7 @@ pub fn tests() {
       cli.run(["record"], files([]))
       |> should
       |> be_equal(Answer(
-        "emrys record: the records of reasons\n\n  emrys record check [file ...]   Check some records, or all records.\n  emrys record new <level> <slug> [feature]\n                                  Create a record from the template.\n\nRun \"emrys help record <command>\" for the help of one command.",
+        "emrys record: the records of reasons\n\n  emrys record check [file ...]   Check some records, or all records.\n  emrys record new <level> <slug> [id]\n                                  Create a record from the template.\n\nRun \"emrys help record <command>\" for the help of one command.",
       ))
       |> or_fail_with("record alone gives the help of the group record")
     }),
@@ -53,7 +50,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"record x\" is not a command of emrys. Run \"emrys help record\" to see the commands of record.",
-        2,
       ))
       |> or_fail_with("refuses record x")
     }),
@@ -62,7 +58,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"more\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("refuses help more")
     }),
@@ -71,7 +66,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"version more\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("refuses version more")
     }),
@@ -80,7 +74,6 @@ pub fn tests() {
       |> should
       |> be_equal(Refusal(
         "\"HELP\" is not a command of emrys. Run \"emrys help\" to see the commands.",
-        2,
       ))
       |> or_fail_with("refuses HELP")
     }),
@@ -96,11 +89,11 @@ pub fn tests() {
       |> be_equal(1)
       |> or_fail_with("a report has the exit code 1")
     }),
-    it("a refusal has its exit code", fn() {
-      cli.exit_code(Refusal("x", 7))
+    it("a refusal has the exit code 2", fn() {
+      cli.exit_code(Refusal("x"))
       |> should
-      |> be_equal(7)
-      |> or_fail_with("a refusal has its exit code")
+      |> be_equal(2)
+      |> or_fail_with("a refusal has the exit code 2")
     }),
     it("the map that is not there", fn() {
       cli.run(["map", "check"], files([]))

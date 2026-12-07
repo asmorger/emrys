@@ -39,6 +39,9 @@ The process names two stacks, "engine" and "client". Here they mean:
 - All specifications of the command line are in one `describe`, in
   `specs/test/command/command_line_test.gleam`, so that they run at the
   same time. The name of each one starts with its command.
+- Before you write or change Gleam, read `.claude/skills/gleam/SKILL.md`.
+  It is a skill of this repository, not of emrys, and says how the
+  domain is kept in types (engine record 0028).
 - Specifications are roughly 5 to 10 percent of the tests. This is
   guidance and not a limit. The other tests are
   in `specs/test/unit`, and the recorded cases, snapshots of what emrys
@@ -73,12 +76,15 @@ the decisions, and agents do the work between the decisions.
   the brief, both parts, and the specifications as stubs. When Part 2
   says "Architecture: yes", it also holds the new engine or client
   record, and the architect accepts that record before `specified`: the
-  code is built on it. It merges after the Product Owner sets
+  code is built on it. A record of an area in the planning is accepted
+  before `specified` too, by the owner of the area, or by the Product
+  Owner when the area has none. It merges after the Product Owner sets
   `specified`. The **implementation** pull request holds the code and
   the feature records, and it deletes the brief.
 - **Agents type, people approve.** The Product Owner decides
   `proposed`, `specified`, each non-goal, and `shipped`. The architect
-  decides the status `accepted` of a record. An agent types the change
+  decides the status `accepted` of a record of a stack, and the owner
+  of an area of a record of that area. An agent types the change
   only on the explicit word of that person, and names them in the
   commit message. An agent never decides one of these.
 - **A fast-forward is one review for three decisions.** On the
@@ -87,7 +93,8 @@ the decisions, and agents do the work between the decisions.
   one word covers `proposed`, `accepted` and `specified`:
   `emrys brief advance <name> --by "<person>" --fast-forward` makes one
   commit for each status, and each says "fast-forward". It does not
-  accept a record: the architect still does that.
+  accept a record: the architect, or the owner of the area, still does
+  that.
 - **A brief is collaborative, and it can change at any status** until
   it closes. Anybody may propose a change to any part. A change to Part 1
   is written only with the Product Owner's words or agreement, and
@@ -116,7 +123,7 @@ javascript)`.
 | How does the documentation site look? | `npm run site:dev` (a local site of `site/`) |
 | What are the parts, and how does a change flow? | `npm run architecture` (a local site of `docs/architecture/`) |
 | A person made a decision: do the bookkeeping | `emrys brief advance <name> --by "<person>"` |
-| Keep a reason | `emrys record new <level> <slug> [feature]` |
+| Keep a reason | `emrys record new <level> <slug> [id]` |
 | End a change | `emrys brief close <name>` |
 | Something in the process did not work | `emrys finding new <slug>` |
 | Is the repository ready? | `emrys ready` |

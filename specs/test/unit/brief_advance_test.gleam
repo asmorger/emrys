@@ -15,7 +15,6 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Use: emrys brief advance <name> --by <person> [--fast-forward]",
-          2,
         ))
         |> or_fail_with("no words")
       }),
@@ -24,7 +23,6 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Use: emrys brief advance <name> --by <person> [--fast-forward]",
-          2,
         ))
         |> or_fail_with("a person and no name")
       }),
@@ -35,7 +33,6 @@ pub fn tests() {
           |> should
           |> be_equal(Refusal(
             "Use: emrys brief advance <name> --by <person> [--fast-forward]",
-            2,
           ))
           |> or_fail_with("two names")
         },
@@ -45,7 +42,6 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Use: emrys brief advance <name> --by <person> [--fast-forward]",
-          2,
         ))
         |> or_fail_with("an empty name")
       }),
@@ -54,7 +50,6 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Give the person who made the decision: emrys brief advance x --by \"<name of the person>\". An agent does not decide a status.",
-          2,
         ))
         |> or_fail_with("--by with no value")
       }),
@@ -63,7 +58,6 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Give the person who made the decision: emrys brief advance x --by \"<name of the person>\". An agent does not decide a status.",
-          2,
         ))
         |> or_fail_with("--by with an empty value")
       }),
@@ -72,20 +66,19 @@ pub fn tests() {
         |> should
         |> be_equal(Refusal(
           "Give the person who made the decision: emrys brief advance x --by \"<name of the person>\". An agent does not decide a status.",
-          2,
         ))
         |> or_fail_with("--by= with no value")
       }),
       it("the words with --by=", fn() {
         brief_advance.asked(["x", "--by=A B"])
         |> should
-        |> be_equal(Asked("x", "A B", False))
+        |> be_equal(Asked("x", "A B", brief_advance.OneStatus))
         |> or_fail_with("the words with --by=")
       }),
       it("the words with --by first", fn() {
         brief_advance.asked(["--by", "A", "x"])
         |> should
-        |> be_equal(Asked("x", "A", False))
+        |> be_equal(Asked("x", "A", brief_advance.OneStatus))
         |> or_fail_with("the words with --by first")
       }),
       it("no git", fn() {

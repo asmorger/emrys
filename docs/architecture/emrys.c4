@@ -60,7 +60,7 @@ model {
       description 'The rules of the process, as functions: no file, no program, no clock'
       metadata {
         paths 'app/src/emrys/'
-        uses 'gleam/int gleam/json gleam/list gleam/result gleam/string yamleam'
+        uses 'gleam/int gleam/json gleam/list gleam/option gleam/result gleam/string yamleam'
       }
     }
     specs = container 'Specifications and tests' {
@@ -77,6 +77,9 @@ model {
     }
     site = container 'Documentation site' {
       description 'site/: VitePress. Written pages, and reference pages generated from emrys when the site is built'
+    }
+    package = container 'Package of npm' {
+      description 'emrys on npm, built by tools/bundle: the command for Node, and the plugin of Claude Code, Codex and Pi, with the six skills (client record 0006)'
     }
 
     command -> edge 'starts'
@@ -95,6 +98,13 @@ model {
   skills = system 'The skills of the person' {
     description 'The folder .agents/skills or .claude/skills, in the profile of the person or a project: emrys install writes the skills of emrys there (engine record 0024), and emrys uninstall removes them, and a folder only when it is empty (engine record 0025)'
   }
+  harness = system 'The harness of the agent' {
+    #external
+    description 'Claude Code, Codex or Pi: installs the package of npm as a plugin, from the marketplace of the public repository or with pi install (client record 0006)'
+    style {
+      color gray
+    }
+  }
   git = system 'git' {
     #external
     style {
@@ -112,6 +122,9 @@ model {
   edge -> git 'starts'
   edge -> skills 'writes on emrys install, removes on emrys uninstall'
   agent -> skills 'reads'
+  gate -> package 'builds with tools/bundle'
+  harness -> package 'installs as a plugin, and reads its skills'
+  agent -> harness 'runs in'
   edge -> adapter 'starts the command of the settings'
   specs -> tools 'run on'
   adapter -> tools 'runs gleam'
