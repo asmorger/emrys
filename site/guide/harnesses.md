@@ -36,6 +36,14 @@ claude plugin marketplace add asmorger/emrys
 claude plugin install emrys@emrys
 ```
 
+With npm 12, the install can fail with `EALLOWREMOTE`: npm 12 refuses by
+default a package that it fetches by its address. Allow it for this one
+command:
+
+```sh
+npm_config_allow_remote=all claude plugin install emrys@emrys
+```
+
 In a session, the same is `/plugin marketplace add asmorger/emrys`, then
 `/plugin install emrys@emrys`. The plugin is installed for you, in each
 of your projects. To share it with a team in one repository, install it
