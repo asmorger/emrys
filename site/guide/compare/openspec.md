@@ -13,7 +13,7 @@ This page is written from its README and
 [openspec.dev](https://openspec.dev) (v2.3.0), as read on 2026-12-06.
 
 ::: warning emrys is young
-emrys started on 2026-12-02, and is at v0.6.0. OpenSpec has had two
+emrys started on 2026-12-02, and is at v0.7.0. OpenSpec has had two
 major versions, a wider community, and more teams that use it. Read the
 table below with that in mind.
 :::
