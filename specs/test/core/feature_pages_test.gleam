@@ -155,9 +155,9 @@ pub fn tests() {
         },
       ),
       it(
-        "refuses \"a --al\", \"a --all x\" and \"--all a\" with \"Use: emrys feature specs <feature> [--all]\" and exit code 2: --all comes only after the feature",
+        "refuses \"a --all x\" and \"--all a\" with \"Use: emrys feature specs <feature> [--all]\" and exit code 2: --all comes only after the feature",
         fn() {
-          [["a", "--al"], ["a", "--all", "x"], ["--all", "a"]]
+          [["a", "--all", "x"], ["--all", "a"]]
           |> list.map(fn(words) {
             cli.run(
               ["feature", "specs", ..words],
@@ -167,7 +167,7 @@ pub fn tests() {
           |> should
           |> be_equal(list.repeat(
             cli.Refusal("Use: emrys feature specs <feature> [--all]"),
-            3,
+            2,
           ))
           |> or_fail_with("each form should be refused")
         },

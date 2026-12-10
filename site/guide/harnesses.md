@@ -100,7 +100,8 @@ Pi installs it for you, in each of your projects, and records it in
 project.
 
 The skills are `emrys-brief`, `emrys-plan`, `emrys-specify`,
-`emrys-implement`, `emrys-close` and `emrys-fast-forward`. Call one with
+`emrys-implement`, `emrys-close`, `emrys-fast-forward` and
+`emrys-discover`. Call one with
 `/skill:emrys-brief`, or let the agent choose it.
 
 | To | Run |

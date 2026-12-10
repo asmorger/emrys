@@ -27,6 +27,12 @@ research, no catalog of requirements, and no trace from a requirement to
 a test. The team chooses how it finds and keeps its requirements: story
 maps, discovery interviews, a requirements tool, or a ticket on a board.
 
+emrys keeps only the step into the map. A **discovery note** holds a
+request in the words of the person who asked, and the candidates that
+it could become, until the Product Owner decides each one. A note is
+not a requirement, and it expires. See
+[Starting a new project](./new-project#_4-the-first-requests).
+
 emrys starts at **intake**, at the moment when a decided intent becomes
 a change that a team can build and check:
 
@@ -118,7 +124,7 @@ that each part exists. It does not judge if it is good.
 
 | The team needs | What emrys gives |
 | --- | --- |
-| Discovery, requirements, a backlog | Nothing. It starts when the Product Owner has decided |
+| Discovery, requirements, a backlog | A discovery note, from a request to the candidates that the Product Owner lets into the map |
 | Intake of a decided feature | The feature map and the brief |
 | Performance, security, reliability, accessibility | A record for a decision, and the team's gate for a check |
 | A strategy for unit tests | Nothing. Only the specifications have a rule |

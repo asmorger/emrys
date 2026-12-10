@@ -41,6 +41,7 @@ export default defineConfig({
           items: [
             { text: "Why emrys", link: "/guide/" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Starting a new project", link: "/guide/new-project" },
             { text: "Install in your harness", link: "/guide/harnesses" },
             { text: "Philosophy", link: "/guide/philosophy" },
             { text: "What emrys is not", link: "/guide/not" },
@@ -51,6 +52,14 @@ export default defineConfig({
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
             { text: "Tickets and boards", link: "/guide/tickets" },
+          ],
+        },
+        {
+          text: "Reports",
+          collapsed: false,
+          items: [
+            { text: "Reports for people outside git", link: "/guide/reports/" },
+            { text: "The cycle report", link: "/guide/reports/cycle" },
           ],
         },
         {

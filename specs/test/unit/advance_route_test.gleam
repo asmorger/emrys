@@ -125,6 +125,7 @@ pub fn tests() {
                 [],
                 Some(feature_map.AreaId("run")),
                 [],
+                "",
               ),
               Feature(
                 "b",
@@ -133,8 +134,9 @@ pub fn tests() {
                 [],
                 Some(feature_map.AreaId("set-up")),
                 [],
+                "",
               ),
-              Feature("c", "C", feature_map.Now, [], None, []),
+              Feature("c", "C", feature_map.Now, [], None, [], ""),
             ],
           )
         [

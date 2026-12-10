@@ -109,5 +109,9 @@ the whole product, with its reason.
 - [Working with an agent](/guide/agents): how a session goes.
 - [Tickets and boards](/guide/tickets): what a ticket is for, when the
   brief holds the intent.
+- [Starting a new project](/guide/new-project#_4-the-first-requests):
+  how a request becomes the features that you let into the map.
+- [Reports for people outside git](/guide/reports/): what you send to
+  the client and the leadership.
 - [What emrys is not](/guide/not): where a feature comes from, before
   the brief.

@@ -116,6 +116,191 @@ Status: open
 <The change to a command, a skill, a template, or a rule that would prevent this. Write \"none\" if this is only an observation.>
 "
 
+/// templates/discovery.md
+pub const discovery =
+  "# Discovery: <the request, in a few words>
+
+Opened: <YYYY-MM-DD>
+Asked by: <the person who asked, and where>
+Expires: when each candidate has an ending. This note is not a
+requirement: a candidate is not one before it is a feature of the map
+with a brief. A person decides each candidate.
+
+## The request
+<The request, in the words of the person who asked. With no table of candidates below, this note is an inbox item: nobody has worked it yet.>
+
+## Candidates
+<!-- One row for each candidate. A candidate has a name and no id: it can split, merge or change its name with an edit of this note. The Ending is \"feature <id>\" when it entered the map, \"dropped: <reason>\", or empty while it waits. emrys check reads the first and the last cell. -->
+
+| Candidate | Outcome | Source | Open questions | Ending |
+|-----------|---------|--------|----------------|--------|
+"
+
+/// templates/foundation-stack.md
+pub const foundation_stack =
+  "# Foundation: the standards of the stack <stack>
+
+The tasks of the foundation that each project of this stack completes
+before its first brief. This checklist is not a requirement of a
+feature: a person supplies the foundation, and the architect owns it.
+`emrys ready` reads the ending of each item.
+
+## Items
+<!-- One row for each item. Change the items to the standards of your team, and delete an item that this stack does not have. The Ending is \"record <level> <number>\" when a record holds the decision, \"done: <where>\", \"not needed: <reason>\", \"later: <reason>\", or empty while it is to do. -->
+
+| Item | Ending |
+|------|--------|
+| Authentication and authorization | |
+| Secrets and configuration | |
+| Input validation and error handling | |
+| Logging, metrics and tracing | |
+| Performance budget | |
+| Dependencies: pinned and scanned | |
+| Build and deployment | |
+"
+
+/// templates/foundation-project.md
+pub const foundation_project =
+  "# Foundation: the layers of the project
+
+The tasks of the foundation that this project completes before its
+first brief: what the project needs, whatever its stacks. This
+checklist is not a requirement of a feature: a person supplies the
+foundation, and the architect owns it. `emrys ready` reads the ending
+of each item.
+
+## Items
+<!-- One row for each item. Delete an item that this project does not have. The Ending is \"record <level> <number>\" when a record holds the decision, \"done: <where>\", \"not needed: <reason>\", \"later: <reason>\", or empty while it is to do. -->
+
+| Item | Ending |
+|------|--------|
+| Personal and regulated data | |
+| Compliance and legal requirements | |
+| People and their roles | |
+| Environments, and who deploys to each | |
+| Availability, backup and recovery | |
+| Expected load | |
+| Systems outside the project | |
+| Accessibility and supported devices | |
+"
+
+/// templates/report.html
+pub const report =
+  "<!DOCTYPE html>
+<html lang=\"en\">
+<head>
+<meta charset=\"utf-8\">
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+<title><!-- emrys:title --></title>
+<!-- emrys:commit -->
+<style>
+  :root {
+    --purple: #5B4BB7;
+    --gold: #C8902E;
+    --ink: #1d1b26;
+    --muted: #666277;
+    --line: #e3e0ee;
+    --paper: #ffffff;
+    --wash: #f6f5fb;
+    --warn-wash: #fbf4e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --purple: #a99cf0;
+      --gold: #e0b060;
+      --ink: #ecebf3;
+      --muted: #a09cb3;
+      --line: #35324a;
+      --paper: #17161f;
+      --wash: #201e2c;
+      --warn-wash: #2b2518;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px 64px; }
+  header { border-bottom: 3px solid var(--purple); padding-bottom: 16px; margin-bottom: 8px; }
+  .eyebrow { color: var(--gold); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 6px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  h2 { font-size: 19px; margin: 36px 0 10px; color: var(--purple); }
+  h2 .n { color: var(--gold); margin-right: 6px; }
+  p { margin: 10px 0; }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .since { white-space: nowrap; color: var(--muted); }
+
+
+  .waiting { background: var(--warn-wash); border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; padding: 4px 18px 12px; margin-top: 28px; }
+  .waiting h2 { margin-top: 16px; color: var(--ink); }
+  .waiting td, .waiting th { border-bottom-color: color-mix(in srgb, var(--gold) 30%, transparent); }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 14%, transparent); color: var(--purple); white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+  .cols ul { margin: 0; }
+
+
+  footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .cols { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+  @media print {
+    main { padding: 0; max-width: none; }
+    h2, table, .waiting { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<!-- The frame of a cycle report. emrys cycle report puts each section in place of its
+     mark, \"emrys:<section>\" in a comment. Change the style as you like. Remove a section
+     with its mark to leave it out. -->
+<main>
+  <header>
+    <div class=\"eyebrow\">Cycle report</div>
+    <h1><!-- emrys:title --></h1>
+    <p class=\"meta\"><!-- emrys:period --></p>
+  </header>
+
+  <section class=\"waiting\">
+    <h2>Waiting for a person</h2>
+    <!-- emrys:waiting -->
+  </section>
+
+  <section>
+    <h2>Shipped</h2>
+    <!-- emrys:shipped -->
+  </section>
+
+  <section>
+    <h2>In work</h2>
+    <!-- emrys:in-work -->
+  </section>
+
+  <section>
+    <h2>Next</h2>
+    <!-- emrys:next -->
+  </section>
+
+  <footer>Made by emrys from the history of git and the files of the repository.</footer>
+</main>
+</body>
+</html>
+"
+
 /// tools/settings.env, with each setting and no value.
 pub const settings =
   "# Settings of the emrys commands. The team changes these values; the commands read them.
@@ -188,4 +373,13 @@ pub const settings =
 # The folder of the architecture model. \"emrys brief close\" asks for \"Architecture: yes\"
 # when a change modifies a file there.
 # MODEL_DIR=
+"
+
+/// AGENTS.md, which names the instructions that emrys prints.
+pub const agents =
+  "# Agent instructions
+
+This repository uses emrys, a process where agents type and people approve.
+
+Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.
 "

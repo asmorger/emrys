@@ -21,12 +21,17 @@ pub type Id {
   BriefStatus
   Check
   Context
+  CycleReport
+  DiscoveryList
+  DiscoveryNew
   FeatureCheck
   FeaturePending
   FeatureReport
   FeatureSpecs
   FindingList
   FindingNew
+  FoundationList
+  FoundationNew
   Help
   Init
   Install
@@ -52,6 +57,14 @@ pub type Arity {
   Any
 }
 
+/// Which words an argument takes.
+pub type Takes {
+  /// A name, an id or a path: never a word that starts with "--".
+  AName
+  /// Free text, such as the word of a search: any word.
+  AnyText
+}
+
 /// A word that the person gives after the words of the command. `label` is
 /// its text in a "Use:" refusal, when it has no accepted values.
 pub type Argument {
@@ -61,6 +74,7 @@ pub type Argument {
     arity: Arity,
     accepted: List(String),
     description: String,
+    takes: Takes,
   )
 }
 
@@ -110,23 +124,30 @@ pub const help_flags = ["--help", "-h"]
 
 pub const groups = [
   Group("brief", "start and follow a brief"),
+  Group("cycle", "the report of a cycle"),
+  Group("discovery", "the requests before they are features"),
   Group("feature", "the specifications of a feature"),
   Group("finding", "the findings of the trial"),
+  Group("foundation", "the checklists of the foundation"),
   Group("map", "the Feature Map"),
   Group("record", "the records of reasons"),
   Group("spec", "the specification files"),
 ]
 
 fn required(name: String, description: String) -> Argument {
-  Argument(name, name, One, [], description)
+  Argument(name, name, One, [], description, AName)
 }
 
 fn optional(name: String, description: String) -> Argument {
-  Argument(name, name, MaybeOne, [], description)
+  Argument(name, name, MaybeOne, [], description, AName)
 }
 
 fn some(name: String, description: String) -> Argument {
-  Argument(name, name, Any, [], description)
+  Argument(name, name, Any, [], description, AName)
+}
+
+fn free_text(name: String, description: String) -> Argument {
+  Argument(name, name, One, [], description, AnyText)
 }
 
 const brief_name = "The name of the brief: docs/briefs/<name>.md."
@@ -219,6 +240,7 @@ pub fn all() -> List(Command) {
           One,
           statuses(),
           "The next status of the brief.",
+          AName,
         ),
       ],
       [],
@@ -255,11 +277,41 @@ pub fn all() -> List(Command) {
           One,
           [],
           "The name of a brief, or the id of a feature.",
+          AName,
         ),
       ],
       [],
       ["Print the files to read for a brief or a feature."],
       "emrys context help-for-agents",
+      ShowForm,
+    ),
+    Command(
+      CycleReport,
+      ["cycle", "report"],
+      [],
+      [],
+      ["Write the report of the cycle since the last report."],
+      "emrys cycle report",
+      NotACommand,
+    ),
+    Command(
+      DiscoveryList,
+      ["discovery", "list"],
+      [],
+      [],
+      ["Print the discovery notes and their state."],
+      "emrys discovery list",
+      NotACommand,
+    ),
+    Command(
+      DiscoveryNew,
+      ["discovery", "new"],
+      [
+        required("slug", "The request, in lower case words with hyphens."),
+      ],
+      [],
+      ["Create a discovery note from the template."],
+      "emrys discovery new client-kickoff",
       ShowForm,
     ),
     Command(
@@ -330,13 +382,35 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
+      FoundationList,
+      ["foundation", "list"],
+      [],
+      [],
+      ["Print each item of the foundation checklists, with its ending."],
+      "emrys foundation list",
+      NotACommand,
+    ),
+    Command(
+      FoundationNew,
+      ["foundation", "new"],
+      [required("level", "project, or a stack of the settings.")],
+      [],
+      ["Create the foundation checklist of a level from its template."],
+      "emrys foundation new project",
+      ShowForm,
+    ),
+    Command(
       Help,
       ["help"],
       [some("command", "The words of a command or of a group.")],
-      [Flag("--json", None, False, "The commands as an OpenCLI document.")],
+      [
+        Flag("--json", None, False, "The commands as an OpenCLI document."),
+        Flag("--agent", None, False, "The instructions for an agent."),
+      ],
       [
         "List the commands, or the help of one command.",
         "With --json, the commands as an OpenCLI document.",
+        "With --agent, the instructions for an agent.",
       ],
       "emrys help brief advance",
       NotACommand,
@@ -348,7 +422,8 @@ pub fn all() -> List(Command) {
       [],
       [
         "Write the starting files of a root of emrys in the",
-        "current folder: the map, the templates and the settings.",
+        "current folder: the map, the templates, the settings",
+        "and AGENTS.md.",
       ],
       "emrys init",
       ShowForm,
@@ -414,7 +489,14 @@ pub fn all() -> List(Command) {
       RecordNew,
       ["record", "new"],
       [
-        Argument("level", "level", One, levels, "The level of the record."),
+        Argument(
+          "level",
+          "level",
+          One,
+          levels,
+          "The level of the record.",
+          AName,
+        ),
         required("slug", "The reason, in lower case words with hyphens."),
         optional(
           "id",
@@ -438,7 +520,7 @@ pub fn all() -> List(Command) {
     Command(
       SpecSearch,
       ["spec", "search"],
-      [required("word", "The word to find. Case is ignored.")],
+      [free_text("word", "The word to find. Case is ignored.")],
       [],
       ["Search the specification files, case ignored."],
       "emrys spec search refusal",
@@ -513,11 +595,16 @@ fn shown(argument: Argument, required: String) -> String {
   }
 }
 
-fn flag_form(flag: Flag) -> String {
-  let text = case flag.value {
+/// An option with the word that it takes: `--by <person>`.
+fn flag_text(flag: Flag) -> String {
+  case flag.value {
     None -> flag.name
     Some(value) -> flag.name <> " <" <> value <> ">"
   }
+}
+
+fn flag_form(flag: Flag) -> String {
+  let text = flag_text(flag)
   case flag.required {
     True -> text
     False -> "[" <> text <> "]"
@@ -697,6 +784,91 @@ pub fn not_a_command(words: List(String)) -> String {
   <> "\" is not a command of emrys."
   <> did_you_mean
   <> read
+}
+
+/// The first word that starts with "--" and that the command does not
+/// declare as an option. The word after an option that takes a value is its
+/// value. None for a command with an argument of free text.
+pub fn unknown_option(
+  command: Command,
+  words: List(String),
+) -> Result(String, Nil) {
+  case list.any(command.arguments, fn(argument) { argument.takes == AnyText }) {
+    True -> Error(Nil)
+    False -> first_unknown(command.flags, words)
+  }
+}
+
+fn first_unknown(
+  flags: List(Flag),
+  words: List(String),
+) -> Result(String, Nil) {
+  case words {
+    [] -> Error(Nil)
+    [word, ..rest] ->
+      case string.starts_with(word, "--") {
+        False -> first_unknown(flags, rest)
+        True -> {
+          let name = case string.split_once(word, "=") {
+            Ok(#(name, _)) -> name
+            Error(Nil) -> word
+          }
+          case list.find(flags, fn(flag) { flag.name == name }) {
+            Error(Nil) -> Ok(word)
+            Ok(Flag(value: Some(_), ..)) if name == word ->
+              first_unknown(flags, list.drop(rest, 1))
+            Ok(_) -> first_unknown(flags, rest)
+          }
+        }
+      }
+  }
+}
+
+/// The refusal of a word that is not an option of the command, with the
+/// options that it has.
+pub fn not_an_option(command: Command, word: String) -> String {
+  let name = string.join(command.words, " ")
+  let options = case command.flags {
+    [] -> "It has no options."
+    flags ->
+      "Its options: " <> string.join(list.map(flags, flag_text), ", ") <> "."
+  }
+  "\""
+  <> word
+  <> "\" is not an option of \"emrys "
+  <> name
+  <> "\". "
+  <> options
+  <> " Run \"emrys help "
+  <> name
+  <> "\" to see its form."
+}
+
+/// The instructions for an agent, of `emrys help --agent`: the rule of the
+/// process, the commands to start with, and the list and the exit codes of
+/// `emrys help`.
+pub fn agent_text() -> String {
+  [
+    [
+      "emrys: instructions for an agent",
+      "",
+      "Agents type, people approve. Type the decision of a person only on their explicit word, and name them with --by.",
+      "Do not guess a command or an option. Each command is in the list below, and \"emrys help <command>\" gives its form.",
+      "",
+      "Start with these commands:",
+    ],
+    list_lines(list.map([Ready, MapNext, BriefNext, Context], find)),
+    ["", "Each command:"],
+    list_lines(all()),
+    ["", ..exit_code_lines()],
+    [
+      "",
+      "Only \"emrys help --json\" answers in JSON. Each other command answers in text.",
+      "When a command or a skill does not work, run \"emrys finding new <slug>\".",
+    ],
+  ]
+  |> list.flatten
+  |> string.join("\n")
 }
 
 /// The refusal of words that name a command in a wrong form, for a command

@@ -202,11 +202,13 @@ pub fn tests() {
         },
       ),
       it(
-        "--al: a refusal on the error stream, \"Use: emrys feature specs <feature> [--all]\", exit code 2",
+        "--al: a refusal on the error stream, \"--al\" is not an option of \"emrys feature specs\", with its options: --all, exit code 2",
         fn() {
           cli.run(["feature", "specs", "a", "--al"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
+          |> be_equal(Refusal(
+            "\"--al\" is not an option of \"emrys feature specs\". Its options: --all. Run \"emrys help feature specs\" to see its form.",
+          ))
           |> or_fail_with("--al")
         },
       ),

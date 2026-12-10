@@ -18,10 +18,23 @@ pub const all = [
   #("templates/brief.md", starting_files.brief),
   #("templates/record.md", starting_files.record),
   #("templates/finding.md", starting_files.finding),
+  #("templates/discovery.md", starting_files.discovery),
+  #("templates/foundation-stack.md", starting_files.foundation_stack),
+  #("templates/foundation-project.md", starting_files.foundation_project),
+  #("templates/report.html", starting_files.report),
   #("tools/settings.env", starting_files.settings),
   #("docs/briefs/.gitkeep", ""),
   #("docs/findings/.gitkeep", ""),
+  #("docs/discovery/.gitkeep", ""),
+  #(agents_path, starting_files.agents),
 ]
+
+/// The instructions file of an agent, at the top of the root.
+pub const agents_path = "AGENTS.md"
+
+/// What a team adds to an instructions file that it has already.
+pub const agents_line =
+  "Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\"."
 
 /// What to do with one starting file.
 pub type Action {
@@ -89,9 +102,13 @@ pub fn run(files: Files) -> Ending {
           }
         })
       let lines =
-        list.map(said, fn(line) {
+        list.flat_map(said, fn(line) {
           case line {
-            Ok(said) | Error(said) -> said
+            Ok(report.Kept(path)) if path == agents_path -> [
+              report.Kept(path),
+              report.Text("      " <> agents_line),
+            ]
+            Ok(said) | Error(said) -> [said]
           }
         })
       case list.any(said, result.is_error) {

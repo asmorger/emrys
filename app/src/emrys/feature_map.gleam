@@ -67,6 +67,8 @@ pub type Feature {
     after: List(String),
     area: Option(AreaId),
     after_areas: List(AreaId),
+    /// The outcome, as the map writes it, or "" with none.
+    outcome: String,
   )
 }
 
@@ -190,6 +192,7 @@ fn to_feature(item: ExactNode) -> Feature {
     after: ids(value(item, "after")),
     area: optional(scalar(value(item, "area"))) |> option.map(AreaId),
     after_areas: ids(value(item, "after_areas")) |> list.map(AreaId),
+    outcome: scalar(value(item, "outcome")),
   )
 }
 

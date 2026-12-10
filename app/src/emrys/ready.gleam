@@ -6,6 +6,7 @@ import emrys/adapter.{Adapter, NoAdapter}
 import emrys/checks
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/foundation
 import emrys/git
 import emrys/new_records
 import emrys/record
@@ -36,6 +37,7 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
       )),
     ),
     #("The architecture model", [model(files)]),
+    ..foundation_section(files)
   ]
   let before = list.flat_map(sections, fn(section) { section.1 })
   let gate = case to_do(before) {
@@ -183,6 +185,26 @@ fn model(files: Files) -> Condition {
       <> settings.path
       <> ".",
   )
+}
+
+/// The section of the checklists, only when the folder has one (engine
+/// record 0033).
+fn foundation_section(files: Files) -> List(#(String, List(Condition))) {
+  case foundation.exists(files) {
+    False -> []
+    True -> [
+      #(
+        "The foundation checklist",
+        list.map(foundation.conditions(files), fn(condition) {
+          case condition {
+            foundation.Complete(text) -> Complete(text)
+            foundation.Open(text) -> ToDo(text)
+            foundation.Warning(text) -> Warning(text)
+          }
+        }),
+      ),
+    ]
+  }
 }
 
 fn gate(files: Files) -> Condition {

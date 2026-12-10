@@ -10,7 +10,9 @@ import support/spec.{feature}
 /// command with a refusal is added here.
 const wrong_forms = [
   ["context"],
+  ["discovery", "new"],
   ["finding", "new"],
+  ["foundation", "new"],
   ["record", "new"],
   ["brief", "next"],
   ["brief", "close"],

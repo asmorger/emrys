@@ -11,8 +11,8 @@ const { readFileSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const root = join(__dirname, "..");
-// The order of the work.
-const names = ["emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement", "emrys-close", "emrys-fast-forward"];
+// The order of the work, then emrys-discover, which is not a step of a brief.
+const names = ["emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement", "emrys-close", "emrys-fast-forward", "emrys-discover"];
 
 const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
 const entries = names.map((name) => {

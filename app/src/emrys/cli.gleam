@@ -9,12 +9,15 @@ import emrys/brief_status
 import emrys/checks.{type Printed, Fault, FileFault, Line}
 import emrys/commands.{type Id}
 import emrys/context
+import emrys/cycle_report
+import emrys/discovery
 import emrys/feature_check
 import emrys/feature_map
 import emrys/feature_pages
 import emrys/feature_report
 import emrys/files.{type Files}
 import emrys/finding
+import emrys/foundation
 import emrys/init
 import emrys/install
 import emrys/map_next
@@ -69,12 +72,17 @@ pub fn run(arguments: List(String), files: Files) -> Outcome {
 fn dispatch(words: List(String), files: Files) -> Outcome {
   case commands.named(words) {
     Ok(#(command, rest)) ->
-      case handle(command.id, files, rest) {
-        Ok(outcome) -> outcome
+      case commands.unknown_option(command, rest) {
+        Ok(word) -> Refusal(commands.not_an_option(command, word))
         Error(Nil) ->
-          case command.wrong_form {
-            commands.ShowForm -> Refusal(commands.use_form(command.id))
-            commands.NotACommand -> Refusal(commands.not_a_command_form(words))
+          case handle(command.id, files, rest) {
+            Ok(outcome) -> outcome
+            Error(Nil) ->
+              case command.wrong_form {
+                commands.ShowForm -> Refusal(commands.use_form(command.id))
+                commands.NotACommand ->
+                  Refusal(commands.not_a_command_form(words))
+              }
           }
       }
     Error(Nil) ->
@@ -140,6 +148,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
   case id, words {
     commands.Help, [] -> Ok(Answer(commands.list_text()))
     commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
+    commands.Help, ["--agent"] -> Ok(Answer(commands.agent_text()))
     commands.Help, words -> Ok(help(words))
     commands.Version, [] -> Ok(Answer(version_text()))
     commands.Init, [] -> Ok(init_outcome(files))
@@ -152,9 +161,20 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     commands.MapNext, [area] -> Ok(map_next_of_area(files, area))
     commands.MapRender, [] -> Ok(map_render(files))
     commands.Context, [name] -> Ok(context_lines(files, name))
+    commands.CycleReport, [] ->
+      Ok(case cycle_report.run(files) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
+    commands.DiscoveryNew, [slug] -> Ok(discovery_new(files, slug))
+    commands.DiscoveryList, [] ->
+      Ok(Answer(discovery.lines(files) |> string.join("\n")))
     commands.FindingNew, [slug] -> Ok(finding_new(files, slug))
     commands.FindingList, [] ->
       Ok(Answer(finding.lines(files) |> string.join("\n")))
+    commands.FoundationNew, [level] -> Ok(foundation_new(files, level))
+    commands.FoundationList, [] ->
+      Ok(Answer(report.text(foundation.list_lines(files))))
     commands.RecordNew, [level, slug] -> Ok(record_new(files, level, slug, ""))
     commands.RecordNew, ["feature", slug, id] ->
       Ok(record_new(files, "feature", slug, id))
@@ -191,12 +211,17 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.BriefStatus, _
     | commands.Check, _
     | commands.Context, _
+    | commands.CycleReport, _
+    | commands.DiscoveryList, _
+    | commands.DiscoveryNew, _
     | commands.FeatureCheck, _
     | commands.FeaturePending, _
     | commands.FeatureReport, _
     | commands.FeatureSpecs, _
     | commands.FindingList, _
     | commands.FindingNew, _
+    | commands.FoundationList, _
+    | commands.FoundationNew, _
     | commands.Init, _
     | commands.Install, _
     | commands.MapCheck, _
@@ -331,6 +356,22 @@ fn finding_new(files: Files, slug: String) -> Outcome {
   create(files, finding.new(files, slug), [
     "Write what happened, what you expected, and the change that you propose.",
   ])
+}
+
+fn discovery_new(files: Files, slug: String) -> Outcome {
+  create(files, discovery.new(files, slug), [
+    "Write the request in the words of the person who asked. Then: the skill emrys-discover.",
+  ])
+}
+
+fn foundation_new(files: Files, level: String) -> Outcome {
+  case foundation.new(files, level) {
+    foundation.NotALevel(text) -> Refusal(text)
+    foundation.New(new) ->
+      create(files, new, [
+        "Give each item an ending, or delete an item that this project does not have.",
+      ])
+  }
 }
 
 fn brief_next(files: Files, name: String) -> Outcome {

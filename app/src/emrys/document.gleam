@@ -88,6 +88,14 @@ pub fn cell(row: List(String), number: Int) -> String {
   }
 }
 
+/// The text of a cell, with no spaces around it. The first cell is 1.
+pub fn cell_text(row: List(String), number: Int) -> String {
+  case list.drop(row, number) {
+    [text, ..] -> string.trim(text)
+    [] -> ""
+  }
+}
+
 /// The first word of the first line "- Name: word", in lower case, with no
 /// punctuation.
 pub fn answer(text: String, name: String) -> String {

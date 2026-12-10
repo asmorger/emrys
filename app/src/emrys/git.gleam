@@ -5,6 +5,7 @@
 import emrys/document
 import emrys/files.{type Files}
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -153,6 +154,71 @@ pub fn changed_paths(
       prefix,
     ),
   )
+}
+
+/// The full id of the commit of a revision, if git has that commit. "HEAD"
+/// gives the last commit.
+pub fn commit_of(files: Files, revision: String) -> Result(String, Nil) {
+  case files.git(["rev-parse", "--verify", "-q", revision <> "^{commit}"]) {
+    Ok(text) ->
+      case string.trim(text) {
+        "" -> Error(Nil)
+        id -> Ok(id)
+      }
+    Error(_) -> Error(Nil)
+  }
+}
+
+/// The text of a path of the root as it was at a revision.
+pub fn file_at(
+  files: Files,
+  revision: String,
+  path: String,
+) -> Result(String, Nil) {
+  files.git(["show", revision <> ":./" <> path]) |> result.replace_error(Nil)
+}
+
+/// The paths of a folder of the root that a commit deleted, each with the
+/// commit, newest first: since a revision, or in the whole history.
+pub fn deleted(
+  files: Files,
+  since: Option(String),
+  folder: String,
+) -> List(#(String, String)) {
+  let range = case since {
+    Some(revision) -> revision <> "..HEAD"
+    None -> "HEAD"
+  }
+  files.git([
+    "-c", "core.quotepath=off", "log", "--diff-filter=D", "--name-only",
+    "--relative", "--format=commit %H", range, "--", folder,
+  ])
+  |> result.unwrap("")
+  |> document.lines
+  |> list.fold(#("", []), fn(state, line) {
+    let #(commit, found) = state
+    case line {
+      "commit " <> id -> #(string.trim(id), found)
+      _ ->
+        case string.starts_with(line, folder <> "/") && commit != "" {
+          True -> #(commit, [#(commit, line), ..found])
+          False -> state
+        }
+    }
+  })
+  |> fn(state) { list.reverse(state.1) }
+}
+
+/// The names of the branches in a folder, such as "plan".
+pub fn branches_in(files: Files, folder: String) -> List(String) {
+  files.git([
+    "for-each-ref",
+    "--format=%(refname:short)",
+    "refs/heads/" <> folder,
+  ])
+  |> result.unwrap("")
+  |> document.lines
+  |> list.filter(string.starts_with(_, folder <> "/"))
 }
 
 fn paths(

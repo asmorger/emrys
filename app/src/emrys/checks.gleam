@@ -1,6 +1,7 @@
-//// The four checks of the files of the process. Each one gives its lines.
+//// The five checks of the files of the process. Each one gives its lines.
 
 import emrys/brief.{type Brief}
+import emrys/discovery
 import emrys/document
 import emrys/feature_map
 import emrys/feature_work
@@ -23,13 +24,13 @@ pub type Printed {
   FileFault(path: String, text: String)
 }
 
-/// All four, in the order of the gate. The map says "ok" only when no check
+/// All five, in the order of the gate. The map says "ok" only when no check
 /// before it has a fault, and no specification file gives no line.
 pub fn all(files: Files) -> List(Printed) {
   combine(files, fn(printed) { printed })
 }
 
-/// All four. A fault of a file that is not changed is a warning. With no git,
+/// All five. A fault of a file that is not changed is a warning. With no git,
 /// each file counts as changed.
 pub fn changed(files: Files) -> List(Printed) {
   case files.changed() {
@@ -51,7 +52,7 @@ fn combine(
     [] -> []
     _ -> soften(specifications(files))
   }
-  list.flatten([before, map, specifications])
+  list.flatten([before, map, specifications, soften(notes(files))])
 }
 
 pub fn is_fault(printed: Printed) -> Bool {
@@ -226,6 +227,41 @@ pub fn specification_paths(files: Files) -> List(String) {
   settings.read(files)
   |> specification.places
   |> specification.files(files.list)
+}
+
+// The discovery notes
+
+/// The faults and the warnings of the notes, then their count. No note gives
+/// no line.
+pub fn notes(files: Files) -> List(Printed) {
+  case discovery.notes(files) {
+    [] -> []
+    notes -> {
+      let ids = feature_ids(files)
+      list.append(
+        list.flat_map(notes, fn(note) {
+          case discovery.faults(note, ids) {
+            [] ->
+              case discovery.state(note) {
+                discovery.Expired -> [Line(Warned(discovery.expired(note)))]
+                discovery.Inbox | discovery.Open -> []
+              }
+            faults ->
+              list.map(faults, fn(fault) {
+                FileFault(discovery.path(note), discovery.describe_fault(fault))
+              })
+          }
+        }),
+        [
+          Line(Done(
+            "checked "
+            <> int.to_string(list.length(notes))
+            <> " discovery notes",
+          )),
+        ],
+      )
+    }
+  }
 }
 
 // The briefs

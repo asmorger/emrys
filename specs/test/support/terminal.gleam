@@ -170,6 +170,31 @@ pub fn emrys_in_roots_and_git(
   })
 }
 
+/// Run emrys at the top of a new git repository with these files, committed
+/// on main. Gives what emrys showed, the id of the commit, and the file at
+/// this path after the run.
+pub fn emrys_in_git_and_file(
+  committed: List(#(String, String)),
+  arguments: List(String),
+  path: String,
+) -> #(Terminal, String, Result(String, Nil)) {
+  on_branch("main", committed, [], fn(repository) {
+    let terminal = emrys_in(repository, arguments)
+    let assert Ok(id) =
+      shellout.command(
+        run: "git",
+        with: ["rev-parse", "HEAD"],
+        in: repository,
+        opt: [],
+      )
+    #(
+      terminal,
+      string.trim(id),
+      simplifile.read(repository <> "/" <> path) |> result.replace_error(Nil),
+    )
+  })
+}
+
 fn on_branch(
   branch: String,
   committed: List(#(String, String)),

@@ -22,9 +22,9 @@ emrys init
 emrys ready
 ```
 
-`emrys init` writes the map, the three templates, `tools/settings.env`
-with each setting explained and no value, and the folders `docs/briefs`
-and `docs/findings`. It keeps a file that exists, and refuses a folder
+`emrys init` writes the map, the seven templates, `tools/settings.env`
+with each setting explained and no value, and the folders `docs/briefs`,
+`docs/findings` and `docs/discovery`. It keeps a file that exists, and refuses a folder
 that already has a map. The [Init](/reference/features/init) page gives
 the details.
 

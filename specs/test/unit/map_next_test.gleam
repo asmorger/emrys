@@ -102,6 +102,7 @@ fn a() -> feature_map.Feature {
     after: [],
     area: option.None,
     after_areas: [],
+    outcome: "",
   )
 }
 

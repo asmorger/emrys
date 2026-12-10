@@ -9,17 +9,18 @@
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/skill_texts
+import emrys/starting_files
 import gleam/list
 import gleam/string
 import simplifile
 import support/spec.{feature}
 import support/terminal.{
   Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
-  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_in_roots_and_git,
-  emrys_on_branch, emrys_runs_in_folder, emrys_standard_output, emrys_with_files,
-  files_of_package, have_exit_code, have_output, json_value,
-  npm_package_installed, npx_and_release_file, release_file_alone,
-  release_file_and_source_build, today, version_of_app,
+  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_in_git_and_file,
+  emrys_in_roots_and_git, emrys_on_branch, emrys_runs_in_folder,
+  emrys_standard_output, emrys_with_files, files_of_package, have_exit_code,
+  have_output, json_value, npm_package_installed, npx_and_release_file,
+  release_file_alone, release_file_and_source_build, today, version_of_app,
 }
 
 const map_of_another_repository =
@@ -638,6 +639,155 @@ pub fn tests() {
           },
         ),
       ]),
+      feature("cycle-report", [
+        it(
+          "emrys cycle report, in a repository of git with one commit and the template: shows \"ok    wrote docs/reports/<the date of today>.html\", and the file is one page of HTML that names the commit",
+          fn() {
+            let path = "docs/reports/" <> today() <> ".html"
+            let #(Terminal(output:, exit_code:), id, page) =
+              emrys_in_git_and_file(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("templates/report.html", starting_files.report),
+                ],
+                ["cycle", "report"],
+                path,
+              )
+            let assert Ok(page) = page
+            #(
+              string.split(output, "\n") |> list.first,
+              exit_code,
+              string.starts_with(page, "<!DOCTYPE html>"),
+              string.contains(
+                page,
+                "<meta name=\"emrys-commit\" content=\"" <> id <> "\" />",
+              ),
+              string.contains(page, "<!-- emrys:"),
+            )
+            |> should
+            |> be_equal(#(Ok("ok    wrote " <> path), 0, True, True, False))
+            |> or_fail_with(
+              "the report should be one page that names the commit",
+            )
+          },
+        ),
+      ]),
+      feature("foundation", [
+        it(
+          "emrys foundation new project: shows \"ok\" and the path of the new checklist, and the file is there with the items of the template",
+          fn() {
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "templates/foundation-project.md",
+                  starting_files.foundation_project,
+                ),
+              ],
+              ["foundation", "new", "project"],
+              "docs/foundation/project.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created docs/foundation/project.md\n      Give each item an ending, or delete an item that this project does not have.\n",
+                0,
+              ),
+              Ok(starting_files.foundation_project),
+            ))
+            |> or_fail_with("the checklist should be created")
+          },
+        ),
+        it(
+          "emrys ready, with a checklist of the project that has an item with no ending: shows the section \"The foundation checklist\" with a todo line for docs/foundation/project.md, and exit code 1",
+          fn() {
+            let Terminal(output:, exit_code:) =
+              emrys_with_files(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #(
+                    "docs/foundation/project.md",
+                    "## Items\n\n| Item | Ending |\n|---|---|\n| Expected load | |\n",
+                  ),
+                ],
+                ["ready"],
+              )
+            #(
+              string.split(output, "\n")
+                |> list.drop_while(fn(line) {
+                  line != "The foundation checklist"
+                })
+                |> list.take(2),
+              exit_code,
+            )
+            |> should
+            |> be_equal(#(
+              [
+                "The foundation checklist",
+                "todo  docs/foundation/project.md: 1 of 1 item(s) have no ending. See them with: emrys foundation list",
+              ],
+              1,
+            ))
+            |> or_fail_with("the checklist should be a section of ready")
+          },
+        ),
+      ]),
+      feature("discovery", [
+        it(
+          "emrys discovery new: shows \"ok\" and the path of the new note, and the file is there with \"Opened:\" and the date of today",
+          fn() {
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("templates/discovery.md", "# D\nOpened: <x>\n"),
+              ],
+              ["discovery", "new", "x"],
+              "docs/discovery/x.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created docs/discovery/x.md\n      Write the request in the words of the person who asked. Then: the skill emrys-discover.\n",
+                0,
+              ),
+              Ok("# D\nOpened: " <> today() <> "\n"),
+            ))
+            |> or_fail_with("the note should be created")
+          },
+        ),
+        it(
+          "emrys discovery list: shows the line \"inbox     -            docs/discovery/a.md\" for a note with no candidates, with exit code 0",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("docs/discovery/a.md", "# Discovery: a\n\nA request.\n"),
+              ],
+              ["discovery", "list"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "inbox     -            docs/discovery/a.md\n",
+              0,
+            ))
+            |> or_fail_with("the person should see the note")
+          },
+        ),
+        it(
+          "emrys check, in this repository: says \"ok    checked 4 discovery notes\" for the four notes of docs/discovery, which have no table \"Candidates\"",
+          fn() {
+            let Terminal(output:, exit_code:) = emrys(["check"])
+            #(
+              string.split(output, "\n")
+                |> list.filter(string.contains(_, "discovery")),
+              exit_code,
+            )
+            |> should
+            |> be_equal(#(["ok    checked 4 discovery notes"], 0))
+            |> or_fail_with("no note of today should be a fault")
+          },
+        ),
+      ]),
       feature("notes", [
         it(
           "emrys finding list: shows the line of a finding, with exit code 0",
@@ -926,7 +1076,7 @@ pub fn tests() {
       ]),
       feature("skills", [
         it(
-          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the six skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close and emrys-fast-forward, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the six skills of that version",
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the seven skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward and emrys-discover, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the seven skills of that version",
           fn() {
             skill_texts.all
             |> list.map(fn(skill) { "skills/" <> skill.0 <> "/SKILL.md" })
@@ -1218,7 +1368,7 @@ pub fn tests() {
               #(
                 [
                   Terminal(
-                    "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nok    wrote templates/record.md\nok    wrote templates/finding.md\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nNext: emrys ready\n",
+                    "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nok    wrote templates/record.md\nok    wrote templates/finding.md\nok    wrote templates/discovery.md\nok    wrote templates/foundation-stack.md\nok    wrote templates/foundation-project.md\nok    wrote templates/report.html\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nok    wrote docs/discovery/.gitkeep\nok    wrote AGENTS.md\nNext: emrys ready\n",
                     0,
                   ),
                   Terminal(
@@ -1227,10 +1377,13 @@ pub fn tests() {
                   ),
                 ],
                 [
-                  "docs/briefs/.gitkeep", "docs/briefs/first-change.md",
+                  "AGENTS.md", "docs/briefs/.gitkeep",
+                  "docs/briefs/first-change.md", "docs/discovery/.gitkeep",
                   "docs/feature-map.yml", "docs/findings/.gitkeep",
-                  "templates/brief.md", "templates/finding.md",
-                  "templates/record.md", "tools/settings.env",
+                  "templates/brief.md", "templates/discovery.md",
+                  "templates/finding.md", "templates/foundation-project.md",
+                  "templates/foundation-stack.md", "templates/record.md",
+                  "templates/report.html", "tools/settings.env",
                 ],
               ),
             )

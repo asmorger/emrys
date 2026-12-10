@@ -60,7 +60,7 @@ model {
       description 'The rules of the process, as functions: no file, no program, no clock'
       metadata {
         paths 'app/src/emrys/'
-        uses 'gleam/int gleam/json gleam/list gleam/option gleam/result gleam/string yamleam'
+        uses 'gleam/int gleam/json gleam/list gleam/option gleam/result gleam/string nakai yamleam'
       }
     }
     specs = container 'Specifications and tests' {
@@ -79,7 +79,7 @@ model {
       description 'site/: VitePress. Written pages, and reference pages generated from emrys when the site is built'
     }
     package = container 'Package of npm' {
-      description 'emrys on npm, built by tools/bundle: the command for Node, and the plugin of Claude Code, Codex and Pi, with the six skills (client record 0006)'
+      description 'emrys on npm, built by tools/bundle: the command for Node, and the plugin of Claude Code, Codex and Pi, with the seven skills (client record 0006)'
     }
 
     command -> edge 'starts'

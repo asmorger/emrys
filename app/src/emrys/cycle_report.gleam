@@ -1,0 +1,606 @@
+//// `emrys cycle report`: one page of HTML for the people who do not read
+//// git, for the commits since the newest report (feature cycle-report,
+//// engine record 0034). It reads what it needs, decides the page in pure
+//// functions, and writes one file.
+
+import emrys/brief.{type Brief}
+import emrys/brief_advance
+import emrys/checks
+import emrys/feature_map.{type Feature}
+import emrys/feature_work
+import emrys/files.{type Files}
+import emrys/git
+import emrys/kind
+import emrys/record
+import emrys/report.{type Said, Done, Failed, Noted, Text, Warned}
+import emrys/settings
+import gleam/int
+import gleam/list
+import gleam/option.{type Option, None, Some}
+import gleam/result
+import gleam/string
+import nakai
+import nakai/attr
+import nakai/html.{type Node}
+
+pub const folder = "docs/reports"
+
+pub const template = "templates/report.html"
+
+const brief_folder = "docs/briefs"
+
+/// A report that exists: its path, the date and the number of its name.
+pub type Made {
+  Made(path: String, date: String, number: Int)
+}
+
+/// Where the cycle starts.
+pub type Start {
+  /// No report: the cycle starts at the first commit.
+  FirstCommit
+  /// The newest report, and the full id of its commit.
+  Since(report: Made, commit: String)
+}
+
+/// A brief in work, and the words of who does the next step.
+pub type InWork {
+  InWork(brief: Brief, who: String)
+}
+
+/// What the report is made of, as it was read.
+pub type Read {
+  Read(
+    today: String,
+    last_commit: String,
+    start: Start,
+    map: List(Feature),
+    map_at_start: List(Feature),
+    closed: List(Brief),
+    in_work: List(InWork),
+    proposed: List(String),
+    owners: fn(String) -> Option(String),
+  )
+}
+
+/// What the command says, and the exit code that it gives.
+pub fn run(files: Files) -> Result(List(Said), List(Said)) {
+  case read(files) {
+    Error(fault) -> Error([Failed(fault)])
+    Ok(Nothing(since)) ->
+      Ok([
+        Noted("No commit since " <> since.path <> ". No report is written."),
+      ])
+    Ok(Report(read, frame)) -> {
+      let path = next_path(read.today, made(files))
+      case files.write(path, page(read, frame)) {
+        Error(Nil) -> Error([Failed("could not write " <> path)])
+        Ok(Nil) ->
+          Ok(
+            list.flatten([
+              branch_warning(git.current_branch(files)),
+              [
+                Done("wrote " <> path),
+                Text("      " <> covers(read)),
+                Text(
+                  "      Read it, then commit it: the next report starts where this one ends.",
+                ),
+              ],
+            ]),
+          )
+      }
+    }
+  }
+}
+
+fn branch_warning(branch: String) -> List(Said) {
+  case branch {
+    "main" | "" -> []
+    _ -> [
+      Warned(
+        "This branch is "
+        <> branch
+        <> ": the report describes it, and not main.",
+      ),
+    ]
+  }
+}
+
+fn covers(read: Read) -> String {
+  case read.start {
+    FirstCommit ->
+      "It covers the repository from its first commit to "
+      <> short(read.last_commit)
+      <> "."
+    Since(report:, commit:) ->
+      "It covers "
+      <> short(commit)
+      <> " to "
+      <> short(read.last_commit)
+      <> ", since "
+      <> report.path
+      <> "."
+  }
+}
+
+/// The id of a commit as a person reads it.
+pub fn short(id: String) -> String {
+  string.slice(id, 0, 7)
+}
+
+// Reading
+
+type Outcome {
+  Nothing(since: Made)
+  Report(read: Read, frame: String)
+}
+
+fn read(files: Files) -> Result(Outcome, String) {
+  use last_commit <- result.try(
+    git.commit_of(files, "HEAD")
+    |> result.replace_error(
+      "emrys cycle report needs a repository of git with a commit.",
+    ),
+  )
+  use start <- result.try(start(files))
+  case start {
+    Since(report:, commit:) if commit == last_commit -> Ok(Nothing(report))
+    _ -> {
+      use frame <- result.try(
+        files.read(template)
+        |> result.replace_error(template <> " does not exist."),
+      )
+      use map <- result.try(checks.the_map(files))
+      let since = case start {
+        FirstCommit -> None
+        Since(commit:, ..) -> Some(commit)
+      }
+      let map_at_start = case since {
+        None -> []
+        Some(commit) ->
+          git.file_at(files, commit, feature_map.path)
+          |> result.try(fn(text) {
+            feature_map.parse(text) |> result.replace_error(Nil)
+          })
+          |> result.unwrap([])
+      }
+      let closed =
+        git.deleted(files, since, brief_folder)
+        |> list.filter_map(fn(deleted) {
+          let #(commit, path) = deleted
+          git.file_at(files, commit <> "~1", path)
+          |> result.map(brief.parse(path, _))
+        })
+      Ok(Report(
+        Read(
+          today: files.today(),
+          last_commit:,
+          start:,
+          map: map.features,
+          map_at_start:,
+          closed:,
+          in_work: in_work(files),
+          proposed: proposed(files),
+          owners: fn(area) {
+            feature_map.area_owner(map.areas, feature_map.AreaId(area))
+          },
+        ),
+        frame,
+      ))
+    }
+  }
+}
+
+/// The reports of the folder.
+fn made(files: Files) -> List(Made) {
+  files.list(folder)
+  |> list.filter_map(fn(path) { made_of(path) })
+}
+
+/// A report by its path: "docs/reports/<date>.html" or
+/// "docs/reports/<date>-<number>.html".
+pub fn made_of(path: String) -> Result(Made, Nil) {
+  use name <- result.try(case string.split_once(path, folder <> "/") {
+    Ok(#("", name)) -> Ok(name)
+    _ -> Error(Nil)
+  })
+  use stem <- result.try(case string.ends_with(name, ".html") {
+    True -> Ok(string.drop_end(name, 5))
+    False -> Error(Nil)
+  })
+  let date = string.slice(stem, 0, 10)
+  use <- guard(is_date(date))
+  case string.drop_start(stem, 10) {
+    "" -> Ok(Made(path, date, 1))
+    "-" <> number ->
+      case int.parse(number) {
+        Ok(n) if n > 1 -> Ok(Made(path, date, n))
+        _ -> Error(Nil)
+      }
+    _ -> Error(Nil)
+  }
+}
+
+fn guard(right: Bool, then: fn() -> Result(a, Nil)) -> Result(a, Nil) {
+  case right {
+    True -> then()
+    False -> Error(Nil)
+  }
+}
+
+fn is_date(text: String) -> Bool {
+  case string.split(text, "-") {
+    [year, month, day] ->
+      string.length(year) == 4
+      && string.length(month) == 2
+      && string.length(day) == 2
+      && list.all([year, month, day], fn(part) { result.is_ok(int.parse(part)) })
+    _ -> False
+  }
+}
+
+/// The newest of the reports: the last by its date, then by its number.
+pub fn newest(reports: List(Made)) -> Result(Made, Nil) {
+  list.sort(reports, fn(a, b) { string.compare(order_of(a), order_of(b)) })
+  |> list.last
+}
+
+/// The date, then the number with zeros before it, so that the order of the
+/// texts is the order of the reports.
+fn order_of(made: Made) -> String {
+  made.date <> "-" <> string.pad_start(int.to_string(made.number), 9, "0")
+}
+
+/// The path of a new report of today.
+pub fn next_path(today: String, reports: List(Made)) -> String {
+  let numbers =
+    list.filter(reports, fn(made) { made.date == today })
+    |> list.map(fn(made) { made.number })
+  case list.reduce(numbers, int.max) {
+    Error(Nil) -> folder <> "/" <> today <> ".html"
+    Ok(highest) ->
+      folder <> "/" <> today <> "-" <> int.to_string(highest + 1) <> ".html"
+  }
+}
+
+fn start(files: Files) -> Result(Start, String) {
+  case newest(made(files)) {
+    Error(Nil) -> Ok(FirstCommit)
+    Ok(report) ->
+      case files.read(report.path) |> result.map(commit_in) {
+        Ok(Some(named)) ->
+          git.commit_of(files, named)
+          |> result.map(Since(report, _))
+          |> result.replace_error(
+            report.path
+            <> " names the commit "
+            <> named
+            <> ", which git does not have. Correct the commit in that report, or delete the report.",
+          )
+        // A report with no line of its commit: the history starts again.
+        Ok(None) | Error(Nil) -> Ok(FirstCommit)
+      }
+  }
+}
+
+const commit_mark = "<meta name=\"emrys-commit\" content=\""
+
+/// The commit that a report names in its head.
+pub fn commit_in(text: String) -> Option(String) {
+  case string.split_once(text, commit_mark) {
+    Ok(#(_, rest)) ->
+      case string.split_once(rest, "\"") {
+        Ok(#(id, _)) if id != "" -> Some(id)
+        _ -> None
+      }
+    Error(Nil) -> None
+  }
+}
+
+/// The briefs of the working tree, then each brief that is only on its
+/// planning branch: not in the working tree, and never closed.
+fn in_work(files: Files) -> List(InWork) {
+  let step = fn(item, waits) { InWork(item, who(item, waits)) }
+  let here =
+    checks.brief_texts(files)
+    |> list.map(fn(item) { step(item, !files.on_main(brief.path(item))) })
+  let names = list.map(here, fn(work) { brief.name(work.brief) })
+  let closed =
+    git.deleted(files, None, brief_folder)
+    |> list.map(fn(deleted) { brief.name_of(deleted.1) })
+  let plans =
+    brief_advance.in_folder(
+      settings.branch_prefix(settings.read(files)),
+      "plan",
+    )
+  let planned =
+    git.branches_in(files, plans)
+    |> list.filter_map(fn(branch) {
+      let name = string.drop_start(branch, string.length(plans) + 1)
+      let path = brief_folder <> "/" <> name <> ".md"
+      case list.contains(names, name) || list.contains(closed, name) {
+        True -> Error(Nil)
+        False ->
+          git.file_at(files, branch, path)
+          |> result.map(fn(text) { step(brief.parse(path, text), True) })
+      }
+    })
+  list.append(here, planned)
+}
+
+/// The words of the line "who" of the step of a brief, to the first full
+/// stop.
+fn who(item: Brief, waits: Bool) -> String {
+  feature_work.shape()
+  |> kind.step(brief.status(item), brief.name(item), waits)
+  |> result.unwrap([])
+  |> list.find_map(fn(line) {
+    case line {
+      "who" <> rest -> Ok(string.trim(rest))
+      _ -> Error(Nil)
+    }
+  })
+  |> result.unwrap("")
+  |> fn(words) {
+    case string.split_once(words, ".") {
+      Ok(#(first, _)) -> first
+      Error(Nil) -> words
+    }
+  }
+}
+
+/// The paths of the records with the status proposed.
+fn proposed(files: Files) -> List(String) {
+  files.list(record.folder)
+  |> list.filter(string.ends_with(_, ".md"))
+  |> list.sort(string.compare)
+  |> list.filter(fn(path) {
+    files.read(path) |> result.map(record.is_proposed) |> result.unwrap(False)
+  })
+}
+
+// The page
+
+/// The template with each mark replaced by its part.
+pub fn page(read: Read, frame: String) -> String {
+  [
+    #("title", text("Cycle report of " <> read.today)),
+    #("commit", commit_line(read.last_commit)),
+    #("period", text(period(read))),
+    #("waiting", inline(waiting(read))),
+    #("shipped", inline(shipped(read))),
+    #("in-work", inline(in_work_section(read))),
+    #("next", inline(next(read))),
+  ]
+  |> list.fold(frame, fn(page, part) {
+    string.replace(page, "<!-- emrys:" <> part.0 <> " -->", part.1)
+  })
+}
+
+fn inline(node: Node) -> String {
+  nakai.to_inline_string(node)
+}
+
+fn text(words: String) -> String {
+  inline(html.Text(words))
+}
+
+fn commit_line(id: String) -> String {
+  inline(
+    html.LeafElement("meta", [
+      attr.Attr("name", "emrys-commit"),
+      attr.Attr("content", id),
+    ]),
+  )
+}
+
+fn period(read: Read) -> String {
+  case read.start {
+    FirstCommit ->
+      "From the first commit to "
+      <> read.today
+      <> " · up to "
+      <> short(read.last_commit)
+    Since(report:, commit:) ->
+      report.date
+      <> " to "
+      <> read.today
+      <> " · "
+      <> short(commit)
+      <> " to "
+      <> short(read.last_commit)
+  }
+}
+
+fn feature_of(read: Read, item: Brief) -> Result(Feature, Nil) {
+  case brief.feature(item) {
+    brief.OfFeature(id) -> list.find(read.map, fn(f) { f.id == id })
+    brief.Maintenance | brief.NoFeature -> Error(Nil)
+  }
+}
+
+fn is_shipped(feature: Feature) -> Bool {
+  feature.horizon == feature_map.Shipped
+}
+
+/// Each closed brief whose feature is not shipped today, and each record
+/// that is proposed.
+pub fn waiting_items(read: Read) -> List(String) {
+  let results =
+    list.filter_map(read.closed, fn(closed) {
+      use feature <- result.try(feature_of(read, closed))
+      case is_shipped(feature) {
+        True -> Error(Nil)
+        False ->
+          Ok(
+            "The Product Owner accepts the result of \""
+            <> feature.name
+            <> "\" ("
+            <> brief.name(closed)
+            <> ")",
+          )
+      }
+    })
+  let records =
+    list.map(read.proposed, fn(path) { who_accepts(read, path) <> path })
+  list.append(results, records)
+}
+
+/// Who accepts a record, by its level: the Product Owner for the product,
+/// the owner of an area for its area (or the Product Owner, with none), and
+/// the architect for a stack or a feature.
+fn who_accepts(read: Read, path: String) -> String {
+  case
+    string.split(string.drop_start(path, string.length(record.folder) + 1), "/")
+  {
+    ["product", ..] -> "The Product Owner accepts "
+    ["areas", area, ..] ->
+      case read.owners(area) {
+        Some(owner) -> owner <> " accepts "
+        None -> "The Product Owner accepts "
+      }
+    _ -> "The architect accepts "
+  }
+}
+
+fn waiting(read: Read) -> Node {
+  list_or(waiting_items(read), "Nothing waits for a person.")
+}
+
+fn list_or(items: List(String), nothing: String) -> Node {
+  case items {
+    [] -> html.p_text([attr.class("note")], nothing)
+    _ -> html.ul([], list.map(items, html.li_text([], _)))
+  }
+}
+
+/// The features that are shipped today and were not at the start, with
+/// their outcomes.
+pub fn newly_shipped(read: Read) -> List(Feature) {
+  list.filter(read.map, fn(feature) {
+    is_shipped(feature)
+    && !list.any(read.map_at_start, fn(before) {
+      before.id == feature.id && is_shipped(before)
+    })
+  })
+}
+
+/// "<feature name> (<brief>)" for each closed brief of a feature that is
+/// shipped today.
+pub fn changed(read: Read) -> List(String) {
+  list.filter_map(read.closed, fn(closed) {
+    use feature <- result.try(feature_of(read, closed))
+    case is_shipped(feature) {
+      True -> Ok(feature.name <> " (" <> brief.name(closed) <> ")")
+      False -> Error(Nil)
+    }
+  })
+}
+
+fn shipped(read: Read) -> Node {
+  let features = newly_shipped(read)
+  let changes = changed(read)
+  case features, changes {
+    [], [] ->
+      html.p_text([attr.class("note")], "Nothing shipped in this cycle.")
+    _, _ ->
+      html.Fragment(
+        list.flatten([
+          case features {
+            [] -> []
+            _ -> [
+              html.ul(
+                [],
+                list.map(features, fn(feature) {
+                  html.li([], [
+                    html.strong_text([], feature.name),
+                    html.Text(outcome_after(feature)),
+                  ])
+                }),
+              ),
+            ]
+          },
+          case changes {
+            [] -> []
+            _ -> [
+              html.h3_text([], "Changed"),
+              html.ul([], list.map(changes, html.li_text([], _))),
+            ]
+          },
+        ]),
+      )
+  }
+}
+
+fn outcome_after(feature: Feature) -> String {
+  case feature.outcome {
+    "" -> ""
+    outcome -> ": " <> outcome
+  }
+}
+
+/// The rows of "In work": the brief, the name of its feature, its status,
+/// and who does the next step.
+pub fn in_work_rows(read: Read) -> List(List(String)) {
+  list.map(read.in_work, fn(work) {
+    [
+      brief.name(work.brief),
+      case brief.feature(work.brief) {
+        brief.Maintenance -> "Maintenance"
+        brief.NoFeature -> "-"
+        brief.OfFeature(id) ->
+          feature_of(read, work.brief)
+          |> result.map(fn(feature) { feature.name })
+          |> result.unwrap(id)
+      },
+      brief.status(work.brief),
+      work.who,
+    ]
+  })
+}
+
+fn in_work_section(read: Read) -> Node {
+  case in_work_rows(read) {
+    [] -> html.p_text([attr.class("note")], "No brief is in work.")
+    rows ->
+      html.table([], [
+        html.thead([], [
+          html.tr(
+            [],
+            list.map(["Brief", "Feature", "Status", "Next"], html.th_text([], _)),
+          ),
+        ]),
+        html.tbody(
+          [],
+          list.map(rows, fn(row) {
+            html.tr([], list.map(row, html.td_text([], _)))
+          }),
+        ),
+      ])
+  }
+}
+
+/// The features that are "now" with no brief, then the features that are
+/// "next", in the order of the map.
+pub fn next_items(read: Read) -> List(String) {
+  let with_brief =
+    list.filter_map(read.in_work, fn(work) {
+      case brief.feature(work.brief) {
+        brief.OfFeature(id) -> Ok(id)
+        brief.Maintenance | brief.NoFeature -> Error(Nil)
+      }
+    })
+  let now =
+    list.filter(read.map, fn(feature) {
+      feature.horizon == feature_map.Now
+      && !list.contains(with_brief, feature.id)
+    })
+    |> list.map(fn(feature) { feature.name <> ": no brief yet" })
+  let next =
+    list.filter(read.map, fn(feature) { feature.horizon == feature_map.Next })
+    |> list.map(fn(feature) { feature.name <> outcome_after(feature) })
+  list.append(now, next)
+}
+
+fn next(read: Read) -> Node {
+  list_or(next_items(read), "Nothing is next in the map.")
+}

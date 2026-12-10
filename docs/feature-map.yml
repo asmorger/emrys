@@ -133,3 +133,21 @@ features:
     horizon: shipped
     area: find-and-read
     after: [feature, stacks]
+  - id: discovery
+    name: Take a request to the map
+    outcome: A person puts a request in the repository, an agent works it into candidates, and the Product Owner decides which candidates enter the map.
+    horizon: now
+    area: run-a-change
+    after: [notes]
+  - id: foundation
+    name: See what the foundation still needs
+    outcome: A person sees the setup tasks of a repository at two levels, the standards of each stack and the layers of the project, and which are not complete.
+    horizon: next
+    area: set-up
+    after: [ready, stacks]
+  - id: cycle-report
+    name: Report a cycle to the people outside git
+    outcome: A person makes a page that says what shipped since the last report, what is in work, what comes next, and which decisions wait for a person.
+    horizon: next
+    area: find-and-read
+    after: [map, brief]

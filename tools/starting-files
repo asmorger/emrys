@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // starting-files: write app/src/emrys/starting_files.gleam, the texts that
 // `emrys init` writes into a new root (engine record 0030), from the files of
-// this repository: the three templates of templates/, and tools/settings.env
+// this repository: the templates of templates/, and tools/settings.env
 // with each setting written with no value, and with no line "##", a note of
 // this repository. The package of npm is one file. Run it after each change
 // of a template or of the settings. A unit test fails when the module and the
@@ -21,6 +21,16 @@ const map = `# The Feature Map: what we build, and in which order. Each feature 
 # outcome, a horizon (now, next, later or shipped), and the ids of the features that it comes
 # after. emrys map check says what is wrong.
 features: []
+`;
+
+// The instructions file of an agent in a new root. It has no file in this
+// repository: its AGENTS.md describes this repository. The text for an agent
+// itself is what `emrys help --agent` prints, at the version that is installed.
+const agents = `# Agent instructions
+
+This repository uses emrys, a process where agents type and people approve.
+
+Before the first command of emrys, run \`emrys help --agent\`, and read what it prints. Do not guess a command or an option.
 `;
 
 // Each line "NAME=value" becomes "# NAME=": emrys knows no value of a team.
@@ -43,7 +53,12 @@ ${[
   constant("brief", "templates/brief.md", read("templates/brief.md")),
   constant("record", "templates/record.md", read("templates/record.md")),
   constant("finding", "templates/finding.md", read("templates/finding.md")),
+  constant("discovery", "templates/discovery.md", read("templates/discovery.md")),
+  constant("foundation_stack", "templates/foundation-stack.md", read("templates/foundation-stack.md")),
+  constant("foundation_project", "templates/foundation-project.md", read("templates/foundation-project.md")),
+  constant("report", "templates/report.html", read("templates/report.html")),
   constant("settings", "tools/settings.env, with each setting and no value.", settings(read("tools/settings.env"))),
+  constant("agents", "AGENTS.md, which names the instructions that emrys prints.", agents),
 ].join("\n")}`;
 writeFileSync(join(root, "app", "src", "emrys", "starting_files.gleam"), text);
 console.log("starting-files: ok, app/src/emrys/starting_files.gleam");

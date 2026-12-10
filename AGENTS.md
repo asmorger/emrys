@@ -66,7 +66,9 @@ the decisions, and agents do the work between the decisions.
 | Architecture model, in LikeC4, and its gate | `docs/architecture/` (engine record 0015) | Permanent | Architect |
 | Findings: where the process or a command did not work | `docs/findings/` | Permanent, with a status | Anybody records; a person decides the change |
 | Documentation site: written pages, and reference pages generated from emrys | `site/` (engine record 0022) | Permanent. The reference pages are generated when the site is built, and not committed | Architect (the frame), Product Owner (each written page) |
-| Discovery notes | `docs/discovery/` | Temporary. Deleted when it expires. Not a requirement. | Anybody |
+| Foundation checklists: the tasks of the foundation, the standards of each stack and the layers of the project | `docs/foundation/<stack>.md` and `docs/foundation/project.md` (engine record 0033) | Permanent. Optional | Architect |
+| Cycle reports: one page of HTML for people outside git | `docs/reports/<date>.html` (engine record 0034) | Permanent, one file for each cycle. A person reads it, then commits it | Anybody makes it |
+| Discovery notes: a request, and its candidates before they are features | `docs/discovery/<slug>.md` (engine record 0032) | Temporary. Deleted when it expires. Not a requirement. | Anybody; the Product Owner decides which candidates enter the map |
 
 ## The states of a brief
 
@@ -125,6 +127,10 @@ javascript)`.
 | A person made a decision: do the bookkeeping | `emrys brief advance <name> --by "<person>"` |
 | Keep a reason | `emrys record new <level> <slug> [id]` |
 | End a change | `emrys brief close <name>` |
+| A request that is not a feature of the map yet | `emrys discovery new <slug>`, then the skill emrys-discover |
+| Which discovery notes wait? | `emrys discovery list` |
+| Which tasks of the foundation are open? | `emrys foundation list` |
+| What shipped, what is in work, what waits, for people outside git? | `emrys cycle report` |
 | Something in the process did not work | `emrys finding new <slug>` |
 | Is the repository ready? | `emrys ready` |
 
@@ -168,6 +174,7 @@ one question of that decision.
 | Implement | `.agents/skills/emrys-implement/SKILL.md` | Status `specified`, on the main branch | It does not stop: it continues with Close |
 | Close | `.agents/skills/emrys-close/SKILL.md` | All specifications pass | The approval of the implementation |
 | Fast-forward | `.agents/skills/emrys-fast-forward/SKILL.md` | A request from the Product Owner, who asks for this route | One review of Part 1, Part 2 and the pending specifications, for the Product Owner |
+| Discover | `.agents/skills/emrys-discover/SKILL.md` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
 
 ## From one step to the next
 
@@ -212,8 +219,11 @@ person merges it.
 - **Each specification belongs to a feature.** Each specification file
   carries a feature id of the map. `emrys check` fails for a file
   with no id.
-- **A discovery note expires.** When its last increment merges, delete
-  it. The version history keeps it.
+- **A discovery note expires.** A note with candidates expires when
+  each candidate has an ending, `feature <id>` or `dropped: <reason>`:
+  `emrys check` warns. A note with no candidates expires when its last
+  increment merges. Delete an expired note. The version history keeps
+  it.
 - **No orchestration.** Do one step. Do not start a second agent to do
   work, write files, or make decisions. A read-only helper is allowed:
   one that only fetches or searches documentation, when you have no
@@ -236,7 +246,10 @@ complete.
 The technical foundation, defects, and engineering hygiene are outside
 the brief process. A person supplies the foundation first.
 Do not build or change the foundation unless a person in the architect
-role asks for that.
+role asks for that. A team can list the tasks of its foundation in
+`docs/foundation` (`emrys foundation new <level>`): `emrys ready` names
+each checklist with an item that has no ending. emrys reads the ending
+of an item, and does not check that the item is true.
 
 A rename of the product, or another change that crosses all features
 with no new intent, is a change by the architect on the explicit word of

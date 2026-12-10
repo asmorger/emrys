@@ -46,14 +46,26 @@ pub fn tests() {
     "The starting files of a root",
     feature("init", [
       it(
-        "the module of the starting files: the same templates as templates/brief.md, templates/record.md and templates/finding.md (run node tools/starting-files after a change)",
+        "the module of the starting files: the same templates as templates/brief.md, templates/record.md, templates/finding.md, templates/discovery.md, templates/foundation-stack.md, templates/foundation-project.md and templates/report.html (run node tools/starting-files after a change)",
         fn() {
-          [starting_files.brief, starting_files.record, starting_files.finding]
+          [
+            starting_files.brief,
+            starting_files.record,
+            starting_files.finding,
+            starting_files.discovery,
+            starting_files.foundation_stack,
+            starting_files.foundation_project,
+            starting_files.report,
+          ]
           |> should
           |> be_equal([
             read("templates/brief.md"),
             read("templates/record.md"),
             read("templates/finding.md"),
+            read("templates/discovery.md"),
+            read("templates/foundation-stack.md"),
+            read("templates/foundation-project.md"),
+            read("templates/report.html"),
           ])
           |> or_fail_with(
             "app/src/emrys/starting_files.gleam should have the texts of templates/: run node tools/starting-files",
@@ -106,7 +118,7 @@ pub fn tests() {
           cli.run(["init"], files)
           |> should
           |> be_equal(cli.Report(
-            "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nFAIL  could not write templates/record.md\nok    wrote templates/finding.md\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep",
+            "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nFAIL  could not write templates/record.md\nok    wrote templates/finding.md\nok    wrote templates/discovery.md\nok    wrote templates/foundation-stack.md\nok    wrote templates/foundation-project.md\nok    wrote templates/report.html\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nok    wrote docs/discovery/.gitkeep\nok    wrote AGENTS.md",
           ))
           |> or_fail_with("a write that fails should be a fault")
         },

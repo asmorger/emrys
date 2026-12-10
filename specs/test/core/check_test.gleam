@@ -103,7 +103,7 @@ pub fn tests() {
         |> have_exit_code(2)
         |> be_a_refusal()
         |> be_equal(
-          "\"check --other\" is not a command of emrys. Run \"emrys help\" to see the commands.",
+          "\"--other\" is not an option of \"emrys check\". Its options: --changed. Run \"emrys help check\" to see its form.",
         )
         |> or_fail_with("an unknown option should be refused")
       }),

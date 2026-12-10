@@ -1,7 +1,9 @@
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
-import support/files.{no_files}
+import emrys/commands
+import gleam/string
+import support/files.{files, no_files}
 import support/outcome.{be_a_refusal, be_an_answer, have_exit_code}
 import support/spec.{feature}
 
@@ -326,6 +328,80 @@ pub fn tests() {
             "  [area]  The id of an area of the map. Only its work.",
           )
           |> or_fail_with("the help should give the area")
+        },
+      ),
+      it(
+        "emrys map next --json refuses with exit code 2, and reads no area: \"--json\" is not an option of \"emrys map next\". It has no options. Run \"emrys help map next\" to see its form.",
+        fn() {
+          cli.run(["map", "next", "--json"], no_files())
+          |> should
+          |> have_exit_code(2)
+          |> be_a_refusal()
+          |> be_equal(
+            "\"--json\" is not an option of \"emrys map next\". It has no options. Run \"emrys help map next\" to see its form.",
+          )
+          |> or_fail_with("--json should not be read as an area")
+        },
+      ),
+      it(
+        "emrys feature specs usage --json refuses with exit code 2, and names the options of the command: \"--json\" is not an option of \"emrys feature specs\". Its options: --all. Run \"emrys help feature specs\" to see its form.",
+        fn() {
+          cli.run(["feature", "specs", "usage", "--json"], no_files())
+          |> should
+          |> have_exit_code(2)
+          |> be_a_refusal()
+          |> be_equal(
+            "\"--json\" is not an option of \"emrys feature specs\". Its options: --all. Run \"emrys help feature specs\" to see its form.",
+          )
+          |> or_fail_with("the refusal should name --all")
+        },
+      ),
+      it(
+        "emrys map render --json refuses with exit code 2, as an option and not as a command: \"--json\" is not an option of \"emrys map render\". It has no options. Run \"emrys help map render\" to see its form.",
+        fn() {
+          cli.run(["map", "render", "--json"], no_files())
+          |> should
+          |> have_exit_code(2)
+          |> be_a_refusal()
+          |> be_equal(
+            "\"--json\" is not an option of \"emrys map render\". It has no options. Run \"emrys help map render\" to see its form.",
+          )
+          |> or_fail_with("--json should be refused as an option")
+        },
+      ),
+      it(
+        "emrys spec search --by is not refused: it searches the specification files for the word \"--by\", because the word of a search is free text",
+        fn() {
+          cli.run(
+            ["spec", "search", "--by"],
+            files([
+              #("specs/test/core/a_test.gleam", "advance needs --by\n"),
+            ]),
+          )
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal("specs/test/core/a_test.gleam:1:advance needs --by")
+          |> or_fail_with("--by should be the word of the search")
+        },
+      ),
+      it(
+        "emrys help --agent gives the text for an agent, with exit code 0, in this order: the title \"emrys: instructions for an agent\"; \"Agents type, people approve. Type the decision of a person only on their explicit word, and name them with --by.\"; \"Do not guess a command or an option. Each command is in the list below, and \"emrys help <command>\" gives its form.\"; the four commands to start with, emrys ready, emrys map next, emrys brief next <name> and emrys context <name>, each with its description; the list of commands and the exit codes of emrys help; \"Only \"emrys help --json\" answers in JSON. Each other command answers in text.\"; \"When a command or a skill does not work, run \"emrys finding new <slug>\".\"",
+        fn() {
+          let assert [_, list] =
+            string.split(commands.list_text(), commands.title <> "\n\n")
+          let assert [commands_and_codes, _] =
+            string.split(list, "\n\nRun \"emrys help <command>\"")
+          cli.run(["help", "--agent"], no_files())
+          |> should
+          |> have_exit_code(0)
+          |> be_an_answer()
+          |> be_equal(
+            "emrys: instructions for an agent\n\nAgents type, people approve. Type the decision of a person only on their explicit word, and name them with --by.\nDo not guess a command or an option. Each command is in the list below, and \"emrys help <command>\" gives its form.\n\nStart with these commands:\n  emrys ready                     Check the conditions of the repository.\n  emrys map next [area]           Print which work can start now.\n  emrys brief next <name>         Print the next step for a brief.\n  emrys context <name>            Print the files to read for a brief or a feature.\n\nEach command:\n"
+            <> commands_and_codes
+            <> "\n\nOnly \"emrys help --json\" answers in JSON. Each other command answers in text.\nWhen a command or a skill does not work, run \"emrys finding new <slug>\".",
+          )
+          |> or_fail_with("the text should give each part, in this order")
         },
       ),
     ]),

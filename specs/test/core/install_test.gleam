@@ -1,8 +1,11 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/list
+import gleam/result
 import gleam/string
-import support/install.{Installed, install, skills_in, where, which, wrote}
+import support/install.{
+  Installed, install, skills_in, uninstall, where, which, wrote,
+}
 import support/spec.{feature}
 
 const map = #("repository/docs/feature-map.yml", "features: []\n")
@@ -12,7 +15,7 @@ pub fn tests() {
     "emrys install",
     feature("skills", [
       it(
-        "install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close and emrys-fast-forward to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
+        "install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward and emrys-discover to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
         fn() {
           install([], "repository", [Ok("profile"), Ok(".claude")])
           |> should
@@ -29,7 +32,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project and .agents, at the root of a repository: writes the six skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
+        "install, project and .agents, at the root of a repository: writes the seven skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
         fn() {
           // The test fails at any call of git.
           install([map], "repository", [Ok("2"), Ok("1")])
@@ -47,7 +50,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project, in the subfolder repo/app of a repository: writes the six skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
+        "install, project, in the subfolder repo/app of a repository: writes the seven skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
         fn() {
           let installed =
             install([map], "repository/app", [Ok("project"), Ok(".agents")])
@@ -190,6 +193,51 @@ pub fn tests() {
             4,
           ))
           |> or_fail_with("no answer should write nothing")
+        },
+      ),
+      it(
+        "install, profile and .claude: writes emrys-discover as the seventh skill, to ~/.claude/skills/emrys-discover/SKILL.md, after emrys-fast-forward, and uninstall removes it with the other six",
+        fn() {
+          let installed =
+            install([], "repository", [Ok("profile"), Ok(".claude")])
+          let uninstalled =
+            uninstall(installed.files, "repository", [
+              Ok("profile"),
+              Ok(".claude"),
+            ])
+          #(
+            string.split(installed.text, "\n") |> list.drop(5) |> list.take(2),
+            list.key_find(
+              installed.files,
+              "home/.claude/skills/emrys-discover/SKILL.md",
+            )
+              |> result.is_ok,
+            string.split(uninstalled.text, "\n")
+              |> list.filter(string.starts_with(_, "ok    removed")),
+            uninstalled.files,
+          )
+          |> should
+          |> be_equal(
+            #(
+              [
+                "ok    wrote <root>/home/.claude/skills/emrys-fast-forward/SKILL.md",
+                "ok    wrote <root>/home/.claude/skills/emrys-discover/SKILL.md",
+              ],
+              True,
+              list.map(
+                [
+                  "emrys-brief", "emrys-plan", "emrys-specify",
+                  "emrys-implement", "emrys-close", "emrys-fast-forward",
+                  "emrys-discover",
+                ],
+                fn(name) { "ok    removed <root>/home/.claude/skills/" <> name },
+              ),
+              [],
+            ),
+          )
+          |> or_fail_with(
+            "emrys-discover should be the seventh skill, and uninstall should remove it",
+          )
         },
       ),
     ]),

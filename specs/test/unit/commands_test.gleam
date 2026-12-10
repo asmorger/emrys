@@ -47,11 +47,13 @@ pub fn tests() {
         commands.BriefNext,
         commands.BriefStatus,
         commands.Context,
+        commands.DiscoveryNew,
         commands.FeatureCheck,
         commands.FeaturePending,
         commands.FeatureReport,
         commands.FeatureSpecs,
         commands.FindingNew,
+        commands.FoundationNew,
         commands.Init,
         commands.Ready,
         commands.RecordNew,
@@ -66,11 +68,13 @@ pub fn tests() {
         "Use: emrys brief next <name>",
         "Use: emrys brief status <name> <proposed|accepted|specified>",
         "Use: emrys context <brief name or feature id>",
+        "Use: emrys discovery new <slug>",
         "Use: emrys feature check <feature>",
         "Use: emrys feature pending <feature>",
         "Use: emrys feature report [feature]",
         "Use: emrys feature specs <feature> [--all]",
         "Use: emrys finding new <slug>",
+        "Use: emrys foundation new <level>",
         "Use: emrys init",
         "Use: emrys ready",
         "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
@@ -83,7 +87,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(15)
+      |> be_equal(17)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -118,6 +122,9 @@ pub fn tests() {
   emrys check [--changed]         Run all checks. With --changed, a fault in a file
                                   that is not changed is a warning.
   emrys context <name>            Print the files to read for a brief or a feature.
+  emrys cycle report              Write the report of the cycle since the last report.
+  emrys discovery list            Print the discovery notes and their state.
+  emrys discovery new <slug>      Create a discovery note from the template.
   emrys feature check <feature>   Compare the results of a feature with the map.
   emrys feature pending <feature>
                                   Print the specifications with no code.
@@ -128,11 +135,15 @@ pub fn tests() {
                                   also its tests and recorded cases.
   emrys finding list              Print the findings and their status.
   emrys finding new <slug>        Create a finding from the template.
-  emrys help [command ...] [--json]
+  emrys foundation list           Print each item of the foundation checklists, with its ending.
+  emrys foundation new <level>    Create the foundation checklist of a level from its template.
+  emrys help [command ...] [--json] [--agent]
                                   List the commands, or the help of one command.
                                   With --json, the commands as an OpenCLI document.
+                                  With --agent, the instructions for an agent.
   emrys init                      Write the starting files of a root of emrys in the
-                                  current folder: the map, the templates and the settings.
+                                  current folder: the map, the templates, the settings
+                                  and AGENTS.md.
   emrys install                   Write the skills of emrys for your agent. It asks
                                   where, and which folder structure.
   emrys map check                 Check the Feature Map.

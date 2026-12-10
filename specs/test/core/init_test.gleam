@@ -12,20 +12,32 @@ const wrote =
 ok    wrote templates/brief.md
 ok    wrote templates/record.md
 ok    wrote templates/finding.md
+ok    wrote templates/discovery.md
+ok    wrote templates/foundation-stack.md
+ok    wrote templates/foundation-project.md
+ok    wrote templates/report.html
 ok    wrote tools/settings.env
 ok    wrote docs/briefs/.gitkeep
 ok    wrote docs/findings/.gitkeep
+ok    wrote docs/discovery/.gitkeep
+ok    wrote AGENTS.md
 Next: emrys ready"
 
 /// Each starting file, with its text, by its path.
 fn started() -> List(#(String, String)) {
   [
+    #("AGENTS.md", starting_files.agents),
     #("docs/briefs/.gitkeep", ""),
+    #("docs/discovery/.gitkeep", ""),
     #("docs/feature-map.yml", starting_files.map),
     #("docs/findings/.gitkeep", ""),
     #("templates/brief.md", starting_files.brief),
+    #("templates/discovery.md", starting_files.discovery),
     #("templates/finding.md", starting_files.finding),
+    #("templates/foundation-project.md", starting_files.foundation_project),
+    #("templates/foundation-stack.md", starting_files.foundation_stack),
     #("templates/record.md", starting_files.record),
+    #("templates/report.html", starting_files.report),
     #("tools/settings.env", starting_files.settings),
   ]
 }
@@ -44,13 +56,13 @@ pub fn tests() {
     "The start of a root of emrys",
     feature("init", [
       it(
-        "init, in an empty folder: writes docs/feature-map.yml, templates/brief.md, templates/record.md, templates/finding.md, tools/settings.env, docs/briefs/.gitkeep and docs/findings/.gitkeep, with one ok line for each file, then \"Next: emrys ready\", with exit code 0",
+        "init, in an empty folder: writes docs/feature-map.yml, templates/brief.md, templates/record.md, templates/finding.md, templates/discovery.md, templates/foundation-stack.md, templates/foundation-project.md, templates/report.html, tools/settings.env, docs/briefs/.gitkeep, docs/findings/.gitkeep, docs/discovery/.gitkeep and AGENTS.md, with one ok line for each file, then \"Next: emrys ready\", with exit code 0",
         fn() {
           let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
           #(list.map(outcomes, result), files)
           |> should
           |> be_equal(#([#(wrote, 0)], started()))
-          |> or_fail_with("init should write the seven starting files")
+          |> or_fail_with("init should write each starting file")
         },
       ),
       it(
@@ -150,6 +162,125 @@ pub fn tests() {
             list.key_set(started(), team.0, team.1),
           ))
           |> or_fail_with("init should keep the template of the team")
+        },
+      ),
+      it(
+        "init, in an empty folder: also writes AGENTS.md, with the line \"ok    wrote AGENTS.md\". The file has the title \"Agent instructions\" and two sentences: \"This repository uses emrys, a process where agents type and people approve.\" and \"Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\"",
+        fn() {
+          let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
+          #(
+            list.map(outcomes, fn(outcome) {
+              string.contains(result(outcome).0, "\nok    wrote AGENTS.md\n")
+            }),
+            list.key_find(files, "AGENTS.md"),
+          )
+          |> should
+          |> be_equal(#(
+            [True],
+            Ok(
+              "# Agent instructions\n\nThis repository uses emrys, a process where agents type and people approve.\n\nBefore the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\n",
+            ),
+          ))
+          |> or_fail_with("init should write the instructions of an agent")
+        },
+      ),
+      it(
+        "init, in a folder with an AGENTS.md of the team and no map: says \"kept  AGENTS.md\", its text does not change, and below that line: Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\".",
+        fn() {
+          let team = #("AGENTS.md", "# The instructions of the team\n")
+          let Runs(outcomes:, files:) = in_new_folder([team], [["init"]])
+          #(list.map(outcomes, result), files)
+          |> should
+          |> be_equal(#(
+            [
+              #(
+                string.replace(
+                  wrote,
+                  "ok    wrote AGENTS.md",
+                  "kept  AGENTS.md\n      Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\".",
+                ),
+                0,
+              ),
+            ],
+            list.key_set(started(), team.0, team.1),
+          ))
+          |> or_fail_with("init should keep the instructions of the team")
+        },
+      ),
+      it(
+        "init, in an empty folder: also writes templates/discovery.md and docs/discovery/.gitkeep, with the lines \"ok    wrote templates/discovery.md\" and \"ok    wrote docs/discovery/.gitkeep\"",
+        fn() {
+          let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
+          let assert [outcome] = outcomes
+          let #(text, _) = result(outcome)
+          #(
+            list.filter(string.split(text, "\n"), string.contains(
+              _,
+              "discovery",
+            )),
+            list.key_find(files, "templates/discovery.md"),
+            list.key_find(files, "docs/discovery/.gitkeep"),
+          )
+          |> should
+          |> be_equal(#(
+            [
+              "ok    wrote templates/discovery.md",
+              "ok    wrote docs/discovery/.gitkeep",
+            ],
+            Ok(starting_files.discovery),
+            Ok(""),
+          ))
+          |> or_fail_with("init should write the files of the discovery notes")
+        },
+      ),
+      it(
+        "init, in an empty folder: also writes templates/foundation-stack.md and templates/foundation-project.md, with the lines \"ok    wrote templates/foundation-stack.md\" and \"ok    wrote templates/foundation-project.md\", and writes no checklist: emrys ready after it has no section of the foundation",
+        fn() {
+          let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
+          let assert [outcome] = outcomes
+          let #(text, _) = result(outcome)
+          #(
+            list.filter(string.split(text, "\n"), string.contains(
+              _,
+              "foundation",
+            )),
+            list.filter(files, fn(file) {
+              string.starts_with(file.0, "docs/foundation")
+            }),
+            list.key_find(files, "templates/foundation-stack.md"),
+            list.key_find(files, "templates/foundation-project.md"),
+          )
+          |> should
+          |> be_equal(#(
+            [
+              "ok    wrote templates/foundation-stack.md",
+              "ok    wrote templates/foundation-project.md",
+            ],
+            [],
+            Ok(starting_files.foundation_stack),
+            Ok(starting_files.foundation_project),
+          ))
+          |> or_fail_with(
+            "init should write the two templates and no checklist",
+          )
+        },
+      ),
+      it(
+        "init, in an empty folder: also writes templates/report.html, with the line \"ok    wrote templates/report.html\"",
+        fn() {
+          let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
+          let assert [outcome] = outcomes
+          let #(text, _) = result(outcome)
+          #(
+            list.filter(string.split(text, "\n"), string.contains(_, "report")),
+            list.key_find(files, "templates/report.html"),
+          )
+          |> should
+          |> be_equal(#(
+            ["ok    wrote templates/report.html"],
+            Ok(starting_files.report),
+          ))
+          |> or_fail_with("init should write the template of the report")
         },
       ),
       it("init now: refused with \"Use: emrys init\", with exit code 2", fn() {

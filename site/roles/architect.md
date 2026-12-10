@@ -48,6 +48,11 @@ their test adapters, their records, the model and the gate. `emrys ready`
 lists what is missing. This is outside the brief process, and usually
 your work.
 
+A foundation checklist lists the tasks underneath, such as secrets,
+logging or the rules for personal data, for each stack and for the
+project. You own it, and each item gets an ending. See
+[Starting a new project](/guide/new-project#_3-the-foundation-checklist).
+
 ## Read next
 
 - [Test adapters](/guide/adapters) and [Settings](/reference/settings).

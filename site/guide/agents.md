@@ -7,7 +7,11 @@ instructions file, and one skill for each step of the process.
 
 `AGENTS.md`, at the root of the repository, is the first file that an
 agent reads. It describes the repository, the process, the commands and
-the rules. The most important rules:
+the rules. `emrys init` writes a short one, which sends an agent to
+`emrys help --agent`: the commands and the rule of the process, as the
+installed emrys prints them
+([Start a repository with emrys](/reference/features/init),
+[Commands](/reference/commands)). The most important rules:
 
 - **Agents type, people approve.** An agent types a decision only on the
   explicit word of the person who owns it, and names that person in the
@@ -38,6 +42,7 @@ them as a plugin, from the package of npm
 | Implement | `emrys-implement` | Status `specified` | It continues with Close |
 | Close | `emrys-close` | All specifications pass | The approval of the implementation |
 | Fast-forward | `emrys-fast-forward` | A request from the Product Owner, who asks for this route | One review of the brief, the plan and the page of pending specifications |
+| Discover | `emrys-discover` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
 
 ## The fast-forward
 

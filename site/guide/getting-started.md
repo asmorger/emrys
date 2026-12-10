@@ -73,8 +73,9 @@ and remove is on the page [Install in your harness](/guide/harnesses).
 ## Prepare your repository
 
 A repository needs a few files before the first brief. `emrys init`
-writes the files of the process, the feature map, the templates and the
-settings, in the current folder, and keeps each one that exists. Then
+writes the files of the process, the feature map, the templates, the
+settings and the instructions of an agent, in the current folder, and
+keeps each one that exists. Then
 emrys tells you which ones are still missing:
 
 ```sh
@@ -88,12 +89,16 @@ Each `todo` line names one item. In short, a repository has:
 - **A feature map**, `docs/feature-map.yml`: the features, their order
   and their horizon. A large product can split it into
   [areas](./areas).
-- **The templates** of a brief, a record and a finding, in `templates/`.
+- **The templates** of a brief, a record, a finding, a discovery note,
+  a cycle report and the two foundation checklists, in `templates/`.
   `emrys init` writes them.
 - **The settings**, `tools/settings.env`: the stacks, where their
   specifications are, and the command of each test adapter. `emrys init`
   writes each setting with no value, and explains it. See
   [Settings](/reference/settings).
+- **The instructions of an agent**, `AGENTS.md`: it sends an agent to
+  `emrys help --agent`. `emrys init` writes it, or names the line to add
+  to yours. See [Working with an agent](./agents).
 - **A test adapter for each stack**: see [Test adapters](./adapters).
 - **A record for each stack** that says how a specification carries its
   feature id, and how a pending specification is written.
@@ -116,5 +121,7 @@ emrys map next
 3. Follow it with `emrys brief next <name>`. It names the next step, the
    person who decides, and the skill that an agent follows.
 
-[The process](./process) explains each step. The [Ready](/reference/features/ready)
+[The process](./process) explains each step. [Starting a new
+project](./new-project) follows a new project further: the foundation
+checklist, the first requests, and the first report. The [Ready](/reference/features/ready)
 and [Brief](/reference/features/brief) pages give what the commands do.

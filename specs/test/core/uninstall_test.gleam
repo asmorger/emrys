@@ -16,7 +16,7 @@ pub fn tests() {
     "emrys uninstall",
     feature("skills", [
       it(
-        "uninstall, profile and .claude, the six skills the same as the skills of emrys: removes the six folders ~/.claude/skills/emrys-<name>, prints one ok line for each removed skill and then a line that names the folder, with exit code 0, and changes nothing outside those six folders",
+        "uninstall, profile and .claude, the seven skills the same as the skills of emrys: removes the seven folders ~/.claude/skills/emrys-<name>, prints one ok line for each removed skill and then a line that names the folder, with exit code 0, and changes nothing outside those seven folders",
         fn() {
           uninstall([settings, ..skills_in(skills)], "repository", [
             Ok("profile"),
@@ -129,7 +129,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, the skills folder is empty after the six are removed: keeps the empty skills folder and its parents, with exit code 0",
+        "uninstall, the skills folder is empty after the seven are removed: keeps the empty skills folder and its parents, with exit code 0",
         fn() {
           let uninstalled =
             uninstall(skills_in("repository/.agents/skills"), "repository", [
