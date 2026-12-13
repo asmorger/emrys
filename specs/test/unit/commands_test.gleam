@@ -45,6 +45,7 @@ pub fn tests() {
         commands.BriefClose,
         commands.BriefNew,
         commands.BriefNext,
+        commands.BriefPending,
         commands.BriefStatus,
         commands.Context,
         commands.DiscoveryNew,
@@ -57,6 +58,7 @@ pub fn tests() {
         commands.Init,
         commands.Ready,
         commands.RecordNew,
+        commands.Role,
         commands.SpecSearch,
       ]
       |> list.map(commands.use_form)
@@ -66,6 +68,7 @@ pub fn tests() {
         "Use: emrys brief close <name>",
         "Use: emrys brief new <name> [feature]",
         "Use: emrys brief next <name>",
+        "Use: emrys brief pending <name>",
         "Use: emrys brief status <name> <proposed|accepted|specified>",
         "Use: emrys context <brief name or feature id>",
         "Use: emrys discovery new <slug>",
@@ -78,6 +81,7 @@ pub fn tests() {
         "Use: emrys init",
         "Use: emrys ready",
         "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys role [product-owner|developer]",
         "Use: emrys spec search <word>",
       ])
       |> or_fail_with("the forms of a refusal are the forms before the table")
@@ -87,7 +91,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(17)
+      |> be_equal(19)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -117,6 +121,8 @@ pub fn tests() {
   emrys brief new <name> [feature]
                                   Create a brief from the template.
   emrys brief next <name>         Print the next step for a brief.
+  emrys brief pending <name>      Write the pending specifications of the feature into
+                                  the brief, for a Product Owner. A developer runs it.
   emrys brief status <name> <status>
                                   Change the status of a brief to the next one.
   emrys check [--changed]         Run all checks. With --changed, a fault in a file
@@ -153,6 +159,9 @@ pub fn tests() {
   emrys record check [file ...]   Check some records, or all records.
   emrys record new <level> <slug> [id]
                                   Create a record from the template.
+  emrys role [product-owner|developer]
+                                  Print or set your role on this computer: developer,
+                                  or product-owner, which needs no tool of a stack.
   emrys spec check                Check the feature id of each specification file.
   emrys spec search <word>        Search the specification files, case ignored.
   emrys uninstall                 Remove the skills of emrys. It asks where, and which

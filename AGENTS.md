@@ -67,7 +67,7 @@ the decisions, and agents do the work between the decisions.
 | Findings: where the process or a command did not work | `docs/findings/` | Permanent, with a status | Anybody records; a person decides the change |
 | Documentation site: written pages, and reference pages generated from emrys | `site/` (engine record 0022) | Permanent. The reference pages are generated when the site is built, and not committed | Architect (the frame), Product Owner (each written page) |
 | Foundation checklists: the tasks of the foundation, the standards of each stack and the layers of the project | `docs/foundation/<stack>.md` and `docs/foundation/project.md` (engine record 0033) | Permanent. Optional | Architect |
-| Cycle reports: one page of HTML for people outside git | `docs/reports/<date>.html` (engine record 0034) | Permanent, one file for each cycle. A person reads it, then commits it | Anybody makes it |
+| Cycle reports: one page of HTML for people outside git | `docs/reports/cycle/<date>.html` (engine records 0034 and 0038) | Permanent, one file for each cycle. A person reads it, then commits it | Anybody makes it |
 | Discovery notes: a request, and its candidates before they are features | `docs/discovery/<slug>.md` (engine record 0032) | Temporary. Deleted when it expires. Not a requirement. | Anybody; the Product Owner decides which candidates enter the map |
 
 ## The states of a brief
@@ -175,6 +175,7 @@ one question of that decision.
 | Close | `.agents/skills/emrys-close/SKILL.md` | All specifications pass | The approval of the implementation |
 | Fast-forward | `.agents/skills/emrys-fast-forward/SKILL.md` | A request from the Product Owner, who asks for this route | One review of Part 1, Part 2 and the pending specifications, for the Product Owner |
 | Discover | `.agents/skills/emrys-discover/SKILL.md` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
+| Survey | `.agents/skills/emrys-survey/SKILL.md` | An upstream source of requirements that has a structure | The question "Is this survey correct?", for the person who knows the source |
 
 ## From one step to the next
 

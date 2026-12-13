@@ -9,11 +9,34 @@ description: >
 
 # Discover (from a request to the features of the map)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: the Product Owner, and the person who asked. A discovery note is
 not a requirement. A candidate is not a requirement before it is a
 feature of the map with a brief.
+
+## Talk to the Product Owner
+
+These rules hold for each person who runs this skill, whatever their role.
+
+- Show each part of a brief or of a discovery note formatted for reading: the headings, the goals and the non-goals as lists, and the examples or the candidates as a table. Do not show the text of the file.
+- Run each command yourself. Say its result in one plain sentence: what changed, and what comes next.
+- Do not name a file path, a command, or a word of git (branch, commit, merge, push, pull request), unless the person asks for it.
+- When a command prints a fault or a warning, say what it means for the brief and what the person can decide. Do not show the output of the command.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 

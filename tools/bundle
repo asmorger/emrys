@@ -4,7 +4,9 @@
 //
 // Usage: tools/bundle [v<version>]
 // It also writes build/release/emrys-<version>.tgz, the package of npm, which
-// is also the plugin of Claude Code, Codex and Pi (client record 0006).
+// is also the plugin of Claude Code, Codex and Pi (client record 0006), and
+// for the programs of client record 0007, install.sh, install.ps1 and
+// emrys-v<version>.cjs: tools/programs builds the programs from them.
 //
 // It builds emrys for Node, then esbuild bundles app/bin/emrys.mjs and the
 // Gleam build into build/release/emrys-v<version>.mjs. The version is the one
@@ -59,6 +61,24 @@ esbuild.buildSync({
   logLevel: "warning",
 });
 
+// The programs of client record 0007: tools/programs puts this CommonJS bundle
+// into the Node binary of each system (a single executable of Node 24 runs
+// only CommonJS). The install scripts get the version of the release.
+esbuild.buildSync({
+  entryPoints: [join(root, "app", "bin", "emrys.mjs")],
+  bundle: true,
+  platform: "node",
+  format: "cjs",
+  outfile: join(folder, `emrys-v${version}.cjs`),
+  logLevel: "warning",
+});
+for (const script of ["install.sh", "install.ps1"]) {
+  const text = readFileSync(join(root, "app", "install", script), "utf8");
+  const versioned = text.replace(/0\.0\.0-source/g, version);
+  if (versioned === text) stop(1, `app/install/${script} has no version 0.0.0-source to replace`);
+  writeFileSync(join(folder, script), versioned, { mode: 0o755 });
+}
+
 // The package of npm, emrys-<version>.tgz: the same file as the command emrys
 // (client record 0004). Its package.json is its own: the one at the root is
 // private, for the tools of development. No "engines": emrys refuses no
@@ -84,7 +104,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 writeFileSync(join(npm, "package.json"), json(manifest));
 
 // The package is also the plugin of Claude Code, Codex and Pi (client record
-// 0006): the six skills, copied from .agents/skills, their one home, and a
+// 0006): the skills, copied from .agents/skills, their one home, and a
 // manifest for Claude Code and one for Codex, with the version of the package.
 // Pi reads skills/ with no manifest.
 const skills = join(root, ".agents", "skills");
@@ -113,4 +133,4 @@ const pack = spawnSync("npm", ["pack", "--silent", "--pack-destination", folder]
   shell: process.platform === "win32",
 });
 if (pack.status !== 0) stop(1, "npm pack failed");
-console.log(`bundle: ok, build/release/emrys-v${version}.mjs and build/release/emrys-${version}.tgz`);
+console.log(`bundle: ok, build/release/emrys-v${version}.mjs, emrys-${version}.tgz, emrys-v${version}.cjs, install.sh and install.ps1`);

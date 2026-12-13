@@ -2,11 +2,11 @@
 
 import emrys/brief.{type Brief}
 import emrys/discovery
-import emrys/document
 import emrys/feature_map
 import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/kind
+import emrys/long_sentences
 import emrys/record
 import emrys/report.{type Said, Done, Text, Warned}
 import emrys/settings
@@ -276,15 +276,15 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
   }
   let work = feature_work.kind(feature_ids(files), settings.read(files))
   list.flat_map(paths, fn(path) {
-    case files.read(path) {
+    case brief.read(files, path) {
       Error(Nil) -> [Fault(path <> " does not exist.")]
-      Ok(text) ->
-        case kind.faults(work, text) |> or_trackers(files, text) {
+      Ok(found) ->
+        case brief_faults(work, found) |> or_trackers(files, found) {
           [] -> [
-            Line(Done(path <> " (" <> document.field(text, "Status") <> ")")),
+            Line(Done(path <> " (" <> brief.status(found) <> ")")),
             ..list.append(
-              list.map(kind.notes(work, text), fn(note) { Line(Text(note)) }),
-              case feature_work.part_two_at_draft(text, settings.read(files)) {
+              list.map(kind.notes(work, found), fn(note) { Line(Text(note)) }),
+              case feature_work.part_two_at_draft(found, settings.read(files)) {
                 True -> [
                   Line(Warned(
                     path
@@ -292,7 +292,13 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
                   )),
                 ]
                 False -> []
-              },
+              }
+                |> list.append(
+                  long_sentences.found(brief.text(found))
+                  |> list.map(fn(long) {
+                    Line(Warned(long_sentences.describe(path, long)))
+                  }),
+                ),
             )
           ]
           faults ->
@@ -304,15 +310,20 @@ pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
   })
 }
 
+/// The words of the faults of a brief, for the status that it has.
+fn brief_faults(work: feature_work.Kind, found: Brief) -> List(String) {
+  kind.faults(work, found) |> feature_work.describe_faults
+}
+
 /// With no fault of the kind, the answers of the trackers about the links of
 /// the brief (engine record 0029).
 fn or_trackers(
   faults: List(String),
   files: Files,
-  text: String,
+  found: Brief,
 ) -> List(String) {
-  case faults, feature_work.has_links(text) {
-    [], True -> trackers.ask(files, text, trackers.Check)
+  case faults, feature_work.has_links(found) {
+    [], True -> trackers.ask(files, brief.text(found), trackers.Check)
     _, _ -> faults
   }
 }
@@ -347,7 +358,5 @@ fn all_briefs(files: Files) -> List(String) {
 /// Each brief, in the order of the paths.
 pub fn brief_texts(files: Files) -> List(Brief) {
   all_briefs(files)
-  |> list.filter_map(fn(path) {
-    files.read(path) |> result.map(brief.parse(path, _))
-  })
+  |> list.filter_map(brief.read(files, _))
 }

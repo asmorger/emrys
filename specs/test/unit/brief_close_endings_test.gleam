@@ -1,7 +1,8 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import emrys/brief_close.{Expires, NoEnding, Spec, Test}
+import emrys/brief_close
 import emrys/cli.{Answer, Report}
+import emrys/ending.{Expires, NoEnding, Spec, Test}
 import emrys/files.{Files}
 import support/files.{files, files_and_programs} as _
 import support/spec.{feature}

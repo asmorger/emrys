@@ -1,5 +1,6 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/brief
 import emrys/feature_work
 import emrys/settings
 import emrys/trackers.{Command, NoCommand, Tracker}
@@ -43,22 +44,23 @@ pub fn tests() {
     it("with no TRACKERS, a line of a tracker is a fault", fn() {
       trackers.rule(settings.parse(""))("Tracker beads: bd-1\n")
       |> should
-      |> be_equal([
-        "\"Tracker beads\" names no tracker of TRACKERS in tools/settings.env.",
-      ])
+      |> be_equal([trackers.UnknownTracker("beads")])
       |> or_fail_with("a line of no tracker of the settings")
     }),
     it("two lines of one unknown tracker give one fault", fn() {
       trackers.rule(settings.parse(""))("Tracker x: 1\nTracker x: 2\n")
       |> should
-      |> be_equal([
-        "\"Tracker x\" names no tracker of TRACKERS in tools/settings.env.",
-      ])
+      |> be_equal([trackers.UnknownTracker("x")])
       |> or_fail_with("one fault for each unknown tracker")
     }),
     it("a brief carries links from proposed on", fn() {
       ["draft", "proposed", "accepted", "specified", "bad"]
-      |> list.map(fn(status) { feature_work.has_links("Status: " <> status) })
+      |> list.map(fn(status) {
+        feature_work.has_links(brief.parse(
+          "docs/briefs/x.md",
+          "Status: " <> status,
+        ))
+      })
       |> should
       |> be_equal([False, True, True, True, False])
       |> or_fail_with("links from proposed on, and not for a bad status")

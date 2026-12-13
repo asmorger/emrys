@@ -8,11 +8,25 @@ description: >
 
 # Specify (stubs that a person can read)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: a developer. You write the behavior as sentences, with
 no implementation. The Product Owner reads the result before any code
 exists.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -45,15 +59,20 @@ exists.
    the old meaning. Confirm that it fails before the code changes, or
    mark it as pending.
 6. Run `tools/precommit`. Pending specifications must not fail it.
-7. Run `emrys feature pending <feature>` and give its whole
+7. Run `emrys brief pending <name>` last, after each change of a stub.
+   It writes the pending specifications into the section
+   "## Pending specifications" of the brief, which the planning
+   commits: a Product Owner with no tool of a stack reads them there
+   (engine record 0035).
+8. Run `emrys feature pending <feature>` and give its whole
    output to the Product Owner: the names are all that they read.
    Below it, list each sentence of a passing specification that you
    changed in step 5, with the old and the new words.
 
 If the Product Owner clarifies or changes an example while they read
 the stubs, write the change in Part 1 with its source and date (their
-words), then update Part 2 if it is affected, then the stubs. Show the
-changed stubs again.
+words), then update Part 2 if it is affected, then the stubs. Run
+`emrys brief pending <name>` again, and show the changed stubs again.
 
 ## Stop
 

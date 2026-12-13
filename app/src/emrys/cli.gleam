@@ -2,9 +2,11 @@
 //// out. It prints nothing, and gets the files through functions, so it runs
 //// on both targets.
 
+import emrys/brief
 import emrys/brief_advance
 import emrys/brief_close
 import emrys/brief_next
+import emrys/brief_pending
 import emrys/brief_status
 import emrys/checks.{type Printed, Fault, FileFault, Line}
 import emrys/commands.{type Id}
@@ -27,6 +29,7 @@ import emrys/new_record
 import emrys/opencli
 import emrys/ready
 import emrys/report
+import emrys/role
 import emrys/specification
 import emrys/uninstall
 import gleam/int
@@ -35,7 +38,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.7.0"
+pub const version = "0.8.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -145,6 +148,85 @@ fn version_text() -> String {
 /// What a command does with the words after its own. Error(Nil) when their
 /// form is wrong: the table says what the person sees then.
 fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
+  case for_a_role(id) {
+    False -> for_anybody(id, files, words)
+    True ->
+      case role.of(files) {
+        role.ProductOwner -> for_product_owner(id, files, words)
+        role.Developer -> for_anybody(id, files, words)
+      }
+  }
+}
+
+/// The commands whose answer depends on the role of the person.
+fn for_a_role(id: Id) -> Bool {
+  case id {
+    commands.Ready
+    | commands.FeaturePending
+    | commands.FeatureCheck
+    | commands.FeatureSpecs
+    | commands.FeatureReport
+    | commands.BriefClose
+    | commands.BriefPending -> True
+    _ -> False
+  }
+}
+
+/// A Product Owner has no tool of a stack (engine record 0035): `ready` and
+/// the pending page need none, and a command that needs one is refused.
+fn for_product_owner(
+  id: Id,
+  files: Files,
+  words: List(String),
+) -> Result(Outcome, Nil) {
+  case id, words {
+    commands.Ready, [] ->
+      Ok(case ready.lines_for_product_owner(files) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(lines) -> Report(string.join(lines, "\n"))
+      })
+    commands.FeaturePending, [feature] ->
+      Ok(case feature_map.read(files) {
+        Error(fault) -> failed(fault)
+        Ok(features) ->
+          case list.any(features, fn(known) { known.id == feature }) {
+            False -> failed(feature_map.not_in_map(feature))
+            True ->
+              case brief_pending.of_feature(files, feature) {
+                Ok(lines) -> Answer(string.join(lines, "\n"))
+                Error(fault) -> failed(fault)
+              }
+          }
+      })
+    commands.FeatureCheck, [feature] ->
+      Ok(Refusal(
+        needs_tools(["feature", "check"])
+        <> " A Product Owner runs: emrys feature pending "
+        <> feature,
+      ))
+    commands.FeatureSpecs, [_]
+    | commands.FeatureSpecs, [_, "--all"]
+    | commands.FeatureReport, []
+    | commands.FeatureReport, [_]
+    | commands.BriefClose, [_]
+    | commands.BriefPending, [_]
+    -> Ok(Refusal(needs_tools(commands.find(id).words)))
+    _, _ -> for_anybody(id, files, words)
+  }
+}
+
+/// The refusal of a command that needs the tools of the stacks.
+fn needs_tools(words: List(String)) -> String {
+  "emrys "
+  <> string.join(words, " ")
+  <> " needs the tools of the stacks: a developer runs it."
+}
+
+fn for_anybody(
+  id: Id,
+  files: Files,
+  words: List(String),
+) -> Result(Outcome, Nil) {
   case id, words {
     commands.Help, [] -> Ok(Answer(commands.list_text()))
     commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
@@ -182,12 +264,23 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
       Ok(record_new(files, "area", slug, id))
     commands.RecordCheck, paths -> Ok(outcome(checks.records(files, paths)))
     commands.BriefNext, [name] -> Ok(brief_next(files, name))
+    commands.BriefPending, [name] ->
+      Ok(case brief_pending.run(files, name) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
     commands.BriefStatus, [name, new] -> Ok(set_status(files, name, new))
     commands.BriefAdvance, words -> brief_advance(files, words)
     commands.BriefClose, [name] -> Ok(brief_close(files, name))
     commands.BriefNew, [name] -> Ok(brief_new(files, name, ""))
     commands.BriefNew, [name, feature] -> Ok(brief_new(files, name, feature))
-    commands.BriefCheck, names -> Ok(outcome(checks.briefs(files, names)))
+    commands.BriefCheck, names ->
+      Ok(
+        outcome(list.append(
+          checks.briefs(files, names),
+          brief_pending.stale(files, names) |> list.map(checks.Line),
+        )),
+      )
     commands.FeatureCheck, [feature] -> Ok(feature_check(files, feature))
     commands.FeaturePending, [feature] ->
       Ok(feature_page(files, feature_pages.Pending, feature))
@@ -203,11 +296,22 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
         Ok(lines) -> Answer(string.join(lines, "\n"))
         Error(lines) -> Report(string.join(lines, "\n"))
       })
+    commands.Role, [] -> Ok(Answer(report.text(role.shown(files))))
+    commands.Role, [word] ->
+      case role.parse(word) {
+        Ok(chosen) ->
+          Ok(case role.set(files, chosen) {
+            Ok(lines) -> Answer(report.text(lines))
+            Error(lines) -> Report(report.text(lines))
+          })
+        Error(Nil) -> Error(Nil)
+      }
     commands.SpecCheck, [] -> Ok(outcome(checks.specifications(files)))
     commands.SpecSearch, [word] if word != "" -> Ok(spec_search(files, word))
     commands.BriefClose, _
     | commands.BriefNew, _
     | commands.BriefNext, _
+    | commands.BriefPending, _
     | commands.BriefStatus, _
     | commands.Check, _
     | commands.Context, _
@@ -229,6 +333,7 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
     | commands.MapRender, _
     | commands.Ready, _
     | commands.RecordNew, _
+    | commands.Role, _
     | commands.SpecCheck, _
     | commands.SpecSearch, _
     | commands.Uninstall, _
@@ -376,11 +481,15 @@ fn foundation_new(files: Files, level: String) -> Outcome {
 
 fn brief_next(files: Files, name: String) -> Outcome {
   let path = checks.brief_path(name)
-  case files.read(path) {
+  case brief.read(files, path) {
     Error(Nil) ->
-      failed("Use: emrys brief next <name>. " <> path <> " does not exist.")
-    Ok(text) ->
-      case brief_next.lines(files, path, text) {
+      case brief_next.elsewhere(files, path) {
+        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Error(Nil) ->
+          failed("Use: emrys brief next <name>. " <> path <> " does not exist.")
+      }
+    Ok(found) ->
+      case brief_next.lines(files, found) {
         Ok(lines) -> Answer(string.join(lines, "\n"))
         Error(lines) -> Report(string.join(lines, "\n"))
       }
@@ -411,11 +520,14 @@ fn set_status(files: Files, name: String, new: String) -> Outcome {
   case brief_status.change(files, name, new) {
     Error(lines) -> failed(string.join(lines, "\n"))
     Ok(change) -> {
-      case files.write(change.path, change.text) {
-        Error(Nil) -> failed(change.path <> " could not be written.")
+      case files.write(brief.path(change.brief), brief.text(change.brief)) {
+        Error(Nil) ->
+          failed(brief.path(change.brief) <> " could not be written.")
         Ok(Nil) ->
           Answer(
-            report.render(report.Done(string.join(change.lines, "\n      "))),
+            report.render(
+              report.Done(string.join(brief_status.lines(change), "\n      ")),
+            ),
           )
       }
     }

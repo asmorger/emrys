@@ -36,6 +36,14 @@ pub fn tests() {
       |> be_equal(#(True, False))
       |> or_fail_with("clean")
     }),
+    it("a git that cannot give the changes is not clean", fn() {
+      git.is_clean(
+        files_and_git([], [#("status --porcelain -- .", Error("x"))]),
+      )
+      |> should
+      |> be_equal(False)
+      |> or_fail_with("not clean")
+    }),
     it("a commit stages each change first, and gives what git said", fn() {
       git.commit_all(
         files_and_git([], [

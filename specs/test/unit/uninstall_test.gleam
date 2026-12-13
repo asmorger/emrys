@@ -34,7 +34,8 @@ ok    removed /home/person/.claude/skills/emrys-specify
 ok    removed /home/person/.claude/skills/emrys-implement
 ok    removed /home/person/.claude/skills/emrys-close
 ok    removed /home/person/.claude/skills/emrys-fast-forward
-ok    removed /home/person/.claude/skills/emrys-discover",
+ok    removed /home/person/.claude/skills/emrys-discover
+ok    removed /home/person/.claude/skills/emrys-survey",
           ))
           |> or_fail_with("a SKILL.md that stays should be a FAIL")
         },
@@ -46,7 +47,7 @@ ok    removed /home/person/.claude/skills/emrys-discover",
             cli.run(
               ["uninstall"],
               Files(..person(), remove_folder: fn(path) {
-                case string.ends_with(path, "emrys-discover") {
+                case string.ends_with(path, "emrys-survey") {
                   True -> Error(Nil)
                   False -> Ok(Nil)
                 }
@@ -55,7 +56,7 @@ ok    removed /home/person/.claude/skills/emrys-discover",
           #(last_line(outcome), cli.exit_code(outcome))
           |> should
           |> be_equal(#(
-            "FAIL  could not remove /home/person/.claude/skills/emrys-discover",
+            "FAIL  could not remove /home/person/.claude/skills/emrys-survey",
             1,
           ))
           |> or_fail_with("an empty folder that stays should be a FAIL")

@@ -18,6 +18,7 @@ pub type Id {
   BriefClose
   BriefNew
   BriefNext
+  BriefPending
   BriefStatus
   Check
   Context
@@ -41,6 +42,7 @@ pub type Id {
   Ready
   RecordCheck
   RecordNew
+  Role
   SpecCheck
   SpecSearch
   Uninstall
@@ -227,6 +229,18 @@ pub fn all() -> List(Command) {
       [],
       ["Print the next step for a brief."],
       "emrys brief next help-for-agents",
+      ShowForm,
+    ),
+    Command(
+      BriefPending,
+      ["brief", "pending"],
+      [required("name", brief_name)],
+      [],
+      [
+        "Write the pending specifications of the feature into",
+        "the brief, for a Product Owner. A developer runs it.",
+      ],
+      "emrys brief pending help-for-agents",
       ShowForm,
     ),
     Command(
@@ -506,6 +520,27 @@ pub fn all() -> List(Command) {
       [],
       ["Create a record from the template."],
       "emrys record new engine one-table-of-commands",
+      ShowForm,
+    ),
+    Command(
+      Role,
+      ["role"],
+      [
+        Argument(
+          "role",
+          "product-owner|developer",
+          MaybeOne,
+          ["product-owner", "developer"],
+          "Your role on this computer. With none, print it. With no role set, you are a developer.",
+          AName,
+        ),
+      ],
+      [],
+      [
+        "Print or set your role on this computer: developer,",
+        "or product-owner, which needs no tool of a stack.",
+      ],
+      "emrys role product-owner",
       ShowForm,
     ),
     Command(

@@ -34,6 +34,17 @@ them again, and only them. Claude Code, Codex and Pi can also install
 them as a plugin, from the package of npm
 ([Install in your harness](/guide/harnesses)).
 
+Each skill sends the agent to `emrys help --agent` before its first
+command, so that the agent asks the installed emrys and does not guess. A
+new version of the skills reaches each repository at its next
+`emrys install`. The skills of the Product Owner, `emrys-brief`,
+`emrys-fast-forward` and `emrys-discover`, show the brief formatted for
+reading and say a result in plain words, with no command and no word of
+git ([Skills that speak plainly](/reference/features/plain-skills)).
+Each skill also tells the agent to write in ASD-STE100, Simplified
+Technical English. `emrys brief check` warns about each sentence of Part 1
+of a brief with more than 25 words. The warning stops no command.
+
 | Step | Skill | Starts from | Stops at |
 | --- | --- | --- | --- |
 | Brief | `emrys-brief` | A request from the Product Owner | Status `proposed` |
@@ -43,6 +54,7 @@ them as a plugin, from the package of npm
 | Close | `emrys-close` | All specifications pass | The approval of the implementation |
 | Fast-forward | `emrys-fast-forward` | A request from the Product Owner, who asks for this route | One review of the brief, the plan and the page of pending specifications |
 | Discover | `emrys-discover` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
+| Survey | `emrys-survey` | An upstream source of requirements that has a structure | The question "Is this survey correct?", for the person who knows the source |
 
 ## The fast-forward
 
@@ -52,6 +64,17 @@ fast-forward: `fast-forward a brief for <feature>`. The agent follows
 its assumptions, and asks you one question. Read the review as you
 would read the three: one word covers three decisions, and each commit
 says so. See [the process](./process#the-fast-forward).
+
+## The hand-off
+
+A Product Owner and a developer often work on two computers. With
+`HAND_OFF=yes` in `tools/settings.env`, `emrys brief advance` pushes each
+branch that a decision changed to the remote of main. A brief that the
+Product Owner proposes is then on the remote, and the agent says that the
+developers can see it. On another computer, `emrys brief next <name>`
+fetches the remote and names the branch of the brief. emrys never forces a
+push, and a push that fails stops nothing
+([Hand a brief to the developers](/reference/features/hand-off)).
 
 ## A session
 

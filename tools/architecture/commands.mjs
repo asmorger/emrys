@@ -14,7 +14,7 @@ export async function forms(built) {
   const { Files } = await import(url(join(built, "emrys", "emrys", "files.mjs")));
   const cli = await import(url(join(built, "emrys", "emrys", "cli.mjs")));
   const none = () => ({ isOk: () => false });
-  const files = new Files(none, () => toList([]), none, () => false, () => "", none, none, none, none);
+  const files = new Files(none, () => toList([]), none, () => false, () => "", none, none, none, none, none, () => "/home/gate", () => "/home/gate/repository", () => false, none);
   const text = cli.run(toList(["help"]), files).text;
   return text
     .split("\n")

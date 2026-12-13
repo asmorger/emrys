@@ -209,6 +209,33 @@ pub fn deleted(
   |> fn(state) { list.reverse(state.1) }
 }
 
+/// The remote of a branch, from the config of git, or none (engine record
+/// 0036).
+pub fn remote_of(files: Files, branch: String) -> Option(String) {
+  case files.git(["config", "--get", "branch." <> branch <> ".remote"]) {
+    Ok(text) ->
+      case string.trim(text) {
+        "" -> None
+        remote -> Some(remote)
+      }
+    Error(_) -> None
+  }
+}
+
+/// Push one branch to a remote, with no force.
+pub fn push(
+  files: Files,
+  remote: String,
+  branch: String,
+) -> Result(Nil, String) {
+  act(files, ["push", "-q", remote, branch])
+}
+
+/// Fetch the branches of a remote.
+pub fn fetch(files: Files, remote: String) -> Result(Nil, String) {
+  act(files, ["fetch", "-q", remote])
+}
+
 /// The names of the branches in a folder, such as "plan".
 pub fn branches_in(files: Files, folder: String) -> List(String) {
   files.git([

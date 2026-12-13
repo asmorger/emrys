@@ -20,9 +20,9 @@ pub fn tests() {
               ["a"],
               option.None,
               [],
-              "",
+              option.None,
             ),
-            Feature("a", "A", feature_map.Now, [], option.None, [], ""),
+            Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
           ]),
           3,
         )
@@ -40,8 +40,24 @@ pub fn tests() {
       fn() {
         feature_map.map_faults(
           feature_map.Map([], [
-            Feature("a", "A", feature_map.Now, ["b"], option.None, [], ""),
-            Feature("b", "B", feature_map.Now, ["a"], option.None, [], ""),
+            Feature(
+              "a",
+              "A",
+              feature_map.Now,
+              ["b"],
+              option.None,
+              [],
+              option.None,
+            ),
+            Feature(
+              "b",
+              "B",
+              feature_map.Now,
+              ["a"],
+              option.None,
+              [],
+              option.None,
+            ),
           ]),
           1,
         )
@@ -63,7 +79,17 @@ pub fn tests() {
                 option.None,
               ),
             ],
-            [Feature("a", "A", feature_map.Now, [], option.None, [], "")],
+            [
+              Feature(
+                "a",
+                "A",
+                feature_map.Now,
+                [],
+                option.None,
+                [],
+                option.None,
+              ),
+            ],
           ),
           3,
         )

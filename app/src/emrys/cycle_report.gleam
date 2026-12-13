@@ -23,7 +23,12 @@ import nakai
 import nakai/attr
 import nakai/html.{type Node}
 
-pub const folder = "docs/reports"
+/// The folder of the cycle reports: each kind of report has its own folder
+/// in the folder of the reports (engine record 0038).
+pub const folder = "docs/reports/cycle"
+
+/// The old place of the cycle reports, directly in the folder of the reports.
+pub const old_place = "docs/reports"
 
 pub const template = "templates/report.html"
 
@@ -32,6 +37,13 @@ const brief_folder = "docs/briefs"
 /// A report that exists: its path, the date and the number of its name.
 pub type Made {
   Made(path: String, date: String, number: Int)
+}
+
+/// A report as the run finds it: what it is in the folder of its kind, and
+/// the path where its text is now. The two paths differ for a report of the
+/// old place, before its move.
+pub type Kept {
+  Kept(made: Made, now_at: String)
 }
 
 /// Where the cycle starts.
@@ -64,23 +76,110 @@ pub type Read {
 
 /// What the command says, and the exit code that it gives.
 pub fn run(files: Files) -> Result(List(Said), List(Said)) {
-  case read(files) {
-    Error(fault) -> Error([Failed(fault)])
-    Ok(Nothing(since)) ->
-      Ok([
-        Noted("No commit since " <> since.path <> ". No report is written."),
-      ])
-    Ok(Report(read, frame)) -> {
-      let path = next_path(read.today, made(files))
+  let old = old_reports(files)
+  case taken(files, old) {
+    [] -> {
+      let kept = list.append(made(files), old)
+      // The run decides with the reports where they will be, then moves them.
+      case read(files, kept) {
+        Error(fault) -> Error([Failed(fault)])
+        Ok(outcome) ->
+          case move(files, old) {
+            Error(said) -> Error(said)
+            Ok(moved) -> written(files, kept, outcome, moved)
+          }
+      }
+    }
+    names ->
+      Error(
+        list.map(names, fn(kept) {
+          Failed(
+            kept.now_at
+            <> " cannot move: "
+            <> kept.made.path
+            <> " exists already. Move or delete one of the two.",
+          )
+        }),
+      )
+  }
+}
+
+/// The reports of the old place, the oldest first, each with its path in the
+/// folder of the cycle reports.
+pub fn old_reports(files: Files) -> List(Kept) {
+  files.list(old_place)
+  |> list.filter_map(fn(path) {
+    made_in(old_place, path)
+    |> result.map(fn(made) {
+      Kept(
+        Made(
+          ..made,
+          path: folder <> string.drop_start(path, string.length(old_place)),
+        ),
+        path,
+      )
+    })
+  })
+  |> list.sort(fn(a, b) { string.compare(order_of(a.made), order_of(b.made)) })
+}
+
+/// The old reports whose name in the new folder is taken.
+fn taken(files: Files, old: List(Kept)) -> List(Kept) {
+  list.filter(old, fn(kept) { result.is_ok(files.read(kept.made.path)) })
+}
+
+/// Move each old report: write it in the new folder, then delete it in the
+/// old place. git is not asked (engine record 0038). A fault stops the move.
+fn move(files: Files, old: List(Kept)) -> Result(List(Said), List(Said)) {
+  list.try_fold(old, [], fn(said, kept) {
+    let done =
+      files.read(kept.now_at)
+      |> result.try(files.write(kept.made.path, _))
+      |> result.try(fn(_) { files.remove(kept.now_at) })
+    case done {
+      Ok(Nil) ->
+        Ok(
+          list.append(said, [
+            Done("moved " <> kept.now_at <> " to " <> kept.made.path),
+          ]),
+        )
+      Error(Nil) ->
+        Error(
+          list.append(said, [
+            Failed("could not move " <> kept.now_at <> " to " <> kept.made.path),
+          ]),
+        )
+    }
+  })
+}
+
+fn written(
+  files: Files,
+  kept: List(Kept),
+  outcome: Outcome,
+  moved: List(Said),
+) -> Result(List(Said), List(Said)) {
+  case outcome {
+    Nothing(since) ->
+      Ok(
+        list.append(moved, [
+          Noted("No commit since " <> since.path <> ". No report is written."),
+        ]),
+      )
+    Report(read, frame) -> {
+      let path = next_path(read.today, list.map(kept, fn(each) { each.made }))
       case files.write(path, page(read, frame)) {
-        Error(Nil) -> Error([Failed("could not write " <> path)])
+        Error(Nil) ->
+          Error(list.append(moved, [Failed("could not write " <> path)]))
         Ok(Nil) ->
           Ok(
             list.flatten([
+              moved,
               branch_warning(git.current_branch(files)),
               [
                 Done("wrote " <> path),
                 Text("      " <> covers(read)),
+                Text("      " <> judged_line(read)),
                 Text(
                   "      Read it, then commit it: the next report starts where this one ends.",
                 ),
@@ -134,14 +233,14 @@ type Outcome {
   Report(read: Read, frame: String)
 }
 
-fn read(files: Files) -> Result(Outcome, String) {
+fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
   use last_commit <- result.try(
     git.commit_of(files, "HEAD")
     |> result.replace_error(
       "emrys cycle report needs a repository of git with a commit.",
     ),
   )
-  use start <- result.try(start(files))
+  use start <- result.try(start(files, kept))
   case start {
     Since(report:, commit:) if commit == last_commit -> Ok(Nothing(report))
     _ -> {
@@ -190,16 +289,22 @@ fn read(files: Files) -> Result(Outcome, String) {
   }
 }
 
-/// The reports of the folder.
-fn made(files: Files) -> List(Made) {
+/// The reports of the folder of the cycle reports.
+fn made(files: Files) -> List(Kept) {
   files.list(folder)
-  |> list.filter_map(fn(path) { made_of(path) })
+  |> list.filter_map(fn(path) { made_of(path) |> result.map(Kept(_, path)) })
 }
 
-/// A report by its path: "docs/reports/<date>.html" or
-/// "docs/reports/<date>-<number>.html".
+/// A cycle report by its path: "docs/reports/cycle/<date>.html" or
+/// "docs/reports/cycle/<date>-<number>.html".
 pub fn made_of(path: String) -> Result(Made, Nil) {
-  use name <- result.try(case string.split_once(path, folder <> "/") {
+  made_in(folder, path)
+}
+
+/// A report directly in a folder, by its path: the name is a date, with or
+/// without a number.
+pub fn made_in(place: String, path: String) -> Result(Made, Nil) {
+  use name <- result.try(case string.split_once(path, place <> "/") {
     Ok(#("", name)) -> Ok(name)
     _ -> Error(Nil)
   })
@@ -262,11 +367,14 @@ pub fn next_path(today: String, reports: List(Made)) -> String {
   }
 }
 
-fn start(files: Files) -> Result(Start, String) {
-  case newest(made(files)) {
+fn start(files: Files, kept: List(Kept)) -> Result(Start, String) {
+  let newest_kept =
+    newest(list.map(kept, fn(each) { each.made }))
+    |> result.try(fn(made) { list.find(kept, fn(each) { each.made == made }) })
+  case newest_kept {
     Error(Nil) -> Ok(FirstCommit)
-    Ok(report) ->
-      case files.read(report.path) |> result.map(commit_in) {
+    Ok(Kept(made: report, now_at:)) ->
+      case files.read(now_at) |> result.map(commit_in) {
         Ok(Some(named)) ->
           git.commit_of(files, named)
           |> result.map(Since(report, _))
@@ -330,21 +438,15 @@ fn in_work(files: Files) -> List(InWork) {
 /// The words of the line "who" of the step of a brief, to the first full
 /// stop.
 fn who(item: Brief, waits: Bool) -> String {
-  feature_work.shape()
-  |> kind.step(brief.status(item), brief.name(item), waits)
-  |> result.unwrap([])
-  |> list.find_map(fn(line) {
-    case line {
-      "who" <> rest -> Ok(string.trim(rest))
-      _ -> Error(Nil)
+  case kind.locate(feature_work.shape(), item) {
+    Ok(position) -> {
+      let who = kind.step(position, brief.name(item), waits).who
+      case string.split_once(who, ".") {
+        Ok(#(first, _)) -> first
+        Error(Nil) -> who
+      }
     }
-  })
-  |> result.unwrap("")
-  |> fn(words) {
-    case string.split_once(words, ".") {
-      Ok(#(first, _)) -> first
-      Error(Nil) -> words
-    }
+    Error(_) -> ""
   }
 }
 
@@ -368,6 +470,7 @@ pub fn page(read: Read, frame: String) -> String {
     #("period", text(period(read))),
     #("waiting", inline(waiting(read))),
     #("shipped", inline(shipped(read))),
+    #("decisions", inline(decisions_section(read))),
     #("in-work", inline(in_work_section(read))),
     #("next", inline(next(read))),
   ]
@@ -533,8 +636,98 @@ fn shipped(read: Read) -> Node {
 
 fn outcome_after(feature: Feature) -> String {
   case feature.outcome {
-    "" -> ""
-    outcome -> ": " <> outcome
+    None -> ""
+    Some(outcome) -> ": " <> outcome
+  }
+}
+
+/// The name of the feature of a brief, as a cell of a table.
+fn feature_cell(read: Read, item: Brief) -> String {
+  case brief.feature(item) {
+    brief.Maintenance -> "Maintenance"
+    brief.NoFeature -> "-"
+    brief.OfFeature(id) ->
+      feature_of(read, item)
+      |> result.map(fn(feature) { feature.name })
+      |> result.unwrap(id)
+  }
+}
+
+// The decisions of the Product Owner
+
+/// The rows of "Decisions of the Product Owner": each brief that was closed
+/// in the cycle, the name of its feature, and the count of its decisions as
+/// it was at its close.
+pub fn decision_rows(read: Read) -> List(List(String)) {
+  list.map(read.closed, fn(closed) {
+    [
+      brief.name(closed),
+      feature_cell(read, closed),
+      int.to_string(feature_work.decisions(brief.text(closed))),
+    ]
+  })
+}
+
+/// The decisions of the closed briefs of the cycle, as one number.
+pub fn decisions_judged(read: Read) -> Int {
+  list.fold(read.closed, 0, fn(sum, closed) {
+    sum + feature_work.decisions(brief.text(closed))
+  })
+}
+
+const no_brief_closed = "No brief was closed in this cycle."
+
+/// The words of the sum, with real words for one: "17 decisions in 2 briefs".
+/// The kind of the briefs is "" or "closed ".
+pub fn sum_words(decisions: Int, briefs: Int, kind: String) -> String {
+  counted(decisions, "decision") <> " in " <> counted(briefs, kind <> "brief")
+}
+
+fn counted(count: Int, word: String) -> String {
+  int.to_string(count)
+  <> " "
+  <> word
+  <> case count {
+    1 -> ""
+    _ -> "s"
+  }
+}
+
+/// What the command says about the decisions of the cycle.
+pub fn judged_line(read: Read) -> String {
+  case read.closed {
+    [] -> no_brief_closed
+    closed ->
+      "The Product Owner judged "
+      <> sum_words(decisions_judged(read), list.length(closed), "closed ")
+      <> "."
+  }
+}
+
+fn decisions_section(read: Read) -> Node {
+  case decision_rows(read) {
+    [] -> html.p_text([attr.class("note")], no_brief_closed)
+    rows ->
+      html.Fragment([
+        html.table([], [
+          html.thead([], [
+            html.tr(
+              [],
+              list.map(["Brief", "Feature", "Decisions"], html.th_text([], _)),
+            ),
+          ]),
+          html.tbody(
+            [],
+            list.map(rows, fn(row) {
+              html.tr([], list.map(row, html.td_text([], _)))
+            }),
+          ),
+        ]),
+        html.p_text(
+          [],
+          sum_words(decisions_judged(read), list.length(rows), ""),
+        ),
+      ])
   }
 }
 
@@ -544,14 +737,7 @@ pub fn in_work_rows(read: Read) -> List(List(String)) {
   list.map(read.in_work, fn(work) {
     [
       brief.name(work.brief),
-      case brief.feature(work.brief) {
-        brief.Maintenance -> "Maintenance"
-        brief.NoFeature -> "-"
-        brief.OfFeature(id) ->
-          feature_of(read, work.brief)
-          |> result.map(fn(feature) { feature.name })
-          |> result.unwrap(id)
-      },
+      feature_cell(read, work.brief),
       brief.status(work.brief),
       work.who,
     ]

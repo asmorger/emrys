@@ -72,6 +72,110 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
   }
 }
 
+/// The skills of the steps of a Product Owner: the brief, the review of a
+/// fast-forward, and the discovery.
+pub const skills_of_a_product_owner = [
+  "emrys-brief", "emrys-fast-forward", "emrys-discover",
+]
+
+/// The lines of `ready` for a Product Owner (engine record 0035): what the
+/// steps of a Product Owner need, with no gate and no adapter.
+pub fn lines_for_product_owner(
+  files: Files,
+) -> Result(List(String), List(String)) {
+  let sections = [
+    #("The repository", repository(files)),
+    #("The files of the process", process_files(files)),
+    #("The skills of a Product Owner", [skills(files)]),
+  ]
+  let conditions = list.flat_map(sections, fn(section) { section.1 })
+  let shown =
+    list.flatten([
+      [
+        "emrys checks this repository for a Product Owner, who needs git and emrys only.",
+      ],
+      list.flat_map(sections, fn(section) {
+        [section.0, ..list.map(section.1, show)]
+      }),
+      [
+        "The gate and the adapters",
+        "      They are checks of a developer, and were not run.",
+      ],
+    ])
+  case to_do(conditions) {
+    0 ->
+      Ok(
+        list.append(shown, [
+          "",
+          "The repository is ready for a Product Owner. What can start now: emrys map next",
+        ]),
+      )
+    count ->
+      Error(list.append(shown, ["", int.to_string(count) <> " item(s) to do."]))
+  }
+}
+
+fn process_files(files: Files) -> List(Condition) {
+  [
+    when(
+      exists(files, "docs/feature-map.yml"),
+      "docs/feature-map.yml",
+      "This folder has no docs/feature-map.yml, so it is not the root of a repository of emrys. Go to the root of the repository, or ask a developer to set up emrys with: emrys init",
+    ),
+    ..list.map(["templates/brief.md", "templates/discovery.md"], fn(path) {
+      when(
+        exists(files, path),
+        path,
+        path <> " does not exist. A developer writes it with: emrys init",
+      )
+    })
+  ]
+  |> list.append([
+    when(
+      exists(files, "tools/settings.env"),
+      "tools/settings.env",
+      "tools/settings.env does not exist. A developer writes it with: emrys init",
+    ),
+  ])
+}
+
+/// The skills are files in the profile of the person or in the root, under
+/// .agents/skills or .claude/skills. A skill that is not found is a warning:
+/// a harness can have it as a plugin, in a folder that emrys does not read.
+fn skills(files: Files) -> Condition {
+  let home = files.home()
+  let folders = [
+    home <> "/.agents/skills",
+    home <> "/.claude/skills",
+    ".agents/skills",
+    ".claude/skills",
+  ]
+  let missing =
+    list.filter(skills_of_a_product_owner, fn(skill) {
+      !list.any(folders, fn(folder) {
+        exists(files, folder <> "/" <> skill <> "/SKILL.md")
+      })
+    })
+  case missing {
+    [] ->
+      Complete(
+        "the skills "
+        <> string.join(skills_of_a_product_owner, ", ")
+        <> " are installed",
+      )
+    _ ->
+      Warning(
+        "The skills of a Product Owner, "
+        <> string.join(missing, ", ")
+        <> ", are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys install, or as the plugin of emrys.",
+      )
+  }
+}
+
+fn exists(files: Files, path: String) -> Bool {
+  result.is_ok(files.read(path))
+}
+
 fn to_do(conditions: List(Condition)) -> Int {
   list.count(conditions, fn(condition) {
     case condition {

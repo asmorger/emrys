@@ -4,20 +4,23 @@
 //// Each step adds the lines that a person reads. A fault gives the lines
 //// before it, and then its own.
 
-import emrys/brief
+import emrys/brief.{type Brief}
 import emrys/brief_next
+import emrys/brief_pending
 import emrys/brief_status
 import emrys/checks.{Fault, FileFault, Line}
-import emrys/document
 import emrys/feature_map
 import emrys/feature_pages
 import emrys/feature_work
-import emrys/files.{type Files}
+import emrys/files.{type Files, Files}
 import emrys/git
 import emrys/kind
 import emrys/new_records
 import emrys/record
-import emrys/report.{type Said, Done, Failed, Field, Noted, Stopped, Text}
+import emrys/report.{
+  type Said, Done, Failed, Field, Noted, Stopped, Text, Warned,
+}
+import emrys/role
 import emrys/settings
 import gleam/int
 import gleam/list
@@ -28,10 +31,7 @@ import gleam/string
 /// A branch of a brief, in the folder of the branches of the root, if the
 /// settings name one: `samples/demo` and `plan/x` give `samples/demo/plan/x`.
 pub fn in_folder(prefix: Option(String), branch: String) -> String {
-  case prefix {
-    None -> branch
-    Some(folder) -> folder <> "/" <> branch
-  }
+  settings.in_folder(prefix, branch)
 }
 
 /// One status for one word, or each status of the planning for one word of
@@ -90,41 +90,46 @@ pub type Route {
   Land
   /// No brief, and a fast-forward.
   NoBrief
-  /// A fast-forward of the text from the first status, through these
+  /// A fast-forward of the brief from the first status, through these
   /// statuses.
-  Forward(text: String, statuses: List(String))
+  Forward(brief: Brief, statuses: List(String))
   /// A fast-forward of a brief that is not at the first status.
   NotFromFirst(first: String, status: String)
   /// The last status of the planning is there: the implementation starts.
-  ToImplementation(text: String)
+  ToImplementation(brief: Brief)
   /// One status of the planning, and if it is the last.
-  Next(text: String, status: String, is_last: Bool)
+  Next(brief: Brief, status: String, is_last: Bool)
   /// The status of the brief is not one of these.
   StatusNotValid(status: String, names: List(String))
-  KindHasNoStatus
 }
 
 /// Where an advance goes, for the statuses of this kind.
-pub fn route(text: Result(String, Nil), mode: Mode, shape: kind.Kind) -> Route {
-  case text, mode {
-    Error(Nil), FastForward -> NoBrief
-    Error(Nil), OneStatus -> Land
-    Ok(text), FastForward -> {
-      let status = document.field(text, "Status")
-      case kind.first(shape), kind.after(shape, status) {
-        Ok(first), Ok(later) if first == status -> Forward(text, later)
-        Ok(first), _ -> NotFromFirst(first, status)
-        Error(Nil), _ -> KindHasNoStatus
+pub fn route(
+  found: Option(Brief),
+  mode: Mode,
+  shape: feature_work.Kind,
+) -> Route {
+  case found, mode {
+    None, FastForward -> NoBrief
+    None, OneStatus -> Land
+    Some(found), FastForward ->
+      case kind.locate(shape, found) {
+        Ok(position) ->
+          case kind.name(position) == kind.first(shape) {
+            True -> Forward(found, kind.later(position))
+            False -> NotFromFirst(kind.first(shape), brief.status(found))
+          }
+        Error(_) -> NotFromFirst(kind.first(shape), brief.status(found))
       }
-    }
-    Ok(text), OneStatus -> {
-      let status = document.field(text, "Status")
-      case kind.after(shape, status) {
-        Error(Nil) -> StatusNotValid(status, kind.names(shape))
-        Ok([]) -> ToImplementation(text)
-        Ok([new, ..later]) -> Next(text, new, later == [])
+    Some(found), OneStatus ->
+      case kind.locate(shape, found) {
+        Error(kind.NotAStatus(status:, names:)) -> StatusNotValid(status, names)
+        Ok(position) ->
+          case kind.later(position) {
+            [] -> ToImplementation(found)
+            [new, ..later] -> Next(found, new, later == [])
+          }
       }
-    }
   }
 }
 
@@ -138,6 +143,8 @@ type Work {
     plan: String,
     impl: String,
     pull_requests: Bool,
+    /// emrys pushes the branches that this run changed (engine record 0036).
+    hand_off: Bool,
     mode: Mode,
     /// The owner of the area of the feature of the brief, when the person is
     /// not that owner: then the commit of a status names them.
@@ -159,16 +166,41 @@ pub fn fast_forward(files: Files, name: String, by: String) -> Steps {
 }
 
 /// ", fast-forward" in the messages of a fast-forward, or "".
-fn mark(work: Work) -> String {
-  case work.mode {
+fn mark(mode: Mode) -> String {
+  case mode {
     FastForward -> ", fast-forward"
     OneStatus -> ""
   }
 }
 
+/// The message of the commit of a new status: the person who decided, the
+/// mark of a fast-forward, and the owner of the area when the person is not
+/// that owner.
+pub fn commit_message(
+  name: String,
+  new: String,
+  by: String,
+  mode: Mode,
+  other_owner: Option(OtherOwner),
+) -> String {
+  "Brief "
+  <> name
+  <> ": "
+  <> new
+  <> " (decided by "
+  <> by
+  <> mark(mode)
+  <> case other_owner {
+    Some(OtherOwner(owner:, ..)) -> ", owner " <> owner
+    None -> ""
+  }
+  <> ")"
+}
+
 fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
   let path = checks.brief_path(name)
   let name = brief.name_of(path)
+  let found = brief.read(files, path) |> option.from_result
   let env = settings.read(files)
   let prefix = settings.branch_prefix(env)
   let work =
@@ -180,28 +212,26 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
       plan: in_folder(prefix, "plan/" <> name),
       impl: in_folder(prefix, "impl/" <> name),
       pull_requests: settings.pull_requests(env),
+      hand_off: settings.hand_off(env),
       mode:,
       other_owner: other_owner(
-        files.read(path) |> result.unwrap("") |> document.field("Feature"),
+        found
+          |> option.map(brief.feature)
+          |> option.unwrap(brief.NoFeature),
         feature_map.read_map(files) |> result.unwrap(feature_map.Map([], [])),
         by,
       ),
     )
-  use _ <- needs(
-    git.is_repository(work.files),
-    [],
-    "This folder is not a git repository.",
-  )
+  use _ <- in_repository(work.files)
   use _ <- needs(
     git.branch_exists(work.files, "main"),
     [],
     "No branch named main.",
   )
   let branch = git.current_branch(work.files)
-  case route(files.read(path), mode, feature_work.shape()) {
+  case route(found, mode, feature_work.shape()) {
     NoBrief -> fail([], path <> " does not exist.")
-    Land -> land(work, branch)
-    KindHasNoStatus -> fail([], "The kind of work has no status.")
+    Land -> land(work, branch) |> with_pushes(work)
     NotFromFirst(first, status) ->
       fail(
         [],
@@ -224,20 +254,105 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
           <> string.join(names, " ")
           <> ".",
       )
-    Forward(text, later) ->
-      forward(work, branch, text, later) |> with_owner_note(work)
-    ToImplementation(text) -> {
+    Forward(found, later) ->
+      forward(work, branch, found, later)
+      |> with_pushes(work)
+      |> with_owner_note(work)
+    ToImplementation(found) -> {
       use _ <- needs(
         git.is_clean(work.files),
         [],
         "Some changes are not committed. Commit them, then run this command again.",
       )
       use lines <- result.try(to_implementation(work, []))
-      with_next(work, text, lines)
+      with_next(work, found, lines) |> with_pushes(work)
     }
-    Next(text, new, is_last) ->
-      plan(work, branch, text, new, is_last)
+    Next(found, new, is_last) ->
+      plan(work, branch, found, new, is_last)
+      |> with_pushes(work)
       |> with_owner_note(work)
+  }
+}
+
+/// The branches that the lines of a run say it changed: the planning, when a
+/// status was committed on it, and main, when a branch was merged into it.
+/// These are the lines that the gate of the model reads too (engine record
+/// 0016). A branch that the run only created or switched to is not there.
+pub fn pushes(lines: List(Said), plan: String) -> List(String) {
+  let committed =
+    list.any(lines, fn(line) {
+      case line {
+        Done(text) -> string.starts_with(text, "committed on " <> plan <> ":")
+        _ -> False
+      }
+    })
+  let merged =
+    list.any(lines, fn(line) {
+      case line {
+        Done("merged " <> text) -> string.contains(text, " into main")
+        _ -> False
+      }
+    })
+  list.flatten([
+    case committed {
+      True -> [plan]
+      False -> []
+    },
+    case merged {
+      True -> ["main"]
+      False -> []
+    },
+  ])
+}
+
+/// With HAND_OFF=yes, each branch that the run changed is pushed to the
+/// remote of main, and the lines of the pushes come before the next step. A
+/// push that fails is a warning: the decision stays (engine record 0036).
+fn with_pushes(steps: Steps, work: Work) -> Steps {
+  case steps, work.hand_off {
+    Ok(lines), True ->
+      case pushes(lines, work.plan) {
+        [] -> steps
+        branches -> {
+          let #(done, rest) =
+            list.split_while(lines, fn(line) {
+              case line {
+                Done(_) -> True
+                _ -> False
+              }
+            })
+          Ok(list.flatten([done, push_each(work, branches), rest]))
+        }
+      }
+    _, _ -> steps
+  }
+}
+
+fn push_each(work: Work, branches: List(String)) -> List(Said) {
+  case git.remote_of(work.files, "main") {
+    None -> [
+      Warned(
+        "HAND_OFF is yes, but main has no remote: nothing was pushed, and the brief stays on this computer.",
+      ),
+    ]
+    Some(remote) ->
+      list.map(branches, fn(branch) {
+        case git.push(work.files, remote, branch) {
+          Ok(Nil) -> Done("pushed " <> branch <> " to " <> remote)
+          Error(said) ->
+            Warned(
+              "Could not push "
+              <> branch
+              <> " to "
+              <> remote
+              <> ". The decision stays on this computer. Push it later: git push "
+              <> remote
+              <> " "
+              <> branch
+              <> files.said(said),
+            )
+        }
+      })
   }
 }
 
@@ -254,15 +369,18 @@ pub type OtherOwner {
 /// the case and the spaces around a name do not count. None when the feature
 /// has no area, or its area has no owner.
 pub fn other_owner(
-  feature: String,
+  feature: brief.FeatureRef,
   map: feature_map.Map,
   by: String,
 ) -> Option(OtherOwner) {
   let same = fn(name) { string.lowercase(string.trim(name)) }
-  let area =
-    list.find(map.features, fn(each) { each.id == feature })
-    |> result.map(fn(each) { each.area })
-    |> result.unwrap(None)
+  let area = case feature {
+    brief.OfFeature(id) ->
+      list.find(map.features, fn(each) { each.id == id })
+      |> result.map(fn(each) { each.area })
+      |> result.unwrap(None)
+    brief.Maintenance | brief.NoFeature -> None
+  }
   use area <- option.then(area)
   use owner <- option.then(feature_map.area_owner(map.areas, area))
   case same(owner) == same(by) {
@@ -296,66 +414,98 @@ fn with_owner_note(steps: Steps, work: Work) -> Steps {
 fn plan(
   work: Work,
   branch: String,
-  text: String,
+  found: Brief,
   new: String,
   is_last: Bool,
 ) -> Steps {
   use lines <- result.try(on_plan_branch(work, branch))
   use _ <- result.try(case is_last {
-    True -> records_accepted(work, text, lines)
+    True -> records_accepted(work, found, lines)
     False -> Ok(lines)
   })
-  use #(lines, changed) <- result.try(step(work, text, new, lines))
+  use #(lines, changed) <- result.try(step(work, found, new, lines))
   with_next(work, changed, lines)
 }
 
 /// The status, the checks, the commit, and after the last status the branch
-/// of the implementation. The lines and the new text of the brief.
+/// of the implementation. The lines and the new brief.
+///
+/// The checks read the files as they would be with the new brief, before
+/// anything is written: a fault changes nothing.
 fn step(
   work: Work,
-  text: String,
+  found: Brief,
   new: String,
   lines: List(Said),
-) -> Result(#(List(Said), String), List(Said)) {
+) -> Result(#(List(Said), Brief), List(Said)) {
   use change <- result.try(
-    brief_status.of_text(work.files, work.path, text, new)
+    brief_status.of_brief(work.files, found, new)
     |> result.map_error(fn(fault) {
       list.append(lines, [Failed(string.join(fault, "\n"))])
     }),
   )
-  use _ <- needs(
-    work.files.write(work.path, change.text) |> result.is_ok,
-    lines,
-    work.path <> " could not be written.",
-  )
-  let lines = list.append(lines, [Done(first(change.lines))])
+  let status = brief.status(found)
   let faults =
-    list.filter_map(checks.changed(work.files), fn(printed) {
-      case printed {
-        Fault(text:) | FileFault(text:, ..) -> Ok(Failed(text))
-        Line(_) -> Error(Nil)
-      }
-    })
-  let status = document.field(text, "Status")
+    list.filter_map(
+      checks.changed(with_brief(work.files, change.brief)),
+      fn(printed) {
+        case printed {
+          Fault(text:) | FileFault(text:, ..) -> Ok(Failed(text))
+          Line(_) -> Error(Nil)
+        }
+      },
+    )
   case faults {
-    [_, ..] -> {
-      let _ = work.files.write(work.path, text)
+    [_, ..] ->
       fail(
-        list.append(lines, faults),
+        list.flatten([lines, [Done(brief_status.moved(change))], faults]),
         "The checks fail, so nothing was committed and the status is \""
           <> status
           <> "\" again. Correct the faults, then run this command again.",
       )
-    }
     [] -> {
-      use lines <- result.try(commit(work, text, status, new, lines))
+      use _ <- needs(
+        work.files.write(work.path, brief.text(change.brief)) |> result.is_ok,
+        lines,
+        work.path <> " could not be written.",
+      )
+      let lines = list.append(lines, [Done(brief_status.moved(change))])
+      use lines <- result.try(commit(
+        work,
+        brief.text(found),
+        status,
+        new,
+        lines,
+      ))
       use lines <- result.try(case kind.is_last(change.move) {
         True -> to_implementation(work, lines)
         False -> Ok(lines)
       })
-      Ok(#(lines, change.text))
+      Ok(#(lines, change.brief))
     }
   }
+}
+
+/// The files as they would be with this brief written: the brief reads as its
+/// new text, and git shows it as changed.
+fn with_brief(files: Files, found: Brief) -> Files {
+  let path = brief.path(found)
+  Files(
+    ..files,
+    read: fn(asked) {
+      case asked == path {
+        True -> Ok(brief.text(found))
+        False -> files.read(asked)
+      }
+    },
+    changed: fn() {
+      use paths <- result.map(files.changed())
+      case list.contains(paths, path) {
+        True -> paths
+        False -> list.append(paths, [path])
+      }
+    },
+  )
 }
 
 /// A fast-forward: the faults of every status first, then each status in
@@ -364,42 +514,32 @@ fn step(
 fn forward(
   work: Work,
   branch: String,
-  text: String,
+  found: Brief,
   later: List(String),
 ) -> Steps {
-  use _ <- result.try(forward_faults(work, text, later))
+  use _ <- result.try(fast_forward_faults(work, found))
   use lines <- result.try(on_plan_branch(work, branch))
-  forward_each(work, text, later, lines)
+  forward_each(work, found, later, lines)
 }
 
 /// Each fault that would stop a status of the fast-forward, before any change.
-fn forward_faults(work: Work, text: String, later: List(String)) -> Steps {
-  let last = list.last(later) |> result.unwrap("")
+fn fast_forward_faults(work: Work, found: Brief) -> Steps {
   let rules = case brief_status.kind_of(work.files) {
     Error(faults) -> faults
-    Ok(work_kind) -> kind.faults_at(work_kind, text, last)
+    Ok(work_kind) ->
+      kind.faults_at(work_kind, found, kind.last(work_kind))
+      |> feature_work.describe_faults
   }
-  let feature = document.field(text, "Feature")
-  let pending = case feature_pages.has_pending(work.files, feature) {
-    Ok(True) -> []
-    Ok(False) -> [
-      "The feature \""
-      <> feature
-      <> "\" has no pending specification. Write the stubs, and read them with: emrys feature pending "
-      <> feature,
-    ]
-    Error(fault) -> [fault]
-  }
-  let record = case
-    feature_work.architecture(text)
-    && new_records.added(work.files, "HEAD") == []
-  {
-    True -> [
-      "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
-    ]
-    False -> []
-  }
-  case list.flatten([rules, pending, record]) {
+  let feature = brief.feature_word(brief.feature(found))
+  let faults =
+    forward_faults(
+      rules,
+      feature,
+      pending_of(work.files, found, feature),
+      feature_work.architecture(brief.text(found)),
+      fn() { new_records.added(work.files, "HEAD") },
+    )
+  case faults {
     [] -> Ok([])
     faults ->
       Error([
@@ -409,21 +549,79 @@ fn forward_faults(work: Work, text: String, later: List(String)) -> Steps {
   }
 }
 
+/// Whether the feature has pending specifications. A Product Owner has no
+/// adapter, so the page that the brief keeps answers (engine record 0035).
+fn pending_of(
+  files: Files,
+  found: Brief,
+  feature: String,
+) -> Result(Bool, String) {
+  case role.of(files) {
+    role.Developer -> feature_pages.has_pending(files, feature)
+    role.ProductOwner ->
+      case brief_pending.page(brief.text(found)) {
+        Some(lines) -> Ok(brief_pending.has_specifications(lines))
+        None -> Error(brief_pending.missing(found))
+      }
+  }
+}
+
+/// The faults that stop a fast-forward before any change: the rules of the
+/// last status, a feature with no pending specification, and "Architecture:
+/// yes" with no record of a stack. The records are read only with
+/// "Architecture: yes".
+pub fn forward_faults(
+  rules: List(String),
+  feature: String,
+  pending: Result(Bool, String),
+  architecture: Bool,
+  records_added: fn() -> List(String),
+) -> List(String) {
+  list.flatten([
+    rules,
+    case pending {
+      Ok(True) -> []
+      Ok(False) -> [
+        "The feature \""
+        <> feature
+        <> "\" has no pending specification. Write the stubs, and read them with: emrys feature pending "
+        <> feature,
+      ]
+      Error(fault) -> [fault]
+    },
+    case architecture && records_added() == [] {
+      True -> [no_stack_record]
+      False -> []
+    },
+  ])
+}
+
+const no_stack_record =
+  "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code."
+
 fn forward_each(
   work: Work,
-  text: String,
+  found: Brief,
   statuses: List(String),
   lines: List(Said),
 ) -> Steps {
   case statuses {
-    [] -> with_next(work, text, lines)
+    [] -> with_next(work, found, lines)
     [new, ..later] -> {
-      let is_last = later == []
-      case is_last, to_accept(work, text) {
-        True, Ok(#(path, who)) ->
-          Ok(stop_for_record(work, text, path, who, lines))
-        _, _ -> {
-          use #(lines, changed) <- result.try(step(work, text, new, lines))
+      // A fast-forward checked the records of the stacks before any change:
+      // with none, the records of the areas still wait for their owners.
+      let waits = case later {
+        [] ->
+          case acceptance_of(work, found) {
+            NoStackRecord -> acceptance_of_areas(work)
+            asked -> asked
+          }
+        _ -> NoneWaits
+      }
+      case waits {
+        Awaits(path:, by:) -> Ok(stop_for_record(work, found, path, by, lines))
+        NoStackRecord | NoneWaits -> {
+          use #(lines, changed) <- result.try(step(work, found, new, lines))
           forward_each(work, changed, later, lines)
         }
       }
@@ -432,60 +630,112 @@ fn forward_each(
 }
 
 /// Who accepts a proposed record of the planning.
-type Accepter {
+pub type Accepter {
   Architect
   /// The owner of the area, by name, or none: then the Product Owner
   /// accepts. The second text is the name of the area.
   AreaOwner(owner: Option(String), area: String)
 }
 
-/// The first record of the planning that is not accepted yet, and who accepts
-/// it: a record of a stack first, for the architect, then a record of an area,
-/// for its owner.
-fn to_accept(work: Work, text: String) -> Result(#(String, Accepter), Nil) {
-  case proposed_of_stacks(work, text) {
-    Ok(path) -> Ok(#(path, Architect))
-    Error(Nil) -> proposed_of_areas(work)
-  }
+/// A record that the planning adds, and if its status is still proposed.
+pub type Added {
+  Added(path: String, proposed: Bool)
 }
 
-/// A record of a stack that the architect has not accepted yet.
-fn proposed_of_stacks(work: Work, text: String) -> Result(String, Nil) {
-  case feature_work.architecture(text) {
-    False -> Error(Nil)
+/// What the records of the planning ask before its last status (engine
+/// records 0027 and 0028).
+pub type Acceptance {
+  /// "Architecture" is yes, and the planning adds no record of a stack.
+  NoStackRecord
+  /// This record is proposed: this person accepts it first.
+  Awaits(path: String, by: Accepter)
+  /// No record waits.
+  NoneWaits
+}
+
+/// What the records ask: a record of a stack first, for the architect, then
+/// a record of an area, for its owner. The records of the stacks are read
+/// only with "Architecture: yes", and the records of the areas only when the
+/// map has areas and no record of a stack waits.
+pub fn acceptance(
+  architecture: Bool,
+  areas: List(feature_map.Area),
+  stack_records: fn() -> List(Added),
+  area_records: fn() -> List(Added),
+) -> Acceptance {
+  case architecture {
+    False -> area_acceptance(areas, area_records)
     True ->
-      new_records.added(work.files, "main...HEAD")
-      |> list.find(is_proposed(work, _))
+      case stack_records() {
+        [] -> NoStackRecord
+        added ->
+          case list.find(added, fn(each) { each.proposed }) {
+            Ok(Added(path:, ..)) -> Awaits(path, Architect)
+            Error(Nil) -> area_acceptance(areas, area_records)
+          }
+      }
   }
 }
 
-/// A record of an area that its owner has not accepted yet (engine record
-/// 0027). A map with no areas has none, and git is not asked.
-fn proposed_of_areas(work: Work) -> Result(#(String, Accepter), Nil) {
-  case feature_map.read_map(work.files) {
-    Ok(feature_map.Map(areas: [_, ..] as areas, ..)) -> {
-      use path <- result.map(
-        new_records.added_to_areas(work.files, "main...HEAD")
-        |> list.find(is_proposed(work, _)),
-      )
+fn area_acceptance(
+  areas: List(feature_map.Area),
+  records: fn() -> List(Added),
+) -> Acceptance {
+  let proposed = case areas {
+    [] -> Error(Nil)
+    _ -> list.find(records(), fn(each) { each.proposed })
+  }
+  case proposed {
+    Error(Nil) -> NoneWaits
+    Ok(Added(path:, ..)) -> {
+      // docs/records/areas/<id>/<record>
       let id = case string.split(path, "/") {
-        [_, _, _, id, ..] -> id
-        _ -> ""
+        [_, _, _, id, ..] -> feature_map.AreaId(id)
+        _ -> feature_map.AreaId("")
       }
-      #(
+      Awaits(
         path,
         AreaOwner(
-          feature_map.area_owner(areas, feature_map.AreaId(id)),
-          feature_map.area_name(areas, feature_map.AreaId(id)),
+          feature_map.area_owner(areas, id),
+          feature_map.area_name(areas, id),
         ),
       )
     }
-    _ -> Error(Nil)
   }
 }
 
-fn is_proposed(work: Work, path: String) -> Bool {
-  work.files.read(path) |> result.unwrap("") |> record.is_proposed
+/// What the records of the planning of this brief ask, read from the files
+/// and from git.
+fn acceptance_of(work: Work, found: Brief) -> Acceptance {
+  acceptance(
+    feature_work.architecture(brief.text(found)),
+    map_areas(work),
+    fn() { added(work, new_records.added(work.files, "main...HEAD")) },
+    fn() { added(work, new_records.added_to_areas(work.files, "main...HEAD")) },
+  )
+}
+
+/// What the records of the areas ask, read from the files and from git.
+fn acceptance_of_areas(work: Work) -> Acceptance {
+  acceptance(False, map_areas(work), fn() { [] }, fn() {
+    added(work, new_records.added_to_areas(work.files, "main...HEAD"))
+  })
+}
+
+fn map_areas(work: Work) -> List(feature_map.Area) {
+  case feature_map.read_map(work.files) {
+    Ok(map) -> map.areas
+    Error(_) -> []
+  }
+}
+
+fn added(work: Work, paths: List(String)) -> List(Added) {
+  list.map(paths, fn(path) {
+    Added(
+      path,
+      work.files.read(path) |> result.unwrap("") |> record.is_proposed,
+    )
+  })
 }
 
 /// The person who accepts, and the reason, before this status.
@@ -515,7 +765,7 @@ fn accepts(who: Accepter, path: String, before: String) -> String {
 
 fn stop_for_record(
   work: Work,
-  text: String,
+  found: Brief,
   path: String,
   who: Accepter,
   lines: List(Said),
@@ -532,7 +782,7 @@ fn stop_for_record(
     Stopped(accepts(who, path, "the last status")),
     Text(""),
     Field("brief", work.path),
-    Field("status", document.field(text, "Status")),
+    Field("status", brief.status(found)),
     Field(
       "next",
       person
@@ -604,31 +854,11 @@ fn on_plan_branch(work: Work, branch: String) -> Steps {
 
 /// The code is built on the records of the stacks, so the architect accepts
 /// them before the last status; then the owner of an area accepts its records.
-fn records_accepted(work: Work, text: String, lines: List(Said)) -> Steps {
-  case feature_work.architecture(text) {
-    False -> areas_accepted(work, lines)
-    True -> {
-      let added = new_records.added(work.files, "main...HEAD")
-      let proposed = list.find(added, is_proposed(work, _))
-      case added, proposed {
-        [], _ ->
-          fail(
-            lines,
-            "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
-          )
-        _, Ok(path) -> fail(lines, accepts(Architect, path, "\"specified\""))
-        _, Error(Nil) -> areas_accepted(work, lines)
-      }
-    }
-  }
-}
-
-/// The owner of an area accepts its records before "specified": the code of
-/// its briefs is built on them.
-fn areas_accepted(work: Work, lines: List(Said)) -> Steps {
-  case proposed_of_areas(work) {
-    Ok(#(path, who)) -> fail(lines, accepts(who, path, "\"specified\""))
-    Error(Nil) -> Ok(lines)
+fn records_accepted(work: Work, found: Brief, lines: List(Said)) -> Steps {
+  case acceptance_of(work, found) {
+    NoStackRecord -> fail(lines, no_stack_record)
+    Awaits(path:, by:) -> fail(lines, accepts(by, path, "\"specified\""))
+    NoneWaits -> Ok(lines)
   }
 }
 
@@ -640,18 +870,7 @@ fn commit(
   lines: List(Said),
 ) -> Steps {
   let message =
-    "Brief "
-    <> work.name
-    <> ": "
-    <> new
-    <> " (decided by "
-    <> work.by
-    <> mark(work)
-    <> case work.other_owner {
-      Some(OtherOwner(owner:, ..)) -> ", owner " <> owner
-      None -> ""
-    }
-    <> ")"
+    commit_message(work.name, new, work.by, work.mode, work.other_owner)
   case git.commit_all(work.files, message) {
     Error(said) -> {
       // The status and what git holds for the commit go back.
@@ -700,10 +919,10 @@ pub type ToImplementation {
 /// pull requests. None when a pull request of the planning must merge
 /// first: the next step names it.
 pub fn implementation_actions(
-  is_there: Bool,
-  exists: Bool,
-  is_on_main: Bool,
-  pull_requests: Bool,
+  on_implementation is_there: Bool,
+  implementation_exists exists: Bool,
+  planning_on_main is_on_main: Bool,
+  pull_requests pull_requests: Bool,
 ) -> List(ToImplementation) {
   case is_there, exists, is_on_main, pull_requests {
     True, _, _, _ -> []
@@ -719,7 +938,12 @@ fn to_implementation(work: Work, lines: List(Said)) -> Steps {
   let is_there = git.current_branch(work.files) == work.impl
   let exists = git.branch_exists(work.files, work.impl)
   let is_on_main = git.has_path(work.files, "main", work.path)
-  implementation_actions(is_there, exists, is_on_main, work.pull_requests)
+  implementation_actions(
+    on_implementation: is_there,
+    implementation_exists: exists,
+    planning_on_main: is_on_main,
+    pull_requests: work.pull_requests,
+  )
   |> list.fold(Ok(lines), fn(done, action) {
     use lines <- result.try(done)
     case action {
@@ -754,7 +978,7 @@ fn merge_plan(work: Work, lines: List(Said)) -> Steps {
       <> work.name
       <> " (specified by "
       <> work.by
-      <> mark(work)
+      <> mark(work.mode)
       <> ")",
     lines,
     ", then run this command again.",
@@ -765,32 +989,72 @@ fn merge_plan(work: Work, lines: List(Said)) -> Steps {
       <> work.plan
       <> " into main (specified by "
       <> work.by
-      <> mark(work)
+      <> mark(work.mode)
       <> ")",
     ),
   ])
 }
 
+/// What the end of a change does, after the close (engine record 0028).
+pub type Landing {
+  /// This is not the branch of the implementation, and the brief is not
+  /// here: there is nothing to land.
+  NotOnImplementation
+  /// The branch has changes that are not committed.
+  NotClean
+  /// A person merges the pull request of the implementation.
+  OpenPullRequest
+  /// emrys merges the implementation into main.
+  MergeImplementation
+}
+
+/// The landing, from the current branch, the branch of the implementation, if
+/// the branch is clean, and if a person merges pull requests. Git is asked if
+/// the branch is clean only on the branch of the implementation.
+pub fn landing(
+  branch: String,
+  impl: String,
+  is_clean: fn() -> Bool,
+  pull_requests: Bool,
+) -> Landing {
+  case branch == impl {
+    False -> NotOnImplementation
+    True ->
+      case is_clean(), pull_requests {
+        False, _ -> NotClean
+        True, True -> OpenPullRequest
+        True, False -> MergeImplementation
+      }
+  }
+}
+
 /// After the close, the brief is gone. What remains is to land the
 /// implementation.
 fn land(work: Work, branch: String) -> Steps {
-  use _ <- needs(
-    branch == work.impl,
-    [],
-    work.path
-      <> " does not exist on the branch \""
-      <> branch
-      <> "\". For a new change: emrys brief new "
-      <> work.name
-      <> " <feature>",
-  )
-  use _ <- needs(
-    git.is_clean(work.files),
-    [],
-    "The brief is closed, but some changes are not committed. Commit them, then run this command again.",
-  )
-  case work.pull_requests {
-    True ->
+  case
+    landing(
+      branch,
+      work.impl,
+      fn() { git.is_clean(work.files) },
+      work.pull_requests,
+    )
+  {
+    NotOnImplementation ->
+      fail(
+        [],
+        work.path
+          <> " does not exist on the branch \""
+          <> branch
+          <> "\". For a new change: emrys brief new "
+          <> work.name
+          <> " <feature>",
+      )
+    NotClean ->
+      fail(
+        [],
+        "The brief is closed, but some changes are not committed. Commit them, then run this command again.",
+      )
+    OpenPullRequest ->
       Ok([
         Field(
           "next",
@@ -799,7 +1063,7 @@ fn land(work: Work, branch: String) -> Steps {
             <> ". The architect or the lead developer approves it.",
         ),
       ])
-    False -> {
+    MergeImplementation -> {
       use _ <- result.map(merge(
         work,
         work.impl,
@@ -841,8 +1105,8 @@ fn merge(
   acted(git.merge(work.files, branch, message), lines, fault)
 }
 
-fn with_next(work: Work, text: String, lines: List(Said)) -> Steps {
-  brief_next.lines(work.files, work.path, text)
+fn with_next(work: Work, found: Brief, lines: List(Said)) -> Steps {
+  brief_next.lines(work.files, found)
   |> result.map(fn(next) {
     list.flatten([lines, [Text("")], report.texts(next)])
   })
@@ -862,6 +1126,27 @@ fn acted(
   }
 }
 
+/// The folder is in a git repository. When it is not, git is asked whether it
+/// is installed, so that a person with no git is not told to make a
+/// repository.
+fn in_repository(
+  files: Files,
+  next: fn(Nil) -> Result(a, List(Said)),
+) -> Result(a, List(Said)) {
+  case git.is_repository(files) {
+    True -> next(Nil)
+    False ->
+      case git.is_installed(files) {
+        True -> fail([], "This folder is not a git repository.")
+        False ->
+          fail(
+            [],
+            "git is not installed: it is not on the PATH. Install git, then run this command again.",
+          )
+      }
+  }
+}
+
 fn needs(
   is_so: Bool,
   lines: List(Said),
@@ -876,8 +1161,4 @@ fn needs(
 
 fn fail(lines: List(Said), fault: String) -> Result(a, List(Said)) {
   Error(list.append(lines, [Failed(fault)]))
-}
-
-fn first(lines: List(String)) -> String {
-  list.first(lines) |> result.unwrap("")
 }

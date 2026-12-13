@@ -1,19 +1,35 @@
 //// The change of the status of a brief to the next one.
 
+import emrys/brief.{type Brief}
 import emrys/checks
 import emrys/feature_map
-import emrys/feature_work
+import emrys/feature_work.{type Kind}
 import emrys/files.{type Files}
-import emrys/kind.{type Kind}
+import emrys/kind
 import emrys/settings
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 
-/// A brief that a person can write, the move that the kind allowed, and what
-/// they read then.
+/// A brief that a person can write, with the move that the kind allowed.
 pub type Change {
-  Change(path: String, text: String, lines: List(String), move: kind.Move)
+  Change(brief: Brief, move: kind.Move)
+}
+
+/// The line of the move: "<path>: <from> -> <to>".
+pub fn moved(change: Change) -> String {
+  brief.path(change.brief)
+  <> ": "
+  <> kind.from(change.move)
+  <> " -> "
+  <> kind.to(change.move)
+}
+
+/// What a person reads after the change: the move, then what the new status
+/// says.
+pub fn lines(change: Change) -> List(String) {
+  [moved(change), ..kind.entered(change.move)]
 }
 
 /// The change, or the lines that stop it.
@@ -23,37 +39,29 @@ pub fn change(
   new: String,
 ) -> Result(Change, List(String)) {
   let path = checks.brief_path(name)
-  use text <- result.try(
-    files.read(path) |> result.replace_error([path <> " does not exist."]),
+  use found <- result.try(
+    brief.read(files, path)
+    |> result.replace_error([path <> " does not exist."]),
   )
-  of_text(files, path, text, new)
+  of_brief(files, found, new)
 }
 
-/// The change of this text of the brief, which may not be written yet.
-pub fn of_text(
+/// The change of this brief, which may not be written yet.
+pub fn of_brief(
   files: Files,
-  path: String,
-  text: String,
+  found: Brief,
   new: String,
 ) -> Result(Change, List(String)) {
   use work <- result.try(kind_of(files))
-  case kind.move(work, text, new) {
-    Ok(move) ->
-      Ok(Change(
-        path:,
-        text: kind.written(move, text),
-        lines: [
-          path <> ": " <> kind.from(move) <> " -> " <> kind.to(move),
-          ..kind.entered(move)
-        ],
-        move:,
-      ))
+  let path = brief.path(found)
+  case kind.move(work, found, new) {
+    Ok(move) -> Ok(Change(brief: kind.written(move, found), move:))
     Error(stop) -> Error(explain(stop, work, path, new))
   }
 }
 
 fn explain(
-  stop: kind.Stop,
+  stop: kind.Stop(feature_work.Fault),
   work: Kind,
   path: String,
   new: String,
@@ -75,13 +83,15 @@ fn explain(
       "A brief moves one step at a time. The status is \""
       <> current
       <> case next {
-        Ok(next) -> "\", so the next status is \"" <> next <> "\"."
-        Error(Nil) -> "\", and it is the last one."
+        Some(next) -> "\", so the next status is \"" <> next <> "\"."
+        None -> "\", and it is the last one."
       },
     ]
     kind.HasFaults(faults) -> [
       path <> " cannot become \"" <> new <> "\":",
-      ..list.map(faults, fn(fault) { "      - " <> fault })
+      ..list.map(faults, fn(fault) {
+        "      - " <> feature_work.describe_fault(fault)
+      })
     ]
   }
 }

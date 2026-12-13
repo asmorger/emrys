@@ -136,7 +136,7 @@ shipped, what is in work, and which decisions wait for them:
 emrys cycle report
 ```
 
-It writes one page of HTML in `docs/reports`. A person reads it, then
+It writes one page of HTML in `docs/reports/cycle`. A person reads it, then
 commits it, and the next cycle starts there. See
 [the cycle report](./reports/cycle).
 

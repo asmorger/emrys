@@ -249,19 +249,54 @@ fn folder_of(path: String) -> String {
   list.take(parts, list.length(parts) - 1) |> string.join("/")
 }
 
+/// Run emrys with a new, empty home: the role and the skills of the person
+/// who runs the specifications do not change what emrys shows (engine record
+/// 0035).
 fn emrys_in(folder: String, arguments: List(String)) -> Terminal {
+  let home = new_folder()
+  let terminal = emrys_in_home(folder, home, arguments)
+  let _ = simplifile.delete(home)
+  terminal
+}
+
+fn emrys_in_home(
+  folder: String,
+  home: String,
+  arguments: List(String),
+) -> Terminal {
   let assert Ok(here) = simplifile.current_directory()
   case
     shellout.command(
       run: "node",
       with: [here <> "/../app/bin/emrys.mjs", ..arguments],
       in: folder,
-      opt: [],
+      opt: [shellout.SetEnvironment(in_home(home))],
     )
   {
     Ok(output) -> Terminal(output:, exit_code: 0)
     Error(#(exit_code, output)) -> Terminal(output:, exit_code:)
   }
+}
+
+/// The variables of the home folder: HOME, and USERPROFILE on Windows.
+fn in_home(home: String) -> List(#(String, String)) {
+  [#("HOME", home), #("USERPROFILE", home)]
+}
+
+/// Run emrys in a new repository with these files, once for each list of
+/// arguments, one after the other, all with one new home. Gives what each run
+/// showed.
+pub fn emrys_runs_in_home(
+  files: List(#(String, String)),
+  runs: List(List(String)),
+) -> List(Terminal) {
+  let repository = new_folder()
+  let home = new_folder()
+  write_files(repository, files)
+  let terminals = list.map(runs, emrys_in_home(repository, home, _))
+  let _ = simplifile.delete(repository)
+  let _ = simplifile.delete(home)
+  terminals
 }
 
 /// Run the release file, build/release/emrys-v<version>.mjs, copied alone to
@@ -373,12 +408,9 @@ fn copy_of_release_file(folder: String) -> String {
 
 fn node_in(folder: String, file: String, arguments: List(String)) -> Terminal {
   case
-    shellout.command(
-      run: "node",
-      with: [file, ..arguments],
-      in: folder,
-      opt: [],
-    )
+    shellout.command(run: "node", with: [file, ..arguments], in: folder, opt: [
+      shellout.SetEnvironment(in_home(folder)),
+    ])
   {
     Ok(output) -> Terminal(output:, exit_code: 0)
     Error(#(exit_code, output)) -> Terminal(output:, exit_code:)

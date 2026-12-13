@@ -11,16 +11,21 @@ import dream_test/unit.{describe, it}
 import emrys/skill_texts
 import emrys/starting_files
 import gleam/list
+import gleam/option.{Some}
 import gleam/string
 import simplifile
+import support/install_script.{
+  AfterNpm, NotOnThePath, OnThePath, install_sh, lines_in, system_name,
+}
 import support/spec.{feature}
 import support/terminal.{
   Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
   emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_in_git_and_file,
   emrys_in_roots_and_git, emrys_on_branch, emrys_runs_in_folder,
-  emrys_standard_output, emrys_with_files, files_of_package, have_exit_code,
-  have_output, json_value, npm_package_installed, npx_and_release_file,
-  release_file_alone, release_file_and_source_build, today, version_of_app,
+  emrys_runs_in_home, emrys_standard_output, emrys_with_files, files_of_package,
+  have_exit_code, have_output, json_value, npm_package_installed,
+  npx_and_release_file, release_file_alone, release_file_and_source_build, today,
+  version_of_app,
 }
 
 const map_of_another_repository =
@@ -641,9 +646,9 @@ pub fn tests() {
       ]),
       feature("cycle-report", [
         it(
-          "emrys cycle report, in a repository of git with one commit and the template: shows \"ok    wrote docs/reports/<the date of today>.html\", and the file is one page of HTML that names the commit",
+          "emrys cycle report, in a repository of git with one commit and the template: shows \"ok    wrote docs/reports/cycle/<the date of today>.html\", and the file is one page of HTML that names the commit",
           fn() {
-            let path = "docs/reports/" <> today() <> ".html"
+            let path = "docs/reports/cycle/" <> today() <> ".html"
             let #(Terminal(output:, exit_code:), id, page) =
               emrys_in_git_and_file(
                 [
@@ -774,16 +779,22 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys check, in this repository: says \"ok    checked 4 discovery notes\" for the four notes of docs/discovery, which have no table \"Candidates\"",
+          "emrys check, in this repository: says \"ok    checked <n> discovery notes\", with n the number of notes in docs/discovery, and exit code 0",
           fn() {
             let Terminal(output:, exit_code:) = emrys(["check"])
+            let assert Ok(names) =
+              simplifile.read_directory("../docs/discovery")
+            let notes = list.count(names, string.ends_with(_, ".md"))
             #(
               string.split(output, "\n")
                 |> list.filter(string.contains(_, "discovery")),
               exit_code,
             )
             |> should
-            |> be_equal(#(["ok    checked 4 discovery notes"], 0))
+            |> be_equal(#(
+              ["ok    checked " <> string.inspect(notes) <> " discovery notes"],
+              0,
+            ))
             |> or_fail_with("no note of today should be a fault")
           },
         ),
@@ -1073,10 +1084,241 @@ pub fn tests() {
             )
           },
         ),
+        it(
+          "install.sh with zsh: a person with no Node, and no folder of emrys on the path, runs the install script of the release, with the release file in place of the program of their system; it puts emrys in ~/.local/bin, adds one line to ~/.zshrc and names that file, asks no question and needs no sudo, with exit code 0, and emrys in a new zsh prints the same list of commands as the release file, with exit code 0",
+          fn() {
+            let installed = install_sh("zsh", NotOnThePath, 1, [])
+            let assert [run] = installed.runs
+            #(
+              run,
+              lines_in(installed, ".zshrc"),
+              installed.installed,
+              installed.sudo,
+              installed.new_shell,
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                output: "ok    installed emrys "
+                  <> version_of_app()
+                  <> " for "
+                  <> system_name()
+                  <> " in "
+                  <> installed.home
+                  <> "/.local/bin/emrys\nok    added "
+                  <> installed.home
+                  <> "/.local/bin to the path in "
+                  <> installed.home
+                  <> "/.zshrc\nOpen a new terminal window, then run: emrys\n",
+                exit_code: 0,
+              ),
+              1,
+              True,
+              False,
+              Some(release_file_alone([])),
+            ))
+            |> or_fail_with(
+              "install.sh should put emrys in ~/.local/bin and one line in ~/.zshrc, and a new zsh should run emrys",
+            )
+          },
+        ),
+        it(
+          "install.sh with bash: adds one line to ~/.bashrc, and on macOS also to ~/.bash_profile, which a new Terminal window reads, and names each file, with exit code 0",
+          fn() {
+            let installed = install_sh("bash", NotOnThePath, 1, [])
+            let assert [run] = installed.runs
+            let on_macos = string.contains(system_name(), "macOS")
+            #(
+              run.exit_code,
+              lines_in(installed, ".bashrc"),
+              lines_in(installed, ".bash_profile"),
+              string.contains(
+                run.output,
+                "to the path in " <> installed.home <> "/.bashrc\n",
+              ),
+              string.contains(
+                run.output,
+                "to the path in " <> installed.home <> "/.bash_profile\n",
+              ),
+            )
+            |> should
+            |> be_equal(#(
+              0,
+              1,
+              case on_macos {
+                True -> 1
+                False -> 0
+              },
+              True,
+              on_macos,
+            ))
+            |> or_fail_with(
+              "install.sh should add one line to ~/.bashrc, and to ~/.bash_profile on macOS, and name each file",
+            )
+          },
+        ),
+        it(
+          "install.sh with a shell that is not zsh, bash or fish: puts emrys in ~/.local/bin, changes no start file of a shell, and prints the line to add to the start file of the shell, with exit code 0",
+          fn() {
+            let installed = install_sh("tcsh", NotOnThePath, 1, [])
+            let assert [run] = installed.runs
+            #(
+              run.exit_code,
+              installed.installed,
+              installed.start_files,
+              string.contains(
+                run.output,
+                "note  Your shell is tcsh. Add this line to its start file, and emrys runs in a new terminal window:\n      "
+                  <> install_script.line
+                  <> "\n",
+              ),
+            )
+            |> should
+            |> be_equal(#(0, True, [], True))
+            |> or_fail_with(
+              "install.sh should change no start file, and print the line to add",
+            )
+          },
+        ),
+        it(
+          "install.sh when ~/.local/bin is on the path already: puts emrys there, changes no start file of the shell, and says that emrys is on the path, with exit code 0",
+          fn() {
+            let installed = install_sh("zsh", OnThePath, 1, [])
+            let assert [run] = installed.runs
+            #(
+              run.exit_code,
+              installed.installed,
+              installed.start_files,
+              string.contains(
+                run.output,
+                "ok    "
+                  <> installed.home
+                  <> "/.local/bin is on the path already\n",
+              ),
+            )
+            |> should
+            |> be_equal(#(0, True, [], True))
+            |> or_fail_with(
+              "install.sh should change no start file when emrys is on the path",
+            )
+          },
+        ),
+        it(
+          "install.sh run two times: ~/.zshrc has the line of emrys one time, and each run ends with exit code 0",
+          fn() {
+            let installed = install_sh("zsh", NotOnThePath, 2, [])
+            #(
+              list.map(installed.runs, fn(run) { run.exit_code }),
+              lines_in(installed, ".zshrc"),
+            )
+            |> should
+            |> be_equal(#([0, 0], 1))
+            |> or_fail_with("~/.zshrc should have the line one time")
+          },
+        ),
+        it(
+          "install.sh when an emrys of npm comes first on the path: keeps the npm package, says that another emrys comes first, names the two places and \"npm uninstall -g emrys\", with exit code 0; emrys --version in a new shell then gives the version of the emrys that comes first on the path",
+          fn() {
+            let installed = install_sh("zsh", AfterNpm, 1, ["--version"])
+            let assert [run] = installed.runs
+            let assert Some(new_shell) = installed.new_shell
+            #(
+              run.exit_code,
+              string.contains(
+                run.output,
+                "warn  Another emrys comes first on the path: ",
+              ),
+              string.contains(
+                run.output,
+                "      This install is "
+                  <> installed.home
+                  <> "/.local/bin/emrys. The two are kept.\n",
+              ),
+              string.contains(run.output, "npm uninstall -g emrys"),
+              installed.npm_kept,
+              new_shell.output,
+            )
+            |> should
+            |> be_equal(#(0, True, True, True, True, "emrys 0.6.0\n"))
+            |> or_fail_with(
+              "install.sh should keep the npm package, and name the two places and npm uninstall -g emrys",
+            )
+          },
+        ),
+        it(
+          "install.sh, then emrys --version in a new shell: \"emrys <version>\", the version of the release whose script ran, with exit code 0",
+          fn() {
+            let installed = install_sh("zsh", NotOnThePath, 1, ["--version"])
+            installed.new_shell
+            |> should
+            |> be_equal(
+              Some(Terminal(
+                output: "emrys " <> version_of_app() <> "\n",
+                exit_code: 0,
+              )),
+            )
+            |> or_fail_with(
+              "emrys --version should give the version of the release whose script ran",
+            )
+          },
+        ),
+      ]),
+      feature("product-owner-mode", [
+        it(
+          "emrys role product-owner, in a home of a test, then emrys ready in a new repository with a feature map and no adapter: shows the checks of a Product Owner, runs no gate and no adapter, and names each item to do, with exit code 1",
+          fn() {
+            case
+              emrys_runs_in_home(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("tools/settings.env", "GATE='false'\n"),
+                ],
+                [["role", "product-owner"], ["ready"]],
+              )
+            {
+              [role, ready] ->
+                #(role, ready)
+                |> should
+                |> be_equal(#(
+                  Terminal(
+                    "ok    the role is Product Owner, in ~/.config/emrys/role\n",
+                    0,
+                  ),
+                  Terminal(
+                    [
+                      "emrys checks this repository for a Product Owner, who needs git and emrys only.",
+                      "The repository",
+                      "ok    git is installed",
+                      "todo  This folder is not a git repository. Run: git init -b main",
+                      "todo  No commit on a branch named main.",
+                      "The files of the process",
+                      "ok    docs/feature-map.yml",
+                      "todo  templates/brief.md does not exist. A developer writes it with: emrys init",
+                      "todo  templates/discovery.md does not exist. A developer writes it with: emrys init",
+                      "ok    tools/settings.env",
+                      "The skills of a Product Owner",
+                      "warn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys install, or as the plugin of emrys.",
+                      "The gate and the adapters",
+                      "      They are checks of a developer, and were not run.",
+                      "",
+                      "4 item(s) to do.",
+                      "",
+                    ]
+                      |> string.join("\n"),
+                    1,
+                  ),
+                ))
+                |> or_fail_with(
+                  "ready should show the checks of a Product Owner",
+                )
+              _ -> panic as "two runs"
+            }
+          },
+        ),
       ]),
       feature("skills", [
         it(
-          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the seven skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward and emrys-discover, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the seven skills of that version",
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the eight skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the eight skills of that version",
           fn() {
             skill_texts.all
             |> list.map(fn(skill) { "skills/" <> skill.0 <> "/SKILL.md" })
@@ -1172,6 +1414,22 @@ pub fn tests() {
               Ok("a skill\n"),
             ))
             |> or_fail_with("with no terminal, emrys uninstall should refuse")
+          },
+        ),
+      ]),
+      feature("source-survey", [
+        it(
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-survey/SKILL.md, the eighth skill, with the text that emrys install writes",
+          fn() {
+            #(
+              files_of_package(["skills/emrys-survey/SKILL.md"]),
+              list.length(skill_texts.all),
+            )
+            |> should
+            |> be_equal(#([list.key_find(skill_texts.all, "emrys-survey")], 8))
+            |> or_fail_with(
+              "the package should carry emrys-survey, the eighth skill, with the text of emrys install",
+            )
           },
         ),
       ]),

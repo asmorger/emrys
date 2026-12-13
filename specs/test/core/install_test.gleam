@@ -15,7 +15,7 @@ pub fn tests() {
     "emrys install",
     feature("skills", [
       it(
-        "install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward and emrys-discover to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
+        "install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
         fn() {
           install([], "repository", [Ok("profile"), Ok(".claude")])
           |> should
@@ -32,7 +32,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project and .agents, at the root of a repository: writes the seven skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
+        "install, project and .agents, at the root of a repository: writes the eight skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
         fn() {
           // The test fails at any call of git.
           install([map], "repository", [Ok("2"), Ok("1")])
@@ -50,7 +50,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project, in the subfolder repo/app of a repository: writes the seven skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
+        "install, project, in the subfolder repo/app of a repository: writes the eight skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
         fn() {
           let installed =
             install([map], "repository/app", [Ok("project"), Ok(".agents")])
@@ -196,7 +196,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, profile and .claude: writes emrys-discover as the seventh skill, to ~/.claude/skills/emrys-discover/SKILL.md, after emrys-fast-forward, and uninstall removes it with the other six",
+        "install, profile and .claude: writes emrys-discover as the seventh skill, to ~/.claude/skills/emrys-discover/SKILL.md, after emrys-fast-forward, and uninstall removes it with the other seven",
         fn() {
           let installed =
             install([], "repository", [Ok("profile"), Ok(".claude")])
@@ -228,7 +228,7 @@ pub fn tests() {
                 [
                   "emrys-brief", "emrys-plan", "emrys-specify",
                   "emrys-implement", "emrys-close", "emrys-fast-forward",
-                  "emrys-discover",
+                  "emrys-discover", "emrys-survey",
                 ],
                 fn(name) { "ok    removed <root>/home/.claude/skills/" <> name },
               ),

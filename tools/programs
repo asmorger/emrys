@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// programs: build the programs of emrys, one for each system, each a single
+// executable of Node 24 that needs no Node (client record 0007).
+//
+// Usage: node tools/programs [v<version>] [system ...]
+// The systems: macos-arm64, macos-x64, linux-x64, windows-x64 (all, with none).
+// Run tools/bundle first: it writes build/release/emrys-v<version>.cjs.
+//
+// For each system it downloads the official Node binary of the version that
+// runs this script from nodejs.org, into build/node, and checks its SHA-256
+// with SHASUMS256.txt. It makes the blob of the bundle once, with no code cache
+// and no snapshot, so that it goes into the binary of each system, and puts it
+// in with postject. A macOS program gets an ad-hoc signature, so it runs only
+// on macOS. It writes build/programs/<system>/emrys[.exe] to run, and the
+// assets of the release: build/release/emrys-v<version>-<system>.gz, and
+// emrys-v<version>-windows-x64.zip for Windows, which install.sh and
+// install.ps1 download.
+"use strict";
+const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
+const { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { gzipSync } = require("node:zlib");
+
+const root = join(__dirname, "..");
+const stop = (text) => {
+  console.error(`programs: ${text}`);
+  process.exit(1);
+};
+const run = (program, words, options = {}) => {
+  const done = spawnSync(program, words, { stdio: ["ignore", "inherit", "inherit"], ...options });
+  if (done.status !== 0) stop(`${program} ${words.join(" ")} failed`);
+};
+
+const systems = {
+  "macos-arm64": { node: "darwin-arm64", archive: "tar.gz", file: "bin/node" },
+  "macos-x64": { node: "darwin-x64", archive: "tar.gz", file: "bin/node" },
+  "linux-x64": { node: "linux-x64", archive: "tar.gz", file: "bin/node" },
+  "windows-x64": { node: "win-x64", archive: "zip", file: "node.exe" },
+};
+
+const toml = readFileSync(join(root, "app", "gleam.toml"), "utf8");
+const version = (toml.match(/^version = "(.*)"$/m) ?? [])[1];
+if (!version) stop('app/gleam.toml has no line version = "<version>"');
+const words = process.argv.slice(2);
+if (words[0]?.startsWith("v")) {
+  const tag = words.shift();
+  if (tag !== `v${version}`) stop(`the tag ${tag} and the version ${version} in app/gleam.toml differ`);
+}
+const chosen = words.length > 0 ? words : Object.keys(systems);
+for (const system of chosen) {
+  if (!systems[system]) stop(`${system} is not a system. The systems: ${Object.keys(systems).join(", ")}`);
+  if (system.startsWith("macos") && process.platform !== "darwin") {
+    stop(`${system} needs codesign of macOS: run it on macOS`);
+  }
+}
+const node = process.versions.node;
+if (!node.startsWith("24.")) stop(`run it with Node 24 (client record 0007), not ${node}`);
+
+const release = join(root, "build", "release");
+const bundle = join(release, `emrys-v${version}.cjs`);
+if (!existsSync(bundle)) stop(`${bundle} does not exist. Run: node tools/bundle`);
+
+async function main() {
+  // The blob, once, for each system.
+  const work = join(root, "build", "programs");
+  rmSync(work, { recursive: true, force: true });
+  mkdirSync(work, { recursive: true });
+  const blob = join(work, "emrys.blob");
+  writeFileSync(
+    join(work, "sea.json"),
+    JSON.stringify({
+      main: bundle,
+      output: blob,
+      disableExperimentalSEAWarning: true,
+      useCodeCache: false,
+      useSnapshot: false,
+    }),
+  );
+  run(process.execPath, ["--experimental-sea-config", join(work, "sea.json")]);
+
+  const cache = join(root, "build", "node", `v${node}`);
+  mkdirSync(cache, { recursive: true });
+  const sums = await text(`https://nodejs.org/dist/v${node}/SHASUMS256.txt`);
+  const { inject } = require("postject");
+
+  for (const system of chosen) {
+    const { node: platform, archive, file } = systems[system];
+    const name = `node-v${node}-${platform}`;
+    const path = join(cache, `${name}.${archive}`);
+    if (!existsSync(path)) {
+      const response = await fetch(`https://nodejs.org/dist/v${node}/${name}.${archive}`);
+      if (!response.ok) stop(`could not download ${name}.${archive}: ${response.status}`);
+      writeFileSync(path, Buffer.from(await response.arrayBuffer()));
+    }
+    const sum = createHash("sha256").update(readFileSync(path)).digest("hex");
+    if (!sums.includes(`${sum}  ${name}.${archive}`)) stop(`${name}.${archive} does not match SHASUMS256.txt`);
+
+    const folder = join(work, system);
+    mkdirSync(folder, { recursive: true });
+    if (archive === "zip") {
+      run("unzip", ["-o", "-q", "-j", path, `${name}/${file}`, "-d", folder]);
+    } else {
+      run("tar", ["-xzf", path, "-C", folder, "--strip-components=2", `${name}/${file}`]);
+    }
+    const exe = system.startsWith("windows") ? "emrys.exe" : "emrys";
+    const program = join(folder, exe);
+    copyFileSync(join(folder, file.split("/").pop()), program);
+    rmSync(join(folder, file.split("/").pop()));
+    const macos = system.startsWith("macos");
+    if (macos) run("codesign", ["--remove-signature", program]);
+    await inject(program, "NODE_SEA_BLOB", readFileSync(blob), {
+      sentinelFuse: "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2",
+      ...(macos ? { machoSegmentName: "NODE_SEA" } : {}),
+    });
+    if (macos) run("codesign", ["--sign", "-", program]);
+
+    if (system.startsWith("windows")) {
+      const zip = join(release, `emrys-v${version}-${system}.zip`);
+      rmSync(zip, { force: true });
+      run("zip", ["-q", "-j", "-9", zip, program]);
+    } else {
+      writeFileSync(join(release, `emrys-v${version}-${system}.gz`), gzipSync(readFileSync(program), { level: 9 }));
+    }
+    console.log(`programs: ok, ${system}`);
+  }
+}
+
+async function text(url) {
+  const response = await fetch(url);
+  if (!response.ok) stop(`could not download ${url}: ${response.status}`);
+  return response.text();
+}
+
+main().catch((error) => stop(error.stack ?? String(error)));

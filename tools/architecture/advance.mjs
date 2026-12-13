@@ -63,6 +63,12 @@ export async function actions(built, decision, pullRequests) {
     () => new Error(undefined),
     git,
     (path) => (files.delete(path), new Ok(undefined)),
+    () => new Error(undefined),
+    // A home with no role file: the person is a developer (engine record 0035).
+    () => "/home/gate",
+    () => "/home/gate/repository",
+    () => false,
+    () => new Error(undefined),
   );
   const outcome = cli.run(toList(["brief", "advance", "x", "--by", "P"]), repo);
   const found = new Set();

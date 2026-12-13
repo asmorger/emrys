@@ -1,12 +1,14 @@
 # Makes a GitHub release for each tag v<version> that tools/publish --release
-# pushes to the public repository, with one asset: emrys-v<version>.mjs, the
-# release file that runs with Node (client record 0002). It also publishes the
-# same file to npm, as the package emrys (client record 0004). It builds the
-# file and the package, runs them on Linux and on Windows with no Gleam and no
-# source of emrys, then publishes to npm, and only then makes the release: a
-# failed step makes no release, and the tag stays. A run again skips what is
-# already done. The notes list the public commits since the last tag. It runs
-# only in the public repository.
+# pushes to the public repository. Its assets: emrys-v<version>.mjs, the
+# release file that runs with Node (client record 0002); a program of emrys for
+# each system, with no Node to install, and the scripts install.sh and
+# install.ps1 that install one (client record 0007). It also publishes the
+# release file to npm, as the package emrys (client record 0004). It builds the
+# file, the package and the programs, runs them on their systems with no Gleam
+# and no source of emrys, then publishes to npm, and only then makes the
+# release: a failed step makes no release, and the tag stays. A run again skips
+# what is already done. The notes list the public commits since the last tag.
+# It runs only in the public repository.
 #
 # npm publishes with trusted publishing: npmjs.com names this file,
 # release.yml, and the repository asmorger/emrys, and no token is kept.
@@ -41,7 +43,36 @@ jobs:
           name: release-file
           path: |
             build/release/emrys-${{ github.ref_name }}.mjs
+            build/release/emrys-${{ github.ref_name }}.cjs
             build/release/emrys-*.tgz
+            build/release/install.sh
+            build/release/install.ps1
+          if-no-files-found: error
+
+  # The programs of client record 0007, on macOS: the macOS programs need
+  # codesign. tools/programs downloads the Node 24 of each system from
+  # nodejs.org, and checks it with SHASUMS256.txt.
+  programs:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: build/release
+      - run: node tools/programs "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs
+          path: |
+            build/release/emrys-${{ github.ref_name }}-*.gz
+            build/release/emrys-${{ github.ref_name }}-*.zip
           if-no-files-found: error
 
   # The release file and the package alone, with no checkout: no Gleam and no
@@ -111,8 +142,113 @@ jobs:
           [ "$status" = 1 ]
           grep -q "No specification file in" out.txt
 
+  # Each program on its system, installed with its script, with no Node set up
+  # and no checkout. The Intel program of macOS runs under Rosetta.
+  test-programs:
+    needs: programs
+    strategy:
+      matrix:
+        include:
+          # A Terminal window of macOS starts a login zsh; a terminal of Linux
+          # starts an interactive bash.
+          - os: macos-latest
+            shell: /bin/zsh
+            new_shell: zsh -l -i -c
+          - os: ubuntu-24.04
+            shell: /bin/bash
+            new_shell: bash -i -c
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      NEW_SHELL: ${{ matrix.new_shell }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: release
+      - name: install.sh, with the shell of a person
+        run: |
+          SHELL=${{ matrix.shell }} EMRYS_DOWNLOAD="file://$PWD/release" sh release/install.sh | tee out.txt
+          grep -q "installed emrys ${GITHUB_REF_NAME#v}" out.txt
+      - name: In a new shell, the list of commands and the version
+        run: |
+          env -i HOME="$HOME" PATH=/usr/bin:/bin TERM=dumb $NEW_SHELL 'emrys' > out.txt
+          cat out.txt
+          grep -q "emrys brief advance <name> --by <person>" out.txt
+          [ "$(env -i HOME="$HOME" PATH=/usr/bin:/bin TERM=dumb $NEW_SHELL 'emrys --version')" = "emrys ${GITHUB_REF_NAME#v}" ]
+      - name: emrys ready in a new repository
+        run: |
+          mkdir -p other/docs && cd other
+          git init -q -b main
+          printf 'features:\n  - id: alpha\n    name: Alpha\n    outcome: A person does a thing.\n    horizon: now\n' > docs/feature-map.yml
+          status=0
+          "$HOME/.local/bin/emrys" ready > out.txt 2>&1 || status=$?
+          cat out.txt
+          [ "$status" = 1 ]
+          grep -q "No specification file in" out.txt
+      - name: emrys install with no terminal
+        run: |
+          status=0
+          "$HOME/.local/bin/emrys" install < /dev/null > out.txt 2>&1 || status=$?
+          cat out.txt
+          [ "$status" = 2 ]
+          grep -q "needs a terminal" out.txt
+      - name: The Intel program of macOS, under Rosetta
+        if: runner.os == 'macOS'
+        run: |
+          gunzip -c "release/emrys-$GITHUB_REF_NAME-macos-x64.gz" > emrys-x64
+          chmod +x emrys-x64
+          [ "$(arch -x86_64 ./emrys-x64 --version)" = "emrys ${GITHUB_REF_NAME#v}" ]
+          arch -x86_64 ./emrys-x64 | grep -q "emrys brief advance <name> --by <person>"
+
+  # The Windows program, installed with install.ps1 as "irm | iex" runs it, in
+  # Windows PowerShell 5.1.
+  test-windows-program:
+    needs: programs
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: release
+      - name: install.ps1, as iex runs it
+        run: |
+          $env:EMRYS_DOWNLOAD = "$PWD\release"
+          Get-Content -Raw release\install.ps1 | Invoke-Expression
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\emrys\emrys.exe")) { throw "emrys.exe is not installed" }
+      - name: With the PATH of a new window, the list of commands, the version, ready, and install with no terminal
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $first = (Get-Command emrys).Source
+          if ($first -ne "$env:LOCALAPPDATA\Programs\emrys\emrys.exe") { throw "another emrys comes first: $first" }
+          $list = emrys | Out-String
+          if ($LASTEXITCODE -ne 0 -or $list -notmatch [regex]::Escape('emrys brief advance <name> --by <person>')) { throw "the list: $list" }
+          $version = emrys --version
+          if ($version -ne "emrys $($env:GITHUB_REF_NAME.Substring(1))") { throw "the version: $version" }
+          New-Item -ItemType Directory -Force other\docs | Out-Null
+          Set-Location other
+          git init -q -b main
+          Set-Content -Path docs\feature-map.yml -Value "features:`n  - id: alpha`n    name: Alpha`n    outcome: A person does a thing.`n    horizon: now"
+          $ready = cmd /c "emrys ready 2>&1" | Out-String
+          if ($LASTEXITCODE -ne 1 -or $ready -notmatch 'No specification file in') { throw "ready: $LASTEXITCODE $ready" }
+          $install = '' | cmd /c "emrys install 2>&1" | Out-String
+          if ($LASTEXITCODE -ne 2 -or $install -notmatch 'needs a terminal') { throw "install: $LASTEXITCODE $install" }
+
   npm:
-    needs: test
+    needs: [test, test-programs, test-windows-program]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -152,26 +288,37 @@ jobs:
         with:
           name: release-file
           path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: release
       - name: Write the notes
         run: |
           previous="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
           {
             echo "## Install"
             echo
-            echo "emrys is the package [emrys](https://www.npmjs.com/package/emrys) on npm:"
+            echo "With no Node, on macOS or Linux, in a terminal:"
+            echo
+            echo '```'
+            echo "curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh"
+            echo '```'
+            echo
+            echo "On Windows, in PowerShell:"
+            echo
+            echo '```'
+            echo "irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex"
+            echo '```'
+            echo
+            echo "Then open a new terminal window, and run \`emrys\`. emrys needs git: install it on your own."
+            echo
+            echo "With Node 22 or later, emrys is also the package [emrys](https://www.npmjs.com/package/emrys) on npm:"
             echo
             echo '```'
             echo "npm install -g emrys"
-            echo "emrys"
             echo '```'
             echo
-            echo "Or download \`emrys-$GITHUB_REF_NAME.mjs\` below, and run it with Node:"
-            echo
-            echo '```'
-            echo "node emrys-$GITHUB_REF_NAME.mjs"
-            echo '```'
-            echo
-            echo "emrys is tested with Node 22 and later. It needs git, and no other program."
+            echo "Or download \`emrys-$GITHUB_REF_NAME.mjs\` below, and run it with Node: \`node emrys-$GITHUB_REF_NAME.mjs\`."
             echo
             echo "## Changes"
             echo
@@ -187,5 +334,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             echo "The release $GITHUB_REF_NAME exists already: nothing to make."
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "release/emrys-$GITHUB_REF_NAME.mjs"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+              "release/emrys-$GITHUB_REF_NAME.mjs" release/install.sh release/install.ps1 \
+              release/emrys-"$GITHUB_REF_NAME"-*.gz release/emrys-"$GITHUB_REF_NAME"-*.zip
           fi

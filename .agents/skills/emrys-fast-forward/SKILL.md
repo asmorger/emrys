@@ -10,7 +10,9 @@ description: >
 
 # Fast-forward (one review for the planning)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: the Product Owner. You draft the whole planning of one change.
 They read it in one review, and give one word for the three statuses
@@ -18,6 +20,27 @@ proposed, accepted and specified.
 
 The route step by step (emrys-brief, emrys-plan, emrys-specify) stays
 the default. Use this route only when the Product Owner asks for it.
+
+## Talk to the Product Owner
+
+These rules hold for each person who runs this skill, whatever their role.
+
+- Show each part of a brief or of a discovery note formatted for reading: the headings, the goals and the non-goals as lists, and the examples or the candidates as a table. Do not show the text of the file.
+- Run each command yourself. Say its result in one plain sentence: what changed, and what comes next.
+- Do not name a file path, a command, or a word of git (branch, commit, merge, push, pull request), unless the person asks for it.
+- When a command prints a fault or a warning, say what it means for the brief and what the person can decide. Do not show the output of the command.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -45,16 +68,21 @@ the default. Use this route only when the Product Owner asks for it.
 4. Run `tools/precommit`. Correct each fault.
 5. Run `emrys brief check <name>`. It warns "Part 2 has text at
    draft". On this route that warning is expected: say so.
-6. Show the review, in one answer, in this order:
+6. Run `emrys brief pending <name>` last, after each change of a stub.
+   It writes the pending specifications into the brief, where the
+   fast-forward of a Product Owner with no tool of a stack finds them
+   (engine record 0035). For a Product Owner it refuses: a developer
+   runs it.
+7. Show the review, in one answer, in this order:
    - Part 1. Mark each line that is your assumption.
    - The rows, each with its expected result and its source.
    - The review triggers, and the record when "Architecture" is yes.
    - The load that `emrys brief check` printed.
-   - The whole output of `emrys feature pending <feature>`, and each
-     sentence that you changed, with the old and the new words.
+   - The pending specifications that `emrys feature pending <feature>`
+     prints, as a list, and each sentence that you changed, with the
+     old and the new words.
 
-   Say that one word covers the three statuses, and that each commit
-   says "fast-forward".
+   Say that one word covers the three statuses.
 
 ## Stop
 
@@ -69,7 +97,11 @@ On their word, run
 `emrys brief advance <name> --by "<their name>" --fast-forward`.
 It checks every status before it changes anything. With a fault, it
 changes nothing: correct the fault, show the Product Owner what changed,
-and ask again.
+and ask again. When it ends at "specified", tell the Product Owner one
+plain sentence. When the command pushed the brief, say:
+"The brief is specified, and the developers can see it."
+When it did not push, say:
+"The brief is specified and saved on this computer. A developer writes the code next."
 
 With "Architecture: yes" and a proposed record, or with a proposed
 record of an area, the command stops at "accepted" and names the record

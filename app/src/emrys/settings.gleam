@@ -59,6 +59,26 @@ pub fn pull_requests(env: Settings) -> Bool {
   value(env, "PULL_REQUESTS") == Ok("yes")
 }
 
+/// emrys pushes the branches of a decision to the remote of main (engine
+/// record 0036).
+pub fn hand_off(env: Settings) -> Bool {
+  value(env, "HAND_OFF") == Ok("yes")
+}
+
+/// A branch of a brief, in the folder of the branches of the root, if the
+/// settings name one: `samples/demo` and `plan/x` give `samples/demo/plan/x`.
+pub fn branch_in_folder(env: Settings, branch: String) -> String {
+  in_folder(branch_prefix(env), branch)
+}
+
+/// A branch in a folder of branches, or the branch with no folder.
+pub fn in_folder(prefix: Option(String), branch: String) -> String {
+  case prefix {
+    None -> branch
+    Some(folder) -> folder <> "/" <> branch
+  }
+}
+
 /// The folder of the branches of the briefs, with no "/" at its end, or
 /// none. emrys does not check the name: git checks a branch.
 pub fn branch_prefix(env: Settings) -> Option(String) {

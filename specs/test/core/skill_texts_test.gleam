@@ -8,14 +8,14 @@ import gleam/string
 import support/spec.{feature}
 
 const missing_command =
-  "If the command `emrys` is not found, run `npm install -g emrys`, then go on."
+  "If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens."
 
 pub fn tests() {
   describe(
     "The skills of emrys",
     feature("skills", [
       it(
-        "the seven skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward and emrys-discover: each says that when the command emrys is not found, the agent runs npm install -g emrys and goes on",
+        "the eight skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey: each says that when the command emrys is not found, the agent installs it with install.sh on macOS or Linux, with install.ps1 on Windows, or with npm install -g emrys with Node, and goes on",
         fn() {
           skill_texts.all
           |> list.map(fn(skill) {
@@ -30,6 +30,7 @@ pub fn tests() {
             #("emrys-close", True),
             #("emrys-fast-forward", True),
             #("emrys-discover", True),
+            #("emrys-survey", True),
           ])
           |> or_fail_with(
             "each skill should say to install emrys with npm when the command is not found",

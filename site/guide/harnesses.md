@@ -17,15 +17,13 @@ times. If you ran `emrys install` before, run `emrys uninstall` first.
 ## First, the command
 
 The plugin holds the skills, and not the command `emrys`, which the
-skills run. Install it with npm:
-
-```sh
-npm install -g emrys
-```
+skills run. Install it as the page [Getting started](./getting-started)
+says: with one line in a terminal, or with `npm install -g emrys`.
 
 Keep the command and the plugin at the same version: update both after a
-release. If an agent does not find the command, the skills tell it to run
-`npm install -g emrys`, and your harness asks you before it runs it.
+release. If an agent does not find the command, the skills tell it to
+install it in the same way, and your harness asks you before it runs the
+line.
 
 ## Claude Code
 
@@ -100,8 +98,8 @@ Pi installs it for you, in each of your projects, and records it in
 project.
 
 The skills are `emrys-brief`, `emrys-plan`, `emrys-specify`,
-`emrys-implement`, `emrys-close`, `emrys-fast-forward` and
-`emrys-discover`. Call one with
+`emrys-implement`, `emrys-close`, `emrys-fast-forward`,
+`emrys-discover` and `emrys-survey`. Call one with
 `/skill:emrys-brief`, or let the agent choose it.
 
 | To | Run |

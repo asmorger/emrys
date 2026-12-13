@@ -1,27 +1,60 @@
 # Getting started
 
-emrys runs with Node from the root of your own repository.
+emrys runs from the root of your own repository.
 
 ## Requirements
 
-Node.js 22 or later, and git.
+git. emrys does not install it: install it on your own. Node is not
+needed.
 
 ## Get emrys
 
-Install emrys from npm:
+Install emrys with one line in a terminal. It asks no question, and
+needs no administrator.
+
+<Tabs :labels="['macOS or Linux', 'Windows']">
+<template #tab-0>
 
 ```sh
-npm install -g emrys
+curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh
+```
+
+The script puts `emrys` in `~/.local/bin`. When that folder is not on
+your path, it adds one line to the start file of your shell, such as
+`~/.zshrc`, and names the file.
+
+</template>
+<template #tab-1>
+
+In PowerShell:
+
+```powershell
+irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex
+```
+
+The script puts `emrys.exe` in `%LOCALAPPDATA%\Programs\emrys`, and
+adds that folder to your PATH.
+
+</template>
+</Tabs>
+
+Then open a new terminal window, and run:
+
+```sh
 emrys
 ```
 
-`emrys` with no arguments prints the list of commands. To run it once
-with no install, use `npx emrys`.
+`emrys` with no arguments prints the list of commands. To get a new
+version, run the same line again. Download the programs only with the
+scripts: macOS and Windows block a program of emrys that a browser
+downloads, because it is not signed with a paid certificate.
 
-Each [release](https://github.com/asmorger/emrys/releases) also carries
-the same command as one file, `emrys-v<version>.mjs`: run it with
-`node emrys-v<version>.mjs`. emrys is tested with Node.js 22 and later.
-What a release holds is on the page of the feature
+With Node.js 22 or later, you can also install emrys from npm, `npm
+install -g emrys`, or run it once with `npx emrys`. Each
+[release](https://github.com/asmorger/emrys/releases) also carries the
+same command as one file for Node, `emrys-v<version>.mjs`. Keep one of
+the two installs: when both are on your path, the script says which
+`emrys` comes first. What a release holds is on the page of the feature
 [Install emrys](/reference/features/packaging).
 
 ## Give your agent the skills
@@ -63,8 +96,8 @@ your harness updates it with each release:
 | Codex | `codex plugin marketplace add asmorger/emrys`, then `codex plugin add emrys@emrys` |
 | Pi | `pi install npm:emrys` |
 
-The plugin holds the skills, and not the command: keep `npm install -g
-emrys` too, at the same version. How to install for one project, update
+The plugin holds the skills, and not the command: keep the command
+installed too, at the same version. How to install for one project, update
 and remove is on the page [Install in your harness](/guide/harnesses).
 
 </template>
@@ -113,6 +146,25 @@ When `emrys ready` says that the repository is ready, ask what can start:
 ```sh
 emrys map next
 ```
+
+### If you are a Product Owner
+
+A Product Owner needs git and emrys, and no tool of a stack. Say so
+once, on your own computer:
+
+```sh
+emrys role product-owner
+```
+
+emrys keeps the role in `~/.config/emrys/role`, and no file of the
+repository changes. Then `emrys ready` checks only what your steps
+need: git, the feature map, the templates, the settings and your
+skills. It does not run the gate or a test adapter. `emrys feature
+pending <feature>` gives the page that a developer wrote into the brief
+with `emrys brief pending <name>`. A command that needs a tool of a
+stack, such as `emrys feature check`, says that a developer runs it.
+`emrys role developer` sets the role back: with no role, you are a
+developer. See [Work as a Product Owner](/reference/features/product-owner-mode).
 
 ## The first change
 

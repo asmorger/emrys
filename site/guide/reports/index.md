@@ -16,9 +16,9 @@ that a person can open, print or attach to a mail.
 
 - **A person reads it first.** A report is the work of the team. emrys
   writes it, and does not send, publish or commit it.
-- **It stays in the repository.** A person commits it in
-  `docs/reports`, so git keeps each version, beside the work that it
-  describes.
+- **It stays in the repository.** A person commits it in the folder of
+  its kind in `docs/reports`, so git keeps each version, beside the work
+  that it describes. The cycle reports are in `docs/reports/cycle`.
 - **Its look is yours.** The frame of a report is a template in
   `templates/`, which `emrys init` writes. Change the style as you like.
   emrys fills only the marks of the template.

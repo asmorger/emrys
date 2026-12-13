@@ -16,6 +16,12 @@ areas:
   - id: planned
     name: Planned
     owner: Andrew Morger
+  - id: adopt
+    name: Adopt emrys in a codebase that exists
+    owner: Andrew Morger
+  - id: intake
+    name: Take requirements in
+    owner: Andrew Morger
 
 features:
   - id: usage
@@ -142,12 +148,90 @@ features:
   - id: foundation
     name: See what the foundation still needs
     outcome: A person sees the setup tasks of a repository at two levels, the standards of each stack and the layers of the project, and which are not complete.
-    horizon: next
+    horizon: shipped
     area: set-up
     after: [ready, stacks]
   - id: cycle-report
     name: Report a cycle to the people outside git
     outcome: A person makes a page that says what shipped since the last report, what is in work, what comes next, and which decisions wait for a person.
-    horizon: next
+    horizon: shipped
     area: find-and-read
     after: [map, brief]
+  - id: product-owner-mode
+    name: Work as a Product Owner with git and emrys only
+    outcome: A Product Owner runs each step of theirs, the brief, the discovery, the review of the pending specifications and the decision, on a computer with git and emrys only.
+    horizon: shipped
+    area: set-up
+    after: [ready, feature]
+  - id: hand-off
+    name: Hand a brief to the developers
+    outcome: A Product Owner gives one decision, and the developers find the brief on their own computers, with no word of git for the Product Owner.
+    horizon: shipped
+    area: run-a-change
+    after: [advance]
+  - id: plain-skills
+    name: Skills that speak plainly
+    outcome: Each skill writes in ASD-STE100, asks emrys for its commands first, and shows a Product Owner the brief formatted for reading.
+    horizon: next
+    area: run-a-change
+    after: [skills]
+  - id: base-folder
+    name: Choose the folder of emrys
+    outcome: A team chooses the folder of the content of emrys, and each kind of report has its own folder.
+    horizon: next
+    area: adopt
+    after: [in-a-folder]
+  - id: existence-check
+    name: Learn before Part 1 that a change exists
+    outcome: Before Part 1, the agent tells the Product Owner when the code can do the change already.
+    horizon: next
+    area: adopt
+    after: [brief, discovery]
+  - id: stack-install
+    name: Install the tools of a stack
+    outcome: Each stack names its install command, emrys ready shows it, and a person runs it with one command.
+    horizon: later
+    area: set-up
+    after: [stacks, ready]
+  - id: stack-templates
+    name: Add a known stack from a template
+    outcome: A team adds a known stack, such as Bobcat, Serenity/JS or dream_test, from a tested adapter template that runs on each operating system.
+    horizon: later
+    area: set-up
+    after: [stack-install, init]
+  - id: existing-features
+    name: Map the features that are built
+    outcome: A team maps the features that are built already, as built with no specification, before its first brief.
+    horizon: later
+    area: adopt
+    after: [map, check]
+  - id: drift
+    name: See the work done outside emrys
+    outcome: A team sees the changes of the main branch that came with no brief.
+    horizon: later
+    area: adopt
+    after: [cycle-report]
+  - id: brief-picture
+    name: See the briefs in a picture
+    outcome: A Product Owner sees the briefs in work and waiting, each status by its number and name, and their dependencies, in a picture.
+    horizon: later
+    area: find-and-read
+    after: [map, cycle-report]
+  - id: source-survey
+    name: Survey an upstream source
+    outcome: An agent reports the shape of an upstream source, and what in it can serve as a statement, an identifier, a group and a mark, so that a team can plan the intake.
+    horizon: now
+    area: intake
+    after: []
+  - id: statement-ledger
+    name: Keep a ledger of upstream statements
+    outcome: Each statement of a source has a line with its identifier and an ending, a small adapter of the project fills the lines, and emrys checks them.
+    horizon: later
+    area: intake
+    after: []
+  - id: journeys
+    name: Take a source to the map by journeys
+    outcome: The Product Owner names the activities of a user as areas of the map, and one journey at a time becomes a feature that pulls the statements that it needs.
+    horizon: later
+    area: intake
+    after: [statement-ledger]

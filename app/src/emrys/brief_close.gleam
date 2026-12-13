@@ -2,8 +2,10 @@
 //// decision has an ending that is true, and then the brief is deleted.
 
 import emrys/adapter.{Adapter, NoAdapter}
+import emrys/brief.{type Brief}
 import emrys/checks
 import emrys/document
+import emrys/ending.{type Ending, Expires, NoEnding, Record, Spec, Test}
 import emrys/feature_map
 import emrys/feature_work
 import emrys/files.{type Files}
@@ -17,28 +19,19 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-/// The end of an item: "(record: <path>)", "(spec: <name>)",
-/// "(test: <name>)" or "(expires)".
-pub type Ending {
-  Record(path: String)
-  Spec(name: String)
-  Test(name: String)
-  Expires(text: String)
-  NoEnding
-}
-
 /// What a person reads when the brief is deleted, or the lines that stop the
 /// close.
 pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
   let path = checks.brief_path(name)
-  use text <- result.try(
-    files.read(path)
+  use found <- result.try(
+    brief.read(files, path)
     |> result.replace_error([
       Failed("Use: emrys brief close <name>. " <> path <> " does not exist."),
     ]),
   )
-  use _ <- result.try(is_last(text))
-  let feature = document.field(text, "Feature")
+  use _ <- result.try(is_last(found))
+  let text = brief.text(found)
+  let feature = brief.feature_word(brief.feature(found))
   // The page of the tests is asked one time, and only when a line ends
   // with a test.
   let tests_page = case
@@ -98,10 +91,10 @@ pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
   }
 }
 
-fn is_last(text: String) -> Result(Nil, List(Said)) {
-  let status = document.field(text, "Status")
+fn is_last(found: Brief) -> Result(Nil, List(Said)) {
+  let status = brief.status(found)
   case kind.last(feature_work.shape()) {
-    Ok(last) if last != status ->
+    last if last != status ->
       Error([
         Failed(
           "Only a brief with the status \""
@@ -137,60 +130,9 @@ pub fn ending(item: String) -> Ending {
   paired_ending(item)
 }
 
-/// The ending of a line: the "( ... )" that closes at its end, with the
-/// parentheses inside it in pairs, so that it can name a specification whose
-/// sentence has parentheses. emrys takes the last "( ... )".
+/// The ending of a line (the module ending).
 pub fn paired_ending(item: String) -> Ending {
-  let item = string.trim_end(item)
-  case string.ends_with(item, ")") {
-    False -> NoEnding
-    True ->
-      item
-      |> string.drop_end(1)
-      |> string.to_graphemes
-      |> list.reverse
-      |> opening([], 0)
-  }
-}
-
-/// Reads back from the end to the "(" that opens the ending.
-fn opening(back: List(String), inner: List(String), depth: Int) -> Ending {
-  case back {
-    [] -> NoEnding
-    ["(", ..] if depth == 0 -> of_words(string.concat(inner))
-    ["(", ..rest] -> opening(rest, ["(", ..inner], depth - 1)
-    [")", ..rest] -> opening(rest, [")", ..inner], depth + 1)
-    [letter, ..rest] -> opening(rest, [letter, ..inner], depth)
-  }
-}
-
-fn of_words(inner: String) -> Ending {
-  let word = leading_letters(string.to_graphemes(inner), "")
-  let rest = string.drop_start(inner, string.length(word))
-  let value = case rest {
-    ":" <> value -> string.trim(value)
-    value -> string.trim(value)
-  }
-  case word, value {
-    // The old form.
-    "record", "expires" -> Expires("")
-    "record", path -> Record(path)
-    "spec", name -> Spec(name)
-    "test", name -> Test(name)
-    "expires", text -> Expires(text)
-    _, _ -> NoEnding
-  }
-}
-
-fn leading_letters(graphemes: List(String), found: String) -> String {
-  case graphemes {
-    [letter, ..rest] ->
-      case string.contains("abcdefghijklmnopqrstuvwxyz", letter) {
-        True -> leading_letters(rest, found <> letter)
-        False -> found
-      }
-    [] -> found
-  }
+  ending.of(item)
 }
 
 fn goals(text: String) -> List(String) {

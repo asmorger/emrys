@@ -16,6 +16,7 @@
     "ajv": "8.20.0",
     "esbuild": "0.28.2",
     "likec4": "1.61.1",
+    "postject": "1.0.0-alpha.6",
     "vitepress": "1.6.4"
   }
 }

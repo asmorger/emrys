@@ -1,5 +1,6 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/starting_files
 import gleam/list
 import gleam/string
 import support/cycle.{
@@ -58,6 +59,14 @@ fn map(features: List(#(String, String, String, String))) -> #(String, String) {
 /// A report of a date, made at a commit.
 fn made(date: String, id: String) -> #(String, String) {
   #(
+    "docs/reports/cycle/" <> date <> ".html",
+    "<head><meta name=\"emrys-commit\" content=\"" <> id <> "\" /></head>",
+  )
+}
+
+/// A cycle report in the old place, directly in the folder of the reports.
+fn old_report(date: String, id: String) -> #(String, String) {
+  #(
     "docs/reports/" <> date <> ".html",
     "<head><meta name=\"emrys-commit\" content=\"" <> id <> "\" /></head>",
   )
@@ -104,28 +113,76 @@ fn since_with_plans(
   ]
 }
 
+/// The template of the tests, with the place of the decisions.
+const frame_with_decisions = #(
+  "templates/report.html",
+  "<title><!-- emrys:title --></title><!-- emrys:commit --><shipped><!-- emrys:shipped --></shipped><decisions><!-- emrys:decisions --></decisions><in-work><!-- emrys:in-work --></in-work>",
+)
+
+/// The files of a cycle after the report of 2026-12-07, with that template.
+fn with_decisions() -> List(#(String, String)) {
+  [map(now_and_now()), frame_with_decisions, made("2026-12-07", "a1a1a1a")]
+}
+
+/// A specified brief with this many example rows and non-goals.
+fn brief_of_load(feature: String, rows: Int, non_goals: Int) -> String {
+  brief(feature, "specified")
+  <> "\n## Non-goals\n"
+  <> string.repeat("- n\n", non_goals)
+  <> "\n## Examples from the domain\n\n| Source | Input | Expected result |\n|---|---|---|\n"
+  <> string.repeat("| s | i | r |\n", rows)
+}
+
+/// git, with "late-fees" of the load 12 and "card-form" of the load 5 closed
+/// since the report.
+fn two_closed() -> List(#(String, Result(String, String))) {
+  since("a1a1a1a", now_and_now(), [
+    #("d4d4d4d", "late-fees", brief_of_load("invoices", 8, 4)),
+    #("e5e5e5e", "card-form", brief_of_load("card-payment", 3, 2)),
+  ])
+}
+
+/// Whether the parts are in the text, in this order.
+fn order_of(text: String, parts: List(String)) -> Bool {
+  case parts {
+    [] -> True
+    [part, ..rest] ->
+      case string.split_once(text, part) {
+        Ok(#(_, after)) -> order_of(after, rest)
+        Error(Nil) -> False
+      }
+  }
+}
+
+fn line_of(text: String, index: Int) -> String {
+  case string.split(text, "\n") |> list.drop(index) {
+    [line, ..] -> line
+    [] -> ""
+  }
+}
+
 pub fn tests() {
   describe(
     "The cycle report",
     feature("cycle-report", [
       it(
-        "cycle report, on 2026-12-10 with no report in docs/reports: writes docs/reports/2026-12-10.html, and says \"ok    wrote docs/reports/2026-12-10.html\", then \"It covers the repository from its first commit to b2b2b2b.\", then \"Read it, then commit it: the next report starts where this one ends.\", with exit code 0",
+        "cycle report, on 2026-12-10 with no report in the repository: writes docs/reports/cycle/2026-12-10.html, and says \"ok    wrote docs/reports/cycle/2026-12-10.html\", then \"It covers the repository from its first commit to b2b2b2b.\", then \"No brief was closed in this cycle.\", then \"Read it, then commit it: the next report starts where this one ends.\", with exit code 0",
         fn() {
           let run = cycle_report([map(now_and_now()), frame], first_report())
           #(run.text, run.exit_code, list.map(run.written, fn(file) { file.0 }))
           |> should
           |> be_equal(
             #(
-              "ok    wrote docs/reports/2026-12-10.html\n      It covers the repository from its first commit to b2b2b2b.\n      Read it, then commit it: the next report starts where this one ends.",
+              "ok    wrote docs/reports/cycle/2026-12-10.html\n      It covers the repository from its first commit to b2b2b2b.\n      No brief was closed in this cycle.\n      Read it, then commit it: the next report starts where this one ends.",
               0,
-              ["docs/reports/2026-12-10.html"],
+              ["docs/reports/cycle/2026-12-10.html"],
             ),
           )
           |> or_fail_with("the first report should cover the whole history")
         },
       ),
       it(
-        "cycle report, when the newest report docs/reports/2026-12-07.html was made at the commit a1a1a1a of 2026-12-07: writes docs/reports/2026-12-10.html with \"2026-12-07 to 2026-12-10\" under its title, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/2026-12-07.html.\", with exit code 0",
+        "cycle report, when the newest report docs/reports/cycle/2026-12-07.html was made at the commit a1a1a1a of 2026-12-07: writes docs/reports/cycle/2026-12-10.html with \"2026-12-07 to 2026-12-10\" under its title, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\", with exit code 0",
         fn() {
           let run =
             cycle_report(
@@ -142,11 +199,11 @@ pub fn tests() {
           |> be_equal(
             #(
               Ok(
-                "      It covers a1a1a1a to b2b2b2b, since docs/reports/2026-12-07.html.",
+                "      It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.",
               ),
               "2026-12-07 to 2026-12-10 · a1a1a1a to b2b2b2b",
               0,
-              ["docs/reports/2026-12-10.html"],
+              ["docs/reports/cycle/2026-12-10.html"],
             ),
           )
           |> or_fail_with(
@@ -155,7 +212,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, when the newest report was made at the last commit: says \"note  No commit since docs/reports/2026-12-07.html. No report is written.\", with exit code 0, and writes no file",
+        "cycle report, when the newest report was made at the last commit: says \"note  No commit since docs/reports/cycle/2026-12-07.html. No report is written.\", with exit code 0, and writes no file",
         fn() {
           let run =
             cycle_report(
@@ -166,7 +223,7 @@ pub fn tests() {
           |> should
           |> be_equal(
             #(
-              "note  No commit since docs/reports/2026-12-07.html. No report is written.",
+              "note  No commit since docs/reports/cycle/2026-12-07.html. No report is written.",
               0,
               [],
             ),
@@ -175,7 +232,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, a second time on 2026-12-10 after a new commit: writes docs/reports/2026-12-10-2.html, which covers the history since docs/reports/2026-12-10.html, and the first report does not change",
+        "cycle report, a second time on 2026-12-10 after a new commit: writes docs/reports/cycle/2026-12-10-2.html, which covers the history since docs/reports/cycle/2026-12-10.html, and the first report does not change",
         fn() {
           let first = made("2026-12-10", "a1a1a1a")
           let run =
@@ -187,16 +244,16 @@ pub fn tests() {
             list.map(run.written, fn(file) { file.0 }),
             string.contains(
               run.text,
-              "It covers a1a1a1a to b2b2b2b, since docs/reports/2026-12-10.html.",
+              "It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-10.html.",
             ),
           )
           |> should
-          |> be_equal(#(["docs/reports/2026-12-10-2.html"], True))
+          |> be_equal(#(["docs/reports/cycle/2026-12-10-2.html"], True))
           |> or_fail_with("a second report of a day should have the number 2")
         },
       ),
       it(
-        "cycle report, when the newest report names the commit c3c3c3c and git does not have it: says \"FAIL  docs/reports/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.\", with exit code 1, and writes no file",
+        "cycle report, when the newest report names the commit c3c3c3c and git does not have it: says \"FAIL  docs/reports/cycle/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.\", with exit code 1, and writes no file",
         fn() {
           let run =
             cycle_report(
@@ -207,7 +264,7 @@ pub fn tests() {
           |> should
           |> be_equal(
             #(
-              "FAIL  docs/reports/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.",
+              "FAIL  docs/reports/cycle/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.",
               1,
               [],
             ),
@@ -389,6 +446,280 @@ pub fn tests() {
           )
           |> or_fail_with(
             "the report should have only the sections of the template",
+          )
+        },
+      ),
+      it(
+        "the section \"Decisions of the Product Owner\", after \"Shipped\", has the rows \"late-fees\", \"Send an invoice\", \"12\", and \"card-form\", \"Pay an invoice by card\", \"5\", and below them the line \"17 decisions in 2 briefs\", for a cycle with two closed briefs: \"late-fees\" of the feature \"Send an invoice\" with the load 12, and \"card-form\" of the feature \"Pay an invoice by card\" with the load 5",
+        fn() {
+          let run = cycle_report(with_decisions(), two_closed())
+          #(
+            section(page(run), "decisions"),
+            order_of(starting_files.report, [
+              "<!-- emrys:shipped -->",
+              "<h2>Decisions of the Product Owner</h2>",
+              "<!-- emrys:decisions -->", "<!-- emrys:in-work -->",
+            ]),
+          )
+          |> should
+          |> be_equal(#(
+            "<table><thead><tr><th>Brief</th><th>Feature</th><th>Decisions</th></tr></thead><tbody><tr><td>late-fees</td><td>Send an invoice</td><td>12</td></tr><tr><td>card-form</td><td>Pay an invoice by card</td><td>5</td></tr></tbody></table><p>17 decisions in 2 briefs</p>",
+            True,
+          ))
+          |> or_fail_with(
+            "each closed brief should have its row, with the sum below, after Shipped",
+          )
+        },
+      ),
+      it(
+        "the section \"Decisions of the Product Owner\" has one sentence, \"No brief was closed in this cycle.\", and no rows, for a cycle with no closed brief",
+        fn() {
+          let run =
+            cycle_report(with_decisions(), since("a1a1a1a", now_and_now(), []))
+          section(page(run), "decisions")
+          |> should
+          |> be_equal(
+            "<p class=\"note\">No brief was closed in this cycle.</p>",
+          )
+          |> or_fail_with("a cycle with no closed brief should say so")
+        },
+      ),
+      it(
+        "the report counts 14, the load of the brief as it was at its close, for a brief that the Product Owner read with the load 12 and that closed with the load 14, because the close made two lines into four",
+        fn() {
+          // git gives only the text of the brief before its deletion.
+          let run =
+            cycle_report(
+              with_decisions(),
+              since("a1a1a1a", now_and_now(), [
+                #("d4d4d4d", "late-fees", brief_of_load("invoices", 10, 4)),
+              ]),
+            )
+          section(page(run), "decisions")
+          |> string.contains(
+            "<td>late-fees</td><td>Send an invoice</td><td>14</td>",
+          )
+          |> should
+          |> be_equal(True)
+          |> or_fail_with("the load should be the load at the close")
+        },
+      ),
+      it(
+        "a brief in work that is specified and not closed, with the load 9, does not count in the sum, and the section \"Decisions of the Product Owner\" has no row for it; the table \"In work\" does not change",
+        fn() {
+          let run =
+            cycle_report(
+              [
+                #("docs/briefs/refunds.md", brief_of_load("invoices", 6, 3)),
+                ..with_decisions()
+              ],
+              since("a1a1a1a", now_and_now(), [
+                #("e5e5e5e", "card-form", brief_of_load("card-payment", 3, 2)),
+              ]),
+            )
+          #(section(page(run), "decisions"), section(page(run), "in-work"))
+          |> should
+          |> be_equal(#(
+            "<table><thead><tr><th>Brief</th><th>Feature</th><th>Decisions</th></tr></thead><tbody><tr><td>card-form</td><td>Pay an invoice by card</td><td>5</td></tr></tbody></table><p>5 decisions in 1 brief</p>",
+            "<table><thead><tr><th>Brief</th><th>Feature</th><th>Status</th><th>Next</th></tr></thead><tbody><tr><td>refunds</td><td>Send an invoice</td><td>specified</td><td>developer</td></tr></tbody></table>",
+          ))
+          |> or_fail_with(
+            "a brief in work should not count, and In work should not change",
+          )
+        },
+      ),
+      it(
+        "a template of the report that has no place for the new section gives a page with no section \"Decisions of the Product Owner\"; the command still says the sum in its answer, and gives no warning about the template",
+        fn() {
+          let run =
+            cycle_report(
+              [map(now_and_now()), frame, made("2026-12-07", "a1a1a1a")],
+              two_closed(),
+            )
+          #(
+            string.contains(page(run), "Decisions of the Product Owner"),
+            string.contains(page(run), "17 decisions"),
+            string.contains(
+              run.text,
+              "\n      The Product Owner judged 17 decisions in 2 closed briefs.\n",
+            ),
+            string.contains(run.text, "warn"),
+            run.exit_code,
+          )
+          |> should
+          |> be_equal(#(False, False, True, False, 0))
+          |> or_fail_with(
+            "a template with no mark should give no section, the sum in the answer, and no warning",
+          )
+        },
+      ),
+      it(
+        "cycle report, for the cycle of two closed briefs with the loads 12 and 5: after the line \"It covers ...\", says \"The Product Owner judged 17 decisions in 2 closed briefs.\", and the line \"Read it, then commit it ...\" stays last; with one brief of load 1, the words are \"1 decision in 1 closed brief\"; with no closed brief, the line is \"No brief was closed in this cycle.\"",
+        fn() {
+          let one =
+            cycle_report(
+              with_decisions(),
+              since("a1a1a1a", now_and_now(), [
+                #("d4d4d4d", "late-fees", brief_of_load("invoices", 1, 0)),
+              ]),
+            )
+          let none =
+            cycle_report(with_decisions(), since("a1a1a1a", now_and_now(), []))
+          #(
+            cycle_report(with_decisions(), two_closed()).text,
+            line_of(one.text, 2),
+            line_of(none.text, 2),
+          )
+          |> should
+          |> be_equal(#(
+            "ok    wrote docs/reports/cycle/2026-12-10.html\n      It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\n      The Product Owner judged 17 decisions in 2 closed briefs.\n      Read it, then commit it: the next report starts where this one ends.",
+            "      The Product Owner judged 1 decision in 1 closed brief.",
+            "      No brief was closed in this cycle.",
+          ))
+          |> or_fail_with(
+            "the answer should give the sum after the range, with real words for one",
+          )
+        },
+      ),
+      it(
+        "cycle report, on 2026-12-10, when the only report is in the old place, docs/reports/2026-12-07.html, made at the commit a1a1a1a: moves the old report to docs/reports/cycle/2026-12-07.html, and says \"ok    moved docs/reports/2026-12-07.html to docs/reports/cycle/2026-12-07.html\"; then it writes docs/reports/cycle/2026-12-10.html, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\"; the moved file does not change",
+        fn() {
+          let old = old_report("2026-12-07", "a1a1a1a")
+          let run =
+            cycle_report(
+              [map(now_and_now()), frame, old],
+              since("a1a1a1a", now_and_now(), []),
+            )
+          #(
+            string.split(run.text, "\n") |> list.take(3),
+            list.map(run.written, fn(file) { file.0 }),
+            list.first(run.written),
+            run.removed,
+          )
+          |> should
+          |> be_equal(
+            #(
+              [
+                "ok    moved docs/reports/2026-12-07.html to docs/reports/cycle/2026-12-07.html",
+                "ok    wrote docs/reports/cycle/2026-12-10.html",
+                "      It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.",
+              ],
+              [
+                "docs/reports/cycle/2026-12-07.html",
+                "docs/reports/cycle/2026-12-10.html",
+              ],
+              Ok(#("docs/reports/cycle/2026-12-07.html", old.1)),
+              ["docs/reports/2026-12-07.html"],
+            ),
+          )
+          |> or_fail_with(
+            "the old report should move with its text, and start the cycle",
+          )
+        },
+      ),
+      it(
+        "cycle report, on 2026-12-10, with three reports in the old place, of 2026-12-03, 2026-12-05 and 2026-12-07, and no report in the new folder: moves the three reports, and says one \"moved\" line for each, the oldest first; the new report covers the history since docs/reports/cycle/2026-12-07.html",
+        fn() {
+          let run =
+            cycle_report(
+              [
+                map(now_and_now()),
+                frame,
+                old_report("2026-12-07", "a1a1a1a"),
+                old_report("2026-12-03", "c3c3c3c"),
+                old_report("2026-12-05", "d4d4d4d"),
+              ],
+              since("a1a1a1a", now_and_now(), []),
+            )
+          #(
+            string.split(run.text, "\n") |> list.take(5),
+            run.removed,
+            run.exit_code,
+          )
+          |> should
+          |> be_equal(#(
+            [
+              "ok    moved docs/reports/2026-12-03.html to docs/reports/cycle/2026-12-03.html",
+              "ok    moved docs/reports/2026-12-05.html to docs/reports/cycle/2026-12-05.html",
+              "ok    moved docs/reports/2026-12-07.html to docs/reports/cycle/2026-12-07.html",
+              "ok    wrote docs/reports/cycle/2026-12-10.html",
+              "      It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.",
+            ],
+            [
+              "docs/reports/2026-12-03.html", "docs/reports/2026-12-05.html",
+              "docs/reports/2026-12-07.html",
+            ],
+            0,
+          ))
+          |> or_fail_with(
+            "each old report should move, the oldest first, and the newest should start the cycle",
+          )
+        },
+      ),
+      it(
+        "cycle report, on 2026-12-10, when the newest cycle report is docs/reports/cycle/2026-12-07.html, made at the commit a1a1a1a, and a report of another kind is beside it with a later date, docs/reports/plan/2026-12-09.html: the report covers the history since docs/reports/cycle/2026-12-07.html, and the command does not read, move or name the file of the other kind",
+        fn() {
+          // The commit of the other file is one that git does not answer for.
+          let run =
+            cycle_report(
+              [
+                map(now_and_now()),
+                frame,
+                made("2026-12-07", "a1a1a1a"),
+                #(
+                  "docs/reports/plan/2026-12-09.html",
+                  "<head><meta name=\"emrys-commit\" content=\"f6f6f6f\" /></head>",
+                ),
+              ],
+              since("a1a1a1a", now_and_now(), []),
+            )
+          #(
+            string.split(run.text, "\n") |> list.take(2),
+            list.map(run.written, fn(file) { file.0 }),
+            run.removed,
+            string.contains(run.text, "plan"),
+          )
+          |> should
+          |> be_equal(#(
+            [
+              "ok    wrote docs/reports/cycle/2026-12-10.html",
+              "      It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.",
+            ],
+            ["docs/reports/cycle/2026-12-10.html"],
+            [],
+            False,
+          ))
+          |> or_fail_with(
+            "a report of another kind should not change the start of the cycle",
+          )
+        },
+      ),
+      it(
+        "cycle report, with a report docs/reports/2026-12-07.html in the old place and a file docs/reports/cycle/2026-12-07.html in the new folder already: moves nothing and writes no report, and says \"FAIL  docs/reports/2026-12-07.html cannot move: docs/reports/cycle/2026-12-07.html exists already. Move or delete one of the two.\", with exit code 1",
+        fn() {
+          let run =
+            cycle_report(
+              [
+                map(now_and_now()),
+                frame,
+                old_report("2026-12-07", "a1a1a1a"),
+                old_report("2026-12-05", "d4d4d4d"),
+                made("2026-12-07", "a1a1a1a"),
+              ],
+              since("a1a1a1a", now_and_now(), []),
+            )
+          #(run.text, run.exit_code, run.written, run.removed)
+          |> should
+          |> be_equal(
+            #(
+              "FAIL  docs/reports/2026-12-07.html cannot move: docs/reports/cycle/2026-12-07.html exists already. Move or delete one of the two.",
+              1,
+              [],
+              [],
+            ),
+          )
+          |> or_fail_with(
+            "a name that is taken should stop the move and the report",
           )
         },
       ),

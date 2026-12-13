@@ -69,33 +69,46 @@ pub fn link(text: String, name: String) -> Result(String, Nil) {
   }
 }
 
+/// A fault of the lines of the trackers in a brief.
+pub type LinkFault {
+  /// A tracker of the settings has no line with a link.
+  NoLink(tracker: String)
+  /// A line names a tracker that the settings do not have.
+  UnknownTracker(name: String)
+}
+
+/// The words of a fault of the links.
+pub fn describe_link_fault(fault: LinkFault) -> String {
+  case fault {
+    NoLink(name) ->
+      "The brief has no line \""
+      <> empty_line(name)
+      <> "\". Each tracker of TRACKERS needs one link."
+    UnknownTracker(name) ->
+      "\""
+      <> key(name)
+      <> "\" names no tracker of TRACKERS in "
+      <> settings.path
+      <> "."
+  }
+}
+
 /// The rule of the links: a line for each tracker of the settings, and no
 /// line for another tracker. It starts no program.
-pub fn rule(env: Settings) -> fn(String) -> List(String) {
+pub fn rule(env: Settings) -> fn(String) -> List(LinkFault) {
   let known = list.map(all(env), fn(tracker) { tracker.name })
   fn(text) {
     let missing =
       list.filter_map(known, fn(name) {
         case link(text, name) {
           Ok(_) -> Error(Nil)
-          Error(Nil) ->
-            Ok(
-              "The brief has no line \""
-              <> empty_line(name)
-              <> "\". Each tracker of TRACKERS needs one link.",
-            )
+          Error(Nil) -> Ok(NoLink(name))
         }
       })
     let unknown =
       named(text)
       |> list.filter(fn(name) { !list.contains(known, name) })
-      |> list.map(fn(name) {
-        "\""
-        <> key(name)
-        <> "\" names no tracker of TRACKERS in "
-        <> settings.path
-        <> "."
-      })
+      |> list.map(UnknownTracker)
     list.append(missing, unknown)
   }
 }

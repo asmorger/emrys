@@ -286,6 +286,11 @@ pub const report =
   </section>
 
   <section>
+    <h2>Decisions of the Product Owner</h2>
+    <!-- emrys:decisions -->
+  </section>
+
+  <section>
     <h2>In work</h2>
     <!-- emrys:in-work -->
   </section>
@@ -363,6 +368,13 @@ pub const settings =
 # \"no\": \"emrys brief advance\" merges the planning branch and the implementation branch into main,
 # because the word of the person is the approval. \"yes\": it stops and names the pull request to open.
 # PULL_REQUESTS=
+
+# \"yes\": \"emrys brief advance\" pushes each branch that it committed to or merged into, to the remote
+# of main (git config branch.main.remote), so that the developers find a brief that a Product Owner
+# decided. It never forces a push. A push that fails is a warning, and the decision stays.
+# \"emrys brief next\" fetches that remote for a brief that is not in the files of the current branch.
+# With no value, emrys pushes nothing.
+# HAND_OFF=
 
 # A folder of branches for the briefs of this root, for a repository with more than one root of
 # emrys: with 'samples/demo', \"emrys brief advance\" names the branches samples/demo/plan/<name>

@@ -59,9 +59,11 @@ of work stay functions from a text to its faults (engine record 0006).
 ## Parse once
 
 - A document that the core reads more than once is an opaque type, made
-  only by its `parse`: `brief.Brief` (`brief.parse(path, text)`) and
-  `settings.Settings` (`settings.parse` or `settings.read(files)`). Read
-  its fields with its functions. Do not pass `#(path, text)`.
+  only by its `parse`: `brief.Brief` (`brief.parse(path, text)` or
+  `brief.read(files, path)`) and `settings.Settings` (`settings.parse` or
+  `settings.read(files)`). Read its fields with its functions. Do not pass
+  `#(path, text)`, and do not read the line "Status" or "Feature" of a
+  brief again with `document.field`: ask the `Brief`.
 - The defaults of the settings are in `settings`, and only there.
 - The text of the document stays the one home of the fact. A module that
   writes a document writes its text, and reads it again into a value.
@@ -69,7 +71,15 @@ of work stay functions from a text to its faults (engine record 0006).
 ## Only the kind knows the statuses
 
 - The order of the statuses and the move from one to the next are asked of
-  `kind`: `first`, `last`, `after`, `faults_at`, and the opaque `Move`.
+  `kind`: `first`, `last`, `faults_at`, and the opaque `Move`.
+- A kind has one status at least (`Kind(name, first, rest)`), so `first`
+  and `last` cannot fail.
+- The status of a brief is checked once, by `kind.locate(kind, brief)`. It
+  gives an opaque `Position`, or `NotAStatus`. A step and the statuses
+  after a position (`kind.step`, `kind.later`) cannot fail.
+- A step is a value, `kind.NextStep(next, skill, who)`. Only
+  `brief_next.step_lines` writes its lines. A module that needs who does a
+  step reads `who`, and does not search the lines.
 - Only `kind.written(move, text)` writes a status into a brief. A writer
   cannot write a status that the kind did not allow.
 - A question about the order that needs no map and no settings uses
@@ -82,6 +92,11 @@ of work stay functions from a text to its faults (engine record 0006).
 - A check gives values (`MapFault`, `RecordFault`, `kind.Stop`). One
   function of the module, `describe_fault`, writes the words that a
   person reads.
+- A kind of work gives its faults as values of its own type:
+  `kind.Kind(fault)`, with rules `fn(String) -> List(fault)`. The kind
+  "feature" has `feature_work.Fault`, and its words are in
+  `feature_work.describe_fault`. A rule still reads the text of the brief
+  (engine record 0006).
 - A unit test checks a rule by its value. A recorded case in
   `specs/fixtures` checks the words.
 
@@ -89,7 +104,14 @@ of work stay functions from a text to its faults (engine record 0006).
 
 - A decision is a pure function of what was read: it takes values and
   gives a value, with no `Files`. See `brief_advance.route`,
-  `plan_branch` and `implementation_actions`.
+  `plan_branch`, `implementation_actions`, `acceptance`, `landing` and
+  `forward_faults`.
+- A read that only some routes of a decision need is a function argument,
+  as `fn() -> List(Added)`: git is asked only on those routes. A test gives
+  a constant function.
+- Do not write a file to check it and write it back on a fault. Check a
+  view of the files with the new text first (`brief_advance.with_brief`),
+  then write.
 - A small runner does the actions through `Files`, at the end. Keep the
   order of a check after a write when the check reads what was written.
 - `Files` is the one port of the core to the world (engine records 0007
@@ -112,6 +134,12 @@ of work stay functions from a text to its faults (engine record 0006).
 ## Tests
 
 - A new rule of a type gets a unit test in `specs/test/unit`, by value.
+- A decision is tested by its value, with no script of git. A script of git
+  words in a unit test is for the shell: what a command says when git, a
+  write or a check fails, and the words of a route.
+- A test names only the facts that it depends on. For the text of a brief,
+  use `support/brief_text` (`brief_text.written() |> brief_text.at(...)`),
+  not a copy of the whole brief.
 - Do not change a file of `specs/test/core`, `specs/test/command` or
   `specs/fixtures` in a refactor, except the code that a changed type
   needs. A changed sentence or recorded case is a change of behavior: list

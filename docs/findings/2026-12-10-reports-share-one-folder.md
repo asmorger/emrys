@@ -4,7 +4,7 @@ Date: 2026-12-10
 Found by: Claude Code (Opus 5.5), with Andrew Morger
 During: the site section "Reports", after the merge of cycle-report
 About: rule
-Status: open
+Status: done
 
 ## What happened
 The site now has a section for reports, with room for more than the
@@ -34,3 +34,9 @@ folder, for example `docs/reports/cycle/<date>.html`, and a brief that
 moves the cycle report there. Say in that record what happens to the
 cycle reports that are already in `docs/reports`. It changes specified
 behavior, so the Product Owner reads the changed sentences.
+
+## What was done
+The brief reports-by-kind, 2026-12-12, on the word of Andrew Morger:
+"We should classify this so we can have more than 1". A cycle report is
+`docs/reports/cycle/<date>.html`, and `emrys cycle report` moves each
+report of the old place there at its next run (engine record 0038).

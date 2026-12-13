@@ -3,7 +3,9 @@
 //// module finds again in the text.
 
 import emrys/document
+import emrys/files.{type Files}
 import gleam/list
+import gleam/result
 import gleam/string
 
 /// What the line "Feature" of a brief names (engine record 0028).
@@ -22,6 +24,16 @@ pub fn feature_of_word(word: String) -> FeatureRef {
     "" -> NoFeature
     "none" -> Maintenance
     id -> OfFeature(id)
+  }
+}
+
+/// The word of the line "Feature", as a person writes it: the id, "none", or
+/// "".
+pub fn feature_word(feature: FeatureRef) -> String {
+  case feature {
+    OfFeature(id) -> id
+    Maintenance -> "none"
+    NoFeature -> ""
   }
 }
 
@@ -53,6 +65,11 @@ pub fn parse(path: String, text: String) -> Brief {
     status: document.field(text, "Status"),
     text:,
   )
+}
+
+/// The brief at this path, read once, or an error when there is no file.
+pub fn read(files: Files, path: String) -> Result(Brief, Nil) {
+  files.read(path) |> result.map(parse(path, _))
 }
 
 pub fn path(brief: Brief) -> String {

@@ -9,7 +9,12 @@ import support/files as test_files
 
 /// What a run did.
 pub type Cycle {
-  Cycle(text: String, exit_code: Int, written: List(#(String, String)))
+  Cycle(
+    text: String,
+    exit_code: Int,
+    written: List(#(String, String)),
+    removed: List(String),
+  )
 }
 
 @external(erlang, "install_ffi", "put")
@@ -24,7 +29,17 @@ pub fn cycle_report(
   content: List(#(String, String)),
   git: List(#(String, Result(String, String))),
 ) -> Cycle {
+  cycle_report_where(content, git, fn(_) { Ok(Nil) })
+}
+
+/// The same run, where the deletion of a file gives this answer.
+pub fn cycle_report_where(
+  content: List(#(String, String)),
+  git: List(#(String, Result(String, String))),
+  deletion: fn(String) -> Result(Nil, Nil),
+) -> Cycle {
   put("written", [])
+  put("removed", [])
   let outcome =
     cli.run(
       ["cycle", "report"],
@@ -36,6 +51,16 @@ pub fn cycle_report(
           put("written", list.append(written, [#(path, text)]))
           Ok(Nil)
         },
+        remove: fn(path) {
+          let assert Ok(removed) = get("removed")
+          case deletion(path) {
+            Ok(Nil) -> {
+              put("removed", list.append(removed, [path]))
+              Ok(Nil)
+            }
+            Error(Nil) -> Error(Nil)
+          }
+        },
         git: fn(words) {
           case list.key_find(git, string.join(words, " ")) {
             Ok(answer) -> answer
@@ -45,10 +70,11 @@ pub fn cycle_report(
       ),
     )
   let assert Ok(written) = get("written")
+  let assert Ok(removed) = get("removed")
   let text = case outcome {
     cli.Answer(text:) | cli.Report(text:) | cli.Refusal(text:) -> text
   }
-  Cycle(text, cli.exit_code(outcome), written)
+  Cycle(text, cli.exit_code(outcome), written, removed)
 }
 
 /// The last commit.
@@ -107,9 +133,9 @@ pub fn file_at(
 
 /// The text of the one page that the run wrote.
 pub fn page(cycle: Cycle) -> String {
-  case cycle.written {
-    [#(_, text)] -> text
-    _ -> panic as "no page, or more than one"
+  case list.last(cycle.written) {
+    Ok(#(_, text)) -> text
+    Error(Nil) -> panic as "no page"
   }
 }
 

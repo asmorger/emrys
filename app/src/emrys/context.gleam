@@ -2,7 +2,6 @@
 
 import emrys/brief
 import emrys/checks
-import emrys/document
 import emrys/feature_map.{type AreaId, type Feature}
 import emrys/feature_work
 import emrys/files.{type Files}
@@ -32,7 +31,7 @@ pub fn lines(files: Files, name: String) -> Result(List(String), String) {
             feature_map.path,
           ],
           records(files, feature_work.stacks(text, settings.read(files))),
-          area_records(files, document.field(text, "Feature")),
+          area_records(files, brief.feature_of_text(text)),
           model(files, text, "this brief"),
           feature_lines(files, brief.feature_of_text(text), features),
         ]),
@@ -50,7 +49,7 @@ pub fn lines(files: Files, name: String) -> Result(List(String), String) {
             feature_map.path,
           ],
           records(files, feature_work.stacks("", settings.read(files))),
-          area_records(files, name),
+          area_records(files, brief.OfFeature(name)),
           model(files, "", "a change of this feature"),
           feature_lines(files, brief.OfFeature(name), features),
         ]),
@@ -79,10 +78,13 @@ fn records(files: Files, stacks: List(String)) -> List(String) {
 /// The owner of the area of the feature, when it has one, and the records in
 /// force of the area, under the name of the area, or none (engine record
 /// 0027).
-fn area_records(files: Files, feature: String) -> List(String) {
+fn area_records(files: Files, feature: brief.FeatureRef) -> List(String) {
   let map =
     feature_map.read_map(files) |> result.unwrap(feature_map.Map([], []))
-  let area = area_of(map.features, feature)
+  let area = case feature {
+    brief.OfFeature(id) -> area_of(map.features, id)
+    brief.Maintenance | brief.NoFeature -> None
+  }
   let owner = case area {
     None -> []
     Some(id) ->

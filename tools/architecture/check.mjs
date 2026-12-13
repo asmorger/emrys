@@ -107,9 +107,10 @@ async function viewFaults() {
   const kinds = await import(url(join(built, "emrys", "emrys", "kind.mjs")));
   const kind = work.shape();
   const statuses = kinds.names(kind).toArray();
+  const all = kinds.statuses(kind).toArray();
   const who = (status, waits) => {
-    const lines = kinds.step(kind, status, "x", waits)[0]?.toArray() ?? [];
-    return lines.filter((l) => l.startsWith("who")).join(" ").toLowerCase();
+    const found = all.find((each) => each.name === status);
+    return found ? found.step("x", waits).who.toLowerCase() : "";
   };
   const last = statuses.at(-1);
   const persons = new Map(

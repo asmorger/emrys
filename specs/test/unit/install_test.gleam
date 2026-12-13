@@ -30,7 +30,8 @@ ok    wrote /home/person/.claude/skills/emrys-specify/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-implement/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-close/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-fast-forward/SKILL.md
-ok    wrote /home/person/.claude/skills/emrys-discover/SKILL.md",
+ok    wrote /home/person/.claude/skills/emrys-discover/SKILL.md
+ok    wrote /home/person/.claude/skills/emrys-survey/SKILL.md",
           ))
           |> or_fail_with(
             "a failed write should be a fault, and the rest go on",

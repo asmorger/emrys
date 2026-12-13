@@ -36,28 +36,46 @@ release runs both on Linux and on Windows first. It does not compare an API cont
 
 ## Install
 
-Install emrys from npm, and run it at the root of your repository:
+Install emrys with one line in a terminal. It needs no Node and no
+administrator. On macOS or Linux:
 
 ```
-npm install -g emrys
+curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```
+irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex
+```
+
+Then open a new terminal window, and run emrys at the root of your
+repository:
+
+```
 emrys
 emrys ready
 ```
 
+With Node, `npm install -g emrys` installs the same command.
+
 Then give your agent the skills of emrys: `emrys install` asks where
 (your profile or the current folder) and which folder structure
-(`.agents/skills` or `.claude/skills`), and writes the seven skills:
+(`.agents/skills` or `.claude/skills`), and writes the eight skills:
 `emrys-brief` to `emrys-close`, `emrys-fast-forward`, which takes a
-brief to `specified` in one review, and `emrys-discover`, which takes a
-request to the features of the map. `emrys uninstall` removes them again.
+brief to `specified` in one review, `emrys-discover`, which takes a
+request to the features of the map, and `emrys-survey`, which writes the
+shape of an upstream source of requirements. `emrys uninstall` removes
+them again.
 
 To run it once with no install: `npx emrys`. Each release on
 [the page of the releases](https://github.com/asmorger/emrys/releases)
 also carries the same command as one file, `emrys-v<version>.mjs`: run it
 with `node emrys-v<version>.mjs`.
 
-emrys is tested with Node.js 22 and later. It needs git, and no other
-program: no Gleam, and no source of emrys.
+The package of npm and the release file are tested with Node.js 22 and
+later. emrys needs git, and no other program: no Gleam, and no source of
+emrys. It does not install git: install it on your own.
 
 ## Requirements
 

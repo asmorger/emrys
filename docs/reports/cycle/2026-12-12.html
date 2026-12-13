@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycle report of 2026-12-12</title>
+<meta name="emrys-commit" content="309f17be508f8cd5754fbf5c9bcee8c52bef595c" />
+<style>
+  :root {
+    --purple: #5B4BB7;
+    --gold: #C8902E;
+    --ink: #1d1b26;
+    --muted: #666277;
+    --line: #e3e0ee;
+    --paper: #ffffff;
+    --wash: #f6f5fb;
+    --warn-wash: #fbf4e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --purple: #a99cf0;
+      --gold: #e0b060;
+      --ink: #ecebf3;
+      --muted: #a09cb3;
+      --line: #35324a;
+      --paper: #17161f;
+      --wash: #201e2c;
+      --warn-wash: #2b2518;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px 64px; }
+  header { border-bottom: 3px solid var(--purple); padding-bottom: 16px; margin-bottom: 8px; }
+  .eyebrow { color: var(--gold); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 6px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  h2 { font-size: 19px; margin: 36px 0 10px; color: var(--purple); }
+  h2 .n { color: var(--gold); margin-right: 6px; }
+  p { margin: 10px 0; }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .since { white-space: nowrap; color: var(--muted); }
+
+
+  .waiting { background: var(--warn-wash); border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; padding: 4px 18px 12px; margin-top: 28px; }
+  .waiting h2 { margin-top: 16px; color: var(--ink); }
+  .waiting td, .waiting th { border-bottom-color: color-mix(in srgb, var(--gold) 30%, transparent); }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--purple) 14%, transparent); color: var(--purple); white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+  .cols ul { margin: 0; }
+
+
+  footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .cols { grid-template-columns: 1fr; }
+    h1 { font-size: 24px; }
+  }
+  @media print {
+    main { padding: 0; max-width: none; }
+    h2, table, .waiting { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<!-- The frame of a cycle report. emrys cycle report puts each section in place of its
+     mark, "emrys:<section>" in a comment. Change the style as you like. Remove a section
+     with its mark to leave it out. -->
+<main>
+  <header>
+    <div class="eyebrow">Cycle report</div>
+    <h1>Cycle report of 2026-12-12</h1>
+    <p class="meta">From the first commit to 2026-12-12 · up to 309f17b</p>
+  </header>
+
+  <section class="waiting">
+    <h2>Waiting for a person</h2>
+    <ul><li>The Product Owner accepts the result of "Survey an upstream source" (profile-a-source)</li><li>The Product Owner accepts the result of "Skills that speak plainly" (skills-write-simplified-english)</li><li>The Product Owner accepts the result of "Skills that speak plainly" (skills-speak-plainly)</li><li>The Product Owner accepts the result of "Take a request to the map" (intake-funnel)</li><li>The Product Owner accepts the result of "Install the skills" (harness-plugins)</li><li>The Product Owner accepts the result of "Install the skills" (uninstall-skills)</li><li>The Product Owner accepts the result of "Install the skills" (install-skills)</li></ul>
+  </section>
+
+  <section>
+    <h2>Shipped</h2>
+    <ul><li><strong>See the commands of emrys</strong>: A person who runs emrys sees its commands, and a mistyped command names the correction.</li><li><strong>Check the files of the process</strong>: A person who runs emrys check sees each fault in the briefs, records, map and specification files, and how to correct it.</li><li><strong>See what can start</strong>: A person sees which work can start now, and the map as a readable table.</li><li><strong>Find what to read</strong>: A person or an agent sees the files to read for a brief or a feature, and finds a word in the specifications.</li><li><strong>Write records and findings</strong>: A person creates a record or a finding from its template, and sees the findings with their status.</li><li><strong>Start and follow a brief</strong>: A person creates a brief, moves its status, and sees the next step.</li><li><strong>See the specifications of a feature</strong>: A person sees what a feature does, what is pending, and if its results agree with the map.</li><li><strong>Do the bookkeeping of a decision</strong>: A person gives a decision, and emrys does the status, the commit, the branch and the close.</li><li><strong>Check that a repository is ready</strong>: A person sees which conditions of the process are not complete.</li><li><strong>Use emrys with any stack</strong>: A team with any language and test tool runs emrys through its adapters.</li><li><strong>Install emrys</strong>: A person installs emrys and runs it with no build.</li><li><strong>Fast-forward a brief</strong>: An agent drafts the brief, the plan and the pending specifications in one run, and the Product Owner reads them and gives one word for the three statuses.</li><li><strong>Link a brief to its trackers</strong>: A team names its trackers in the settings, and each brief carries one link for each tracker, which emrys checks through the adapter of the tracker.</li><li><strong>Run emrys in a folder of a repository</strong>: A team keeps emrys in a folder of a larger repository, and the commits and the checks of emrys hold only the files of that folder.</li><li><strong>Name the branches of a brief</strong>: A team gives the branches of its briefs a prefix in the settings, so that more than one folder of emrys can share one repository.</li><li><strong>Start a repository with emrys</strong>: A person starts emrys in a new repository, or in a folder of one, with one command, and emrys ready names what is left to supply.</li><li><strong>Open the report of a test tool</strong>: A person opens the readable report of a stack's test tool for a feature, made fresh by emrys, or the whole report when the tool cannot filter.</li><li><strong>See what the foundation still needs</strong>: A person sees the setup tasks of a repository at two levels, the standards of each stack and the layers of the project, and which are not complete.</li><li><strong>Report a cycle to the people outside git</strong>: A person makes a page that says what shipped since the last report, what is in work, what comes next, and which decisions wait for a person.</li><li><strong>Work as a Product Owner with git and emrys only</strong>: A Product Owner runs each step of theirs, the brief, the discovery, the review of the pending specifications and the decision, on a computer with git and emrys only.</li><li><strong>Hand a brief to the developers</strong>: A Product Owner gives one decision, and the developers find the brief on their own computers, with no word of git for the Product Owner.</li></ul><h3>Changed</h3><ul><li>Report a cycle to the people outside git (reports-by-kind)</li><li>Report a cycle to the people outside git (load-in-the-cycle-report)</li><li>Hand a brief to the developers (hand-a-brief-to-the-developers)</li><li>Work as a Product Owner with git and emrys only (product-owner-without-stack-tools)</li><li>Install emrys (install-without-node)</li><li>See what the foundation still needs (foundation-checklist)</li><li>Report a cycle to the people outside git (cycle-report)</li><li>See the commands of emrys (help-for-agents)</li><li>Open the report of a test tool (test-reports)</li><li>Start a repository with emrys (start-a-root)</li><li>Name the branches of a brief (branch-prefix)</li><li>Run emrys in a folder of a repository (root-is-a-folder)</li><li>Link a brief to its trackers (trackers-of-a-brief)</li><li>See what can start (after-an-area)</li><li>Find what to read (records-of-the-areas-before)</li><li>Find what to read (context-names-the-owner)</li><li>Do the bookkeeping of a decision (a-decision-by-another-person)</li><li>Do the bookkeeping of a decision (area-record-acceptance)</li><li>See what can start (area-owner)</li><li>Find what to read (area-records)</li><li>See what can start (groups-become-areas)</li><li>Check the files of the process (record-number-used-two-times)</li><li>Do the bookkeeping of a decision (one-set-of-endings)</li><li>See what can start (feature-groups)</li><li>Fast-forward a brief (fast-forward)</li><li>Install emrys (npm-package)</li><li>Install emrys (release-bundle)</li><li>Write records and findings (findings-in-docs)</li><li>Use emrys with any stack (named-stacks)</li><li>Use emrys with any stack (stack-agnostic-adapter)</li><li>See the commands of emrys (help-for-agents)</li><li>See the commands of emrys (help-shows-each-form)</li><li>Check that a repository is ready (ready-asks-for-the-model)</li><li>Find what to read (context-lists-the-model)</li><li>Do the bookkeeping of a decision (close-knows-the-model)</li><li>Check the files of the process (brief-check-title)</li><li>Do the bookkeeping of a decision (row-endings)</li><li>See the specifications of a feature (feature-full-page)</li><li>Check that a repository is ready (ready)</li><li>Do the bookkeeping of a decision (brief-advance)</li><li>Do the bookkeeping of a decision (brief-close)</li><li>See the specifications of a feature (feature-check)</li><li>See the specifications of a feature (feature-pages)</li><li>Start and follow a brief (brief-status)</li><li>Start and follow a brief (brief-next)</li><li>Start and follow a brief (brief-new)</li><li>Write records and findings (record-new)</li><li>Write records and findings (finding-new)</li><li>Write records and findings (finding-list)</li><li>Find what to read (spec-search)</li><li>Find what to read (context-files)</li><li>See what can start (map-render)</li><li>See what can start (map-next)</li><li>Check the files of the process (check-all)</li><li>Check the files of the process (check-briefs)</li><li>Check the files of the process (check-specifications)</li><li>Check the files of the process (check-root)</li><li>Check the files of the process (check-records)</li><li>Check the files of the process (check-map)</li></ul>
+  </section>
+
+  <section>
+    <h2>Decisions of the Product Owner</h2>
+    <table><thead><tr><th>Brief</th><th>Feature</th><th>Decisions</th></tr></thead><tbody><tr><td>reports-by-kind</td><td>Report a cycle to the people outside git</td><td>10</td></tr><tr><td>load-in-the-cycle-report</td><td>Report a cycle to the people outside git</td><td>10</td></tr><tr><td>profile-a-source</td><td>Survey an upstream source</td><td>14</td></tr><tr><td>hand-a-brief-to-the-developers</td><td>Hand a brief to the developers</td><td>15</td></tr><tr><td>skills-write-simplified-english</td><td>Skills that speak plainly</td><td>15</td></tr><tr><td>skills-speak-plainly</td><td>Skills that speak plainly</td><td>14</td></tr><tr><td>product-owner-without-stack-tools</td><td>Work as a Product Owner with git and emrys only</td><td>13</td></tr><tr><td>install-without-node</td><td>Install emrys</td><td>12</td></tr><tr><td>foundation-checklist</td><td>See what the foundation still needs</td><td>18</td></tr><tr><td>cycle-report</td><td>Report a cycle to the people outside git</td><td>20</td></tr><tr><td>intake-funnel</td><td>Take a request to the map</td><td>20</td></tr><tr><td>help-for-agents</td><td>See the commands of emrys</td><td>12</td></tr><tr><td>test-reports</td><td>Open the report of a test tool</td><td>14</td></tr><tr><td>start-a-root</td><td>Start a repository with emrys</td><td>12</td></tr><tr><td>branch-prefix</td><td>Name the branches of a brief</td><td>11</td></tr><tr><td>root-is-a-folder</td><td>Run emrys in a folder of a repository</td><td>11</td></tr><tr><td>trackers-of-a-brief</td><td>Link a brief to its trackers</td><td>16</td></tr><tr><td>harness-plugins</td><td>Install the skills</td><td>11</td></tr><tr><td>after-an-area</td><td>See what can start</td><td>13</td></tr><tr><td>records-of-the-areas-before</td><td>Find what to read</td><td>7</td></tr><tr><td>context-names-the-owner</td><td>Find what to read</td><td>7</td></tr><tr><td>a-decision-by-another-person</td><td>Do the bookkeeping of a decision</td><td>11</td></tr><tr><td>area-record-acceptance</td><td>Do the bookkeeping of a decision</td><td>9</td></tr><tr><td>area-owner</td><td>See what can start</td><td>9</td></tr><tr><td>area-records</td><td>Find what to read</td><td>15</td></tr><tr><td>groups-become-areas</td><td>See what can start</td><td>10</td></tr><tr><td>record-number-used-two-times</td><td>Check the files of the process</td><td>11</td></tr><tr><td>one-set-of-endings</td><td>Do the bookkeeping of a decision</td><td>12</td></tr><tr><td>feature-groups</td><td>See what can start</td><td>14</td></tr><tr><td>fast-forward</td><td>Fast-forward a brief</td><td>11</td></tr><tr><td>uninstall-skills</td><td>Install the skills</td><td>9</td></tr><tr><td>install-skills</td><td>Install the skills</td><td>12</td></tr><tr><td>npm-package</td><td>Install emrys</td><td>10</td></tr><tr><td>release-bundle</td><td>Install emrys</td><td>12</td></tr><tr><td>findings-in-docs</td><td>Write records and findings</td><td>7</td></tr><tr><td>named-stacks</td><td>Use emrys with any stack</td><td>17</td></tr><tr><td>stack-agnostic-adapter</td><td>Use emrys with any stack</td><td>15</td></tr><tr><td>help-for-agents</td><td>See the commands of emrys</td><td>18</td></tr><tr><td>help-shows-each-form</td><td>See the commands of emrys</td><td>6</td></tr><tr><td>ready-asks-for-the-model</td><td>Check that a repository is ready</td><td>9</td></tr><tr><td>context-lists-the-model</td><td>Find what to read</td><td>9</td></tr><tr><td>close-knows-the-model</td><td>Do the bookkeeping of a decision</td><td>9</td></tr><tr><td>brief-check-title</td><td>Check the files of the process</td><td>10</td></tr><tr><td>row-endings</td><td>Do the bookkeeping of a decision</td><td>12</td></tr><tr><td>feature-full-page</td><td>See the specifications of a feature</td><td>10</td></tr><tr><td>ready</td><td>Check that a repository is ready</td><td>14</td></tr><tr><td>brief-advance</td><td>Do the bookkeeping of a decision</td><td>15</td></tr><tr><td>brief-close</td><td>Do the bookkeeping of a decision</td><td>13</td></tr><tr><td>feature-check</td><td>See the specifications of a feature</td><td>14</td></tr><tr><td>feature-pages</td><td>See the specifications of a feature</td><td>14</td></tr><tr><td>brief-status</td><td>Start and follow a brief</td><td>14</td></tr><tr><td>brief-next</td><td>Start and follow a brief</td><td>15</td></tr><tr><td>brief-new</td><td>Start and follow a brief</td><td>11</td></tr><tr><td>record-new</td><td>Write records and findings</td><td>13</td></tr><tr><td>finding-new</td><td>Write records and findings</td><td>11</td></tr><tr><td>finding-list</td><td>Write records and findings</td><td>12</td></tr><tr><td>spec-search</td><td>Find what to read</td><td>13</td></tr><tr><td>context-files</td><td>Find what to read</td><td>15</td></tr><tr><td>map-render</td><td>See what can start</td><td>13</td></tr><tr><td>map-next</td><td>See what can start</td><td>15</td></tr><tr><td>check-all</td><td>Check the files of the process</td><td>16</td></tr><tr><td>check-briefs</td><td>Check the files of the process</td><td>18</td></tr><tr><td>check-specifications</td><td>Check the files of the process</td><td>11</td></tr><tr><td>check-root</td><td>Check the files of the process</td><td>8</td></tr><tr><td>check-records</td><td>Check the files of the process</td><td>17</td></tr><tr><td>check-map</td><td>Check the files of the process</td><td>20</td></tr></tbody></table><p>834 decisions in 66 briefs</p>
+  </section>
+
+  <section>
+    <h2>In work</h2>
+    <p class="note">No brief is in work.</p>
+  </section>
+
+  <section>
+    <h2>Next</h2>
+    <ul><li>Install the skills: no brief yet</li><li>Take a request to the map: no brief yet</li><li>Survey an upstream source: no brief yet</li><li>Skills that speak plainly: Each skill writes in ASD-STE100, asks emrys for its commands first, and shows a Product Owner the brief formatted for reading.</li><li>Choose the folder of emrys: A team chooses the folder of the content of emrys, and each kind of report has its own folder.</li><li>Learn before Part 1 that a change exists: Before Part 1, the agent tells the Product Owner when the code can do the change already.</li></ul>
+  </section>
+
+  <footer>Made by emrys from the history of git and the files of the repository.</footer>
+</main>
+</body>
+</html>

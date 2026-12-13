@@ -15,10 +15,33 @@ description: >
 
 # Brief (Part 1: intent)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: the Product Owner. You help them write the intent of one change.
 You do not plan the solution, and you do not read the code.
+
+## Talk to the Product Owner
+
+These rules hold for each person who runs this skill, whatever their role.
+
+- Show each part of a brief or of a discovery note formatted for reading: the headings, the goals and the non-goals as lists, and the examples or the candidates as a table. Do not show the text of the file.
+- Run each command yourself. Say its result in one plain sentence: what changed, and what comes next.
+- Do not name a file path, a command, or a word of git (branch, commit, merge, push, pull request), unless the person asks for it.
+- When a command prints a fault or a warning, say what it means for the brief and what the person can decide. Do not show the output of the command.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -69,9 +92,12 @@ Propose, then ask.
    split.
 8. Ask the Product Owner one question: \"Is Part 1 complete? Do you
    propose this brief?\" \"Proposed\" is their decision. On their word, run
-   `emrys brief advance <name> --by \"<their name>\"`. It sets the
-   status, creates the branch `plan/<name>`, and commits with their
-   name. Correct each fault that it prints.
+   `emrys brief advance <name> --by \"<their name>\"`. Correct each
+   fault that it prints. Then tell the Product Owner one plain sentence.
+   When the command pushed the brief, say:
+   \"The brief is proposed, and the developers can see it.\"
+   When it did not push, say:
+   \"The brief is proposed and saved on this computer. A developer writes the plan next.\"
 
 ## Stop
 
@@ -115,12 +141,26 @@ description: >
 
 # Plan (Part 2: proof that the change is possible)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: a developer or an architect. Part 1 belongs to the Product Owner.
 If Part 1 has a problem or a gap, tell the Product Owner and propose a
 change. Write it in Part 1 only with their words or agreement, with the
 source and date. Then continue.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -250,11 +290,25 @@ description: >
 
 # Specify (stubs that a person can read)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: a developer. You write the behavior as sentences, with
 no implementation. The Product Owner reads the result before any code
 exists.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -287,15 +341,20 @@ exists.
    the old meaning. Confirm that it fails before the code changes, or
    mark it as pending.
 6. Run `tools/precommit`. Pending specifications must not fail it.
-7. Run `emrys feature pending <feature>` and give its whole
+7. Run `emrys brief pending <name>` last, after each change of a stub.
+   It writes the pending specifications into the section
+   \"## Pending specifications\" of the brief, which the planning
+   commits: a Product Owner with no tool of a stack reads them there
+   (engine record 0035).
+8. Run `emrys feature pending <feature>` and give its whole
    output to the Product Owner: the names are all that they read.
    Below it, list each sentence of a passing specification that you
    changed in step 5, with the old and the new words.
 
 If the Product Owner clarifies or changes an example while they read
 the stubs, write the change in Part 1 with its source and date (their
-words), then update Part 2 if it is affected, then the stubs. Show the
-changed stubs again.
+words), then update Part 2 if it is affected, then the stubs. Run
+`emrys brief pending <name>` again, and show the changed stubs again.
 
 ## Stop
 
@@ -346,9 +405,23 @@ description: >
 
 # Implement (code until the specifications pass)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: a developer.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -429,12 +502,26 @@ description: >
 
 # Close (records, then delete the brief)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: a developer. The brief is temporary. Before it is deleted, each
 goal, non-goal, example row, open question and decision in it gets an
 ending: a specification or a test states it, a record keeps it, or it
 expires.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -551,7 +638,9 @@ description: >
 
 # Fast-forward (one review for the planning)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: the Product Owner. You draft the whole planning of one change.
 They read it in one review, and give one word for the three statuses
@@ -559,6 +648,27 @@ proposed, accepted and specified.
 
 The route step by step (emrys-brief, emrys-plan, emrys-specify) stays
 the default. Use this route only when the Product Owner asks for it.
+
+## Talk to the Product Owner
+
+These rules hold for each person who runs this skill, whatever their role.
+
+- Show each part of a brief or of a discovery note formatted for reading: the headings, the goals and the non-goals as lists, and the examples or the candidates as a table. Do not show the text of the file.
+- Run each command yourself. Say its result in one plain sentence: what changed, and what comes next.
+- Do not name a file path, a command, or a word of git (branch, commit, merge, push, pull request), unless the person asks for it.
+- When a command prints a fault or a warning, say what it means for the brief and what the person can decide. Do not show the output of the command.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -586,16 +696,21 @@ the default. Use this route only when the Product Owner asks for it.
 4. Run `tools/precommit`. Correct each fault.
 5. Run `emrys brief check <name>`. It warns \"Part 2 has text at
    draft\". On this route that warning is expected: say so.
-6. Show the review, in one answer, in this order:
+6. Run `emrys brief pending <name>` last, after each change of a stub.
+   It writes the pending specifications into the brief, where the
+   fast-forward of a Product Owner with no tool of a stack finds them
+   (engine record 0035). For a Product Owner it refuses: a developer
+   runs it.
+7. Show the review, in one answer, in this order:
    - Part 1. Mark each line that is your assumption.
    - The rows, each with its expected result and its source.
    - The review triggers, and the record when \"Architecture\" is yes.
    - The load that `emrys brief check` printed.
-   - The whole output of `emrys feature pending <feature>`, and each
-     sentence that you changed, with the old and the new words.
+   - The pending specifications that `emrys feature pending <feature>`
+     prints, as a list, and each sentence that you changed, with the
+     old and the new words.
 
-   Say that one word covers the three statuses, and that each commit
-   says \"fast-forward\".
+   Say that one word covers the three statuses.
 
 ## Stop
 
@@ -610,7 +725,11 @@ On their word, run
 `emrys brief advance <name> --by \"<their name>\" --fast-forward`.
 It checks every status before it changes anything. With a fault, it
 changes nothing: correct the fault, show the Product Owner what changed,
-and ask again.
+and ask again. When it ends at \"specified\", tell the Product Owner one
+plain sentence. When the command pushed the brief, say:
+\"The brief is specified, and the developers can see it.\"
+When it did not push, say:
+\"The brief is specified and saved on this computer. A developer writes the code next.\"
 
 With \"Architecture: yes\" and a proposed record, or with a proposed
 record of an area, the command stops at \"accepted\" and names the record
@@ -656,11 +775,34 @@ description: >
 
 # Discover (from a request to the features of the map)
 
-If the command `emrys` is not found, run `npm install -g emrys`, then go on.
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
 
 User: the Product Owner, and the person who asked. A discovery note is
 not a requirement. A candidate is not a requirement before it is a
 feature of the map with a brief.
+
+## Talk to the Product Owner
+
+These rules hold for each person who runs this skill, whatever their role.
+
+- Show each part of a brief or of a discovery note formatted for reading: the headings, the goals and the non-goals as lists, and the examples or the candidates as a table. Do not show the text of the file.
+- Run each command yourself. Say its result in one plain sentence: what changed, and what comes next.
+- Do not name a file path, a command, or a word of git (branch, commit, merge, push, pull request), unless the person asks for it.
+- When a command prints a fault or a warning, say what it means for the brief and what the person can decide. Do not show the output of the command.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
 
 ## Before you start
 
@@ -721,6 +863,114 @@ git keep what it decided.
   the skill emrys-brief.
 - Do not set a horizon other than `later`, or an `after`: the order is
   the decision of the Product Owner.
+
+## If a step does not work
+
+The process can be wrong. If a command or this skill
+is wrong or unclear, run `emrys finding new <slug>` and write what
+happened.
+",
+  ),
+  #(
+    "emrys-survey",
+    "---
+name: emrys-survey
+description: >
+  Write the survey of an upstream source: its shape, and what in it can
+  serve as a statement, an identifier, a group and a mark. Use when a
+  team has a source of requirements with a structure, such as JSON
+  files, and must plan how to take it in.
+---
+
+# Survey (the shape of an upstream source)
+
+If the command `emrys` is not found, install it, then go on: on macOS or Linux, `curl -fsSL https://github.com/asmorger/emrys/releases/latest/download/install.sh | sh`; on Windows, in PowerShell, `irm https://github.com/asmorger/emrys/releases/latest/download/install.ps1 | iex`; with Node, `npm install -g emrys`. The script names where it put `emrys`: run it from there until a new terminal window opens.
+
+Before your first command of emrys, run `emrys help --agent` and read it. Do not guess a command or an option: each one is in that list.
+
+User: the person who knows the source. A survey is not a requirement.
+It says what a source holds, so that a team can plan the intake.
+
+## Write in Simplified Technical English
+
+Write each text of the process in ASD-STE100, Simplified Technical English, Issue 9. This includes a brief, a record, a finding, a discovery note and an answer to the person.
+
+- Write at most 20 words in a sentence of a procedure, and at most 25 words in a description.
+- Write one instruction in a sentence.
+- Use the active voice.
+- Write one topic in a paragraph.
+- Give each word one meaning. A technical name that the project defines is allowed.
+
+`emrys brief check` warns about each sentence of Part 1 with more than 25 words. Make that sentence shorter.
+
+## Before you start
+
+1. Ask the person where the source is, and what the team uses it for.
+2. Read a part of the source, to learn its form: the files, the
+   records and the fields.
+3. Look for a structure: records with fields, in files such as JSON,
+   YAML, XML or CSV.
+
+## A source with no structure
+
+A source with no structure, such as a page of prose, gets no survey.
+
+Write no survey for it. Tell the person that the source has no structure to survey.
+A request in prose belongs in a discovery note: run `emrys discovery new <slug>`, then use the skill emrys-discover.
+
+## Count the whole source
+
+A source can be too large for you to read whole. A count must be exact
+also then.
+
+Count the whole source with a script. Do not estimate a count from a part of the source.
+Write in the survey how you made each count, so that a person can run it again.
+
+## Steps
+
+1. Write the survey in `docs/surveys/<source>.md`. The name is lower
+   case words with hyphens.
+2. Write the section \"## The source\": where it is, the date of today,
+   its files and their count, and the count of the records.
+3. Write the section \"## The shape\": the nesting of a record, and each
+   field with its type and how often it is present.
+4. Write the section \"## The fields\", with the rules below.
+5. Write the section \"## What the intake can use\". Name the field that
+   holds a statement, the field that identifies it, the groups of the
+   statements, and the marks. Give the reason for each. If you are not
+   sure, write it in the section \"## Open questions\".
+6. Write the section \"## How each count was made\".
+
+## The rules of a field
+
+Show real values where they explain the shape.
+
+- A field with 20 different values or fewer is a closed set. Name each value of the field, with its count.
+- For a field of free text, give its type, its shortest length and its longest length. Give three samples: the shortest value, the longest value, and one of a common length.
+- For an identifier field, give the form of the identifier, with two samples. Say whether each value is unique. Name each field that refers to it.
+- When the keys of an object are data, such as the names of modules, and not names of fields, say so, and give their count. Treat the keys as one field, with the rules of this list.
+- For each other field, give its type and two samples.
+
+## Stop
+
+When the survey is written, stop, and ask the person one question: \"Is this survey correct?\"
+
+The person who answers is the one who knows the source. Correct the
+survey with their words, and ask again.
+
+Do not start the ledger of the statements or the adapter of the source. Each one is other work.
+
+A survey is temporary, as a discovery note is. A person deletes it when
+the ledger of the statements of that source exists. The version history
+keeps it.
+
+## Do not
+
+- Do not copy the whole source into the survey.
+- Do not judge the quality of the requirements.
+- Do not read the source code of a legacy system for a survey.
+- Do not propose a feature or a brief here. A request starts with the
+  skill emrys-discover.
 
 ## If a step does not work
 
