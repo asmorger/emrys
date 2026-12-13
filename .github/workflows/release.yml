@@ -172,9 +172,11 @@ jobs:
         with:
           name: programs
           path: release
-      - name: install.sh, with the shell of a person
+      # With the path of a new shell, as the next step: the path of the runner
+      # has ~/.local/bin already, and install.sh then writes no start file.
+      - name: install.sh, with the shell and the path of a person
         run: |
-          SHELL=${{ matrix.shell }} EMRYS_DOWNLOAD="file://$PWD/release" sh release/install.sh | tee out.txt
+          env -i HOME="$HOME" PATH=/usr/bin:/bin SHELL=${{ matrix.shell }} EMRYS_DOWNLOAD="file://$PWD/release" sh release/install.sh | tee out.txt
           grep -q "installed emrys ${GITHUB_REF_NAME#v}" out.txt
       - name: In a new shell, the list of commands and the version
         run: |
@@ -246,6 +248,9 @@ jobs:
           if ($LASTEXITCODE -ne 1 -or $ready -notmatch 'No specification file in') { throw "ready: $LASTEXITCODE $ready" }
           $install = '' | cmd /c "emrys install 2>&1" | Out-String
           if ($LASTEXITCODE -ne 2 -or $install -notmatch 'needs a terminal') { throw "install: $LASTEXITCODE $install" }
+          # The exit code 2 of emrys install is expected: with no exit 0, it
+          # fails the step.
+          exit 0
 
   npm:
     needs: [test, test-programs, test-windows-program]
