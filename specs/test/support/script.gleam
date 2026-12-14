@@ -13,6 +13,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 import simplifile
+import support/status_move
 
 /// Two tests for each case of a check: "map", "record", "spec",
 /// "brief", "all", "changed", "next", "render", "context",
@@ -45,10 +46,17 @@ pub fn cases(check: String) -> List(UnitNode) {
 }
 
 fn with_windows_endings(files: files.Files) -> files.Files {
-  let endings = result.map(_, string.replace(_, "\n", "\r\n"))
-  Files(..files, read: fn(path) { files.read(path) |> endings }, run: fn(words) {
-    files.run(words) |> endings
-  })
+  let endings = fn(answer) {
+    result.map(answer, string.replace(_, "\n", "\r\n"))
+  }
+  Files(
+    ..files,
+    read: fn(path) { files.read(path) |> endings },
+    run: fn(folder, words) {
+      files.run(folder, words)
+      |> result.map(string.replace(_, "\n", "\r\n"))
+    },
+  )
 }
 
 fn answers_as_recorded(
@@ -69,15 +77,18 @@ fn answers_as_recorded(
   }
   let written = "build/written/" <> folder <> "/" <> variant
   let _ = simplifile.delete(written)
-  let outcome =
-    cli.run(
-      arguments(check, folder),
-      Files(
-        ..files,
-        write: fn(path, text) { files_in(written).write(path, text) },
-        remove: fn(path) { files_in(written).write(path <> " deleted", "") },
-      ),
+  let to_written =
+    Files(
+      ..files,
+      write: fn(path, text) { files_in(written).write(path, text) },
+      remove: fn(path) { files_in(written).write(path <> " deleted", "") },
     )
+  let outcome = case check {
+    // The move of a status has no command of its own: `brief advance` asks
+    // it of the core.
+    "brief-status" -> status_move.run(words(folder), to_written)
+    _ -> cli.run(arguments(check, folder), to_written)
+  }
   let shown = shown(outcome) <> shown_files(written)
   shown
   |> should
@@ -89,7 +100,7 @@ fn arguments(check: String, folder: String) -> List(String) {
   case check {
     "all" -> ["check"]
     "next" -> ["map", "next"]
-    "render" -> ["map", "render"]
+    "render" -> ["map", "list"]
     // A case of "context", "search", "brief-next", "brief-close" or "feature-*" has its word in the file ARGUMENT.
     "context" -> [check, argument(folder)]
     "finding" -> ["finding", "list"]
@@ -97,12 +108,11 @@ fn arguments(check: String, folder: String) -> List(String) {
     "finding-new" -> ["finding", "new", ..words(folder)]
     "record-new" -> ["record", "new", ..words(folder)]
     "brief-new" -> ["brief", "new", ..words(folder)]
-    "brief-status" -> ["brief", "status", ..words(folder)]
     "brief-close" -> ["brief", "close", argument(folder)]
     "brief-next" -> ["brief", "next", argument(folder)]
-    "feature-pending" -> ["feature", "pending", argument(folder)]
-    "feature-check" -> ["feature", "check", argument(folder)]
-    "feature-specs" -> ["feature", "specs", argument(folder)]
+    "feature-pending" -> ["spec", "list", argument(folder), "--pending"]
+    "feature-check" -> ["feature", "verify", argument(folder)]
+    "feature-specs" -> ["spec", "list", argument(folder)]
     "search" -> ["spec", "search", argument(folder)]
     "changed" -> ["check", "--changed"]
     _ -> [check, "check"]
@@ -182,13 +192,15 @@ fn files_in(root: String) -> files.Files {
     remove_folder: fn(_) { Error(Nil) },
     // The adapters of a case print its files ENGINE and CLIENT. With no such
     // file, the adapter ends with a fault.
-    run: fn(words) {
+    run: fn(_, words) {
       case words {
         ["tools/adapters/engine", ..] ->
-          simplifile.read(root <> "/ENGINE") |> result.replace_error(Nil)
+          simplifile.read(root <> "/ENGINE")
+          |> result.replace_error(files.Failed)
         ["tools/adapters/client", ..] ->
-          simplifile.read(root <> "/CLIENT") |> result.replace_error(Nil)
-        _ -> Error(Nil)
+          simplifile.read(root <> "/CLIENT")
+          |> result.replace_error(files.Failed)
+        _ -> Error(files.Failed)
       }
     },
     // A case has no person to answer.

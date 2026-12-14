@@ -1,12 +1,12 @@
 // Generates the reference pages of the documentation site from emrys
 // (engine record 0022): site/reference/commands.md from "emrys help --json",
-// one page for each feature of the map from "emrys feature specs <id>", and
+// one page for each feature of the map from "emrys spec list <id>", and
 // site/public/likec4-views.js, the web component of the views of the
 // architecture model, from LikeC4.
 // The pages are not committed. Build emrys for Node first:
 //   (cd app && gleam build --target javascript)
 //   node tools/site/generate.mjs
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -14,8 +14,32 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const out = `${root}site/reference`;
 const note = "Generated from emrys when the site is built. Do not edit this page: the specifications are the home of what emrys does.";
 
+// The tests run one time here, and each "emrys spec list <id>" below reads their report: the test
+// adapter runs nothing when EMRYS_ADAPTER_REPORT names a report. Without it, each feature page
+// runs all the tests again.
+const report = "build/site-tests.json";
+execFileSync(process.execPath, ["tools/bundle"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
+const run = spawnSync("gleam", ["test", "--", "--json"], {
+  cwd: `${root}specs`,
+  stdio: ["ignore", "pipe", "ignore"],
+  encoding: "utf8",
+  maxBuffer: 256 * 1024 * 1024,
+});
+const json = (run.stdout ?? "").split(/\r?\n/).filter((line) => line.startsWith("{")).at(-1);
+if (!json) {
+  console.error("The tests wrote no report, so the feature pages have no source. Try: (cd specs && gleam test)");
+  process.exit(1);
+}
+mkdirSync(`${root}build`, { recursive: true });
+writeFileSync(`${root}${report}`, json);
+
 const emrys = (...words) =>
-  execFileSync("node", ["app/bin/emrys.mjs", ...words], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
+  execFileSync("node", ["app/bin/emrys.mjs", ...words], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+    env: { ...process.env, EMRYS_ADAPTER_REPORT: report },
+  });
 
 // Text from emrys, shown as text: no HTML tags and no Vue interpolation.
 const text = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/{{/g, "&#123;&#123;");
@@ -28,11 +52,11 @@ try {
   process.exit(1);
 }
 
-// The areas and the features of the map, in its order, from "emrys map render": a heading
+// The areas and the features of the map, in its order, from "emrys map list": a heading
 // "## <area>" before the table of each area, or one table with no heading for a map with no
 // areas (engine record 0026).
 const areas = [];
-for (const line of emrys("map", "render").split("\n")) {
+for (const line of emrys("map", "list").split("\n")) {
   if (line.startsWith("## ")) areas.push({ text: line.slice(3).trim(), items: [] });
   if (!line.startsWith("| ") || line.startsWith("| Feature") || line.startsWith("| ---")) continue;
   if (areas.length === 0) areas.push({ text: "", items: [] });
@@ -58,7 +82,7 @@ for (const g of areas) for (const f of g.items) f.outcome = outcomes.get(f.id) ?
 
 // A page of a feature: its sentences, as the Product Owner reads them.
 const featurePage = ({ name, id, horizon }) => {
-  const body = emrys("feature", "specs", id).split("\n").slice(1).join("\n").trim();
+  const body = emrys("spec", "list", id).split("\n").slice(1).join("\n").trim();
   return [
     `# ${text(name)}`,
     "",

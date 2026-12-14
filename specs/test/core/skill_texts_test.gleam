@@ -15,7 +15,7 @@ pub fn tests() {
     "The skills of emrys",
     feature("skills", [
       it(
-        "the eight skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey: each says that when the command emrys is not found, the agent installs it with install.sh on macOS or Linux, with install.ps1 on Windows, or with npm install -g emrys with Node, and goes on",
+        "the nine skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover, emrys-survey and emrys-recover: each says that when the command emrys is not found, the agent installs it with install.sh on macOS or Linux, with install.ps1 on Windows, or with npm install -g emrys with Node, and goes on",
         fn() {
           skill_texts.all
           |> list.map(fn(skill) {
@@ -31,6 +31,7 @@ pub fn tests() {
             #("emrys-fast-forward", True),
             #("emrys-discover", True),
             #("emrys-survey", True),
+            #("emrys-recover", True),
           ])
           |> or_fail_with(
             "each skill should say to install emrys with npm when the command is not found",

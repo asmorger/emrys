@@ -2,5 +2,5 @@ import dream_test/unit.{describe}
 import support/script
 
 pub fn tests() {
-  describe("The cases of map render", script.cases("render"))
+  describe("The cases of map list", script.cases("render"))
 }

@@ -35,7 +35,7 @@ pub fn tests() {
     "Sentences in Simplified Technical English",
     feature("plain-skills", [
       it(
-        "the eight skills: each has the same section \"Write in Simplified Technical English\", which names ASD-STE100 Issue 9, the limits of 20 words in a procedure and 25 in a description, one instruction in a sentence, the active voice, one topic in a paragraph and one meaning for each word, and covers a brief, a record, a finding, a discovery note and an answer",
+        "the nine skills: each has the same section \"Write in Simplified Technical English\", which names ASD-STE100 Issue 9, the limits of 20 words in a procedure and 25 in a description, one instruction in a sentence, the active voice, one topic in a paragraph and one meaning for each word, and covers a brief, a record, a finding, a discovery note and an answer",
         fn() {
           let sections =
             list.map(skill_texts.all, fn(skill) { section(skill.1) })
@@ -47,9 +47,9 @@ pub fn tests() {
             }),
           )
           |> should
-          |> be_equal(#(8, 1, True))
+          |> be_equal(#(9, 1, True))
           |> or_fail_with(
-            "each of the eight skills should have the same section on ASD-STE100, with its rules",
+            "each of the nine skills should have the same section on ASD-STE100, with its rules",
           )
         },
       ),

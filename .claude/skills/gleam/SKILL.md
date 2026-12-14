@@ -10,7 +10,7 @@ description: >
 # The Gleam of emrys
 
 User: a developer or an agent who changes the code of emrys. This skill is
-for this repository only. It is not a skill of emrys, and `emrys install`
+for this repository only. It is not a skill of emrys, and `emrys skills install`
 does not write it.
 
 Engine record 0028 gives the reasons, and the alternatives that were

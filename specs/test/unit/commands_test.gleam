@@ -41,48 +41,52 @@ pub fn tests() {
     }),
     it("the forms of a refusal are the forms before the table", fn() {
       [
+        commands.AgentsSync,
         commands.BriefAdvance,
         commands.BriefClose,
         commands.BriefNew,
         commands.BriefNext,
-        commands.BriefPending,
-        commands.BriefStatus,
+        commands.BriefSync,
         commands.Context,
         commands.DiscoveryNew,
-        commands.FeatureCheck,
-        commands.FeaturePending,
-        commands.FeatureReport,
-        commands.FeatureSpecs,
+        commands.FeatureVerify,
+        commands.ReportTests,
+        commands.SpecList,
         commands.FindingNew,
         commands.FoundationNew,
         commands.Init,
         commands.Ready,
         commands.RecordNew,
         commands.Role,
+        commands.SkillsSync,
         commands.SpecSearch,
+        commands.StackNew,
+        commands.StackInstall,
       ]
       |> list.map(commands.use_form)
       |> should
       |> be_equal([
+        "Use: emrys agents sync",
         "Use: emrys brief advance <name> --by <person> [--fast-forward]",
         "Use: emrys brief close <name>",
         "Use: emrys brief new <name> [feature]",
         "Use: emrys brief next <name>",
-        "Use: emrys brief pending <name>",
-        "Use: emrys brief status <name> <proposed|accepted|specified>",
+        "Use: emrys brief sync <name>",
         "Use: emrys context <brief name or feature id>",
-        "Use: emrys discovery new <slug>",
-        "Use: emrys feature check <feature>",
-        "Use: emrys feature pending <feature>",
-        "Use: emrys feature report [feature]",
-        "Use: emrys feature specs <feature> [--all]",
-        "Use: emrys finding new <slug>",
-        "Use: emrys foundation new <level>",
+        "Use: emrys discovery new <name>",
+        "Use: emrys feature verify <feature>",
+        "Use: emrys report tests [feature]",
+        "Use: emrys spec list <feature> [--all] [--pending]",
+        "Use: emrys finding new <name>",
+        "Use: emrys foundation new <stack>",
         "Use: emrys init",
         "Use: emrys ready",
-        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
         "Use: emrys role [product-owner|developer]",
+        "Use: emrys skills sync [--place <place>] [--structure <structure>]",
         "Use: emrys spec search <word>",
+        "Use: emrys stack new <name> <template>",
+        "Use: emrys stack install <name>",
       ])
       |> or_fail_with("the forms of a refusal are the forms before the table")
     }),
@@ -91,7 +95,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(19)
+      |> be_equal(21)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -114,6 +118,8 @@ pub fn tests() {
       |> be_equal(Answer(
         "emrys: commands for a process where agents type and people approve
 
+  emrys agents sync               Write again the section of AGENTS.md that emrys owns,
+                                  between its two marks. No other line of the file changes.
   emrys brief advance <name> --by <person> [--fast-forward]
                                   Do the bookkeeping of a decision: status, commit, branch.
   emrys brief check [name ...]    Check some briefs, or all briefs.
@@ -121,28 +127,19 @@ pub fn tests() {
   emrys brief new <name> [feature]
                                   Create a brief from the template.
   emrys brief next <name>         Print the next step for a brief.
-  emrys brief pending <name>      Write the pending specifications of the feature into
+  emrys brief sync <name>         Write the pending specifications of the feature into
                                   the brief, for a Product Owner. A developer runs it.
-  emrys brief status <name> <status>
-                                  Change the status of a brief to the next one.
   emrys check [--changed]         Run all checks. With --changed, a fault in a file
                                   that is not changed is a warning.
   emrys context <name>            Print the files to read for a brief or a feature.
-  emrys cycle report              Write the report of the cycle since the last report.
   emrys discovery list            Print the discovery notes and their state.
-  emrys discovery new <slug>      Create a discovery note from the template.
-  emrys feature check <feature>   Compare the results of a feature with the map.
-  emrys feature pending <feature>
-                                  Print the specifications with no code.
-  emrys feature report [feature]  Make the report of each test tool, and print where it is.
-                                  With no feature, the report of the whole run.
-  emrys feature specs <feature> [--all]
-                                  Print all specifications of a feature. With --all,
-                                  also its tests and recorded cases.
+  emrys discovery new <name>      Create a discovery note from the template.
+  emrys feature verify <feature>  Compare the results of a feature with the map.
   emrys finding list              Print the findings and their status.
-  emrys finding new <slug>        Create a finding from the template.
+  emrys finding new <name>        Create a finding from the template.
   emrys foundation list           Print each item of the foundation checklists, with its ending.
-  emrys foundation new <level>    Create the foundation checklist of a level from its template.
+  emrys foundation new <stack>    Create the foundation checklist of the project, or of
+                                  a stack, from its template.
   emrys help [command ...] [--json] [--agent]
                                   List the commands, or the help of one command.
                                   With --json, the commands as an OpenCLI document.
@@ -150,22 +147,39 @@ pub fn tests() {
   emrys init                      Write the starting files of a root of emrys in the
                                   current folder: the map, the templates, the settings
                                   and AGENTS.md.
-  emrys install                   Write the skills of emrys for your agent. It asks
-                                  where, and which folder structure.
   emrys map check                 Check the Feature Map.
+  emrys map list                  Print the map as a table.
   emrys map next [area]           Print which work can start now.
-  emrys map render                Print the map as a table.
-  emrys ready                     Check the conditions of the repository.
+  emrys ready                     Check that the foundation is in place: the
+                                  specifications, the adapters, the stack records, and
+                                  the gate.
   emrys record check [file ...]   Check some records, or all records.
-  emrys record new <level> <slug> [id]
+  emrys record new <level> [id] <name>
                                   Create a record from the template.
+  emrys report cycle              Write the report of the cycle since the last report.
+  emrys report tests [feature]    Make the report of each test tool, and print where it is.
+                                  With no feature, the report of the whole run.
   emrys role [product-owner|developer]
                                   Print or set your role on this computer: developer,
                                   or product-owner, which needs no tool of a stack.
-  emrys spec check                Check the feature id of each specification file.
-  emrys spec search <word>        Search the specification files, case ignored.
-  emrys uninstall                 Remove the skills of emrys. It asks where, and which
+  emrys skills install            Write the skills of emrys for your agent. It asks
+                                  where, and which folder structure.
+  emrys skills remove             Remove the skills of emrys. It asks where, and which
                                   folder structure. emrys itself stays installed.
+  emrys skills sync [--place <place>] [--structure <structure>]
+                                  Write the skills of emrys again, with no question, in
+                                  each folder that has them. It replaces a skill that
+                                  differs, and removes a skill that emrys no longer has.
+                                  With --place and --structure, in that one folder.
+  emrys spec check                Check the feature id of each specification file.
+  emrys spec list <feature> [--all] [--pending]
+                                  Print all specifications of a feature. With --all,
+                                  also its tests and recorded cases. With --pending,
+                                  only the specifications with no code.
+  emrys spec search <word>        Search the specification files, case ignored.
+  emrys stack install <name>      Install the tools of a stack, with its install command.
+  emrys stack new <name> <template>
+                                  Add a stack from the template of its test tool.
   emrys version                   Print the version.
 
 Exit codes:

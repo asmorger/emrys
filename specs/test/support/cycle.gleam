@@ -1,4 +1,4 @@
-//// `emrys cycle report` for the core, with the files of a repository, the
+//// `emrys report cycle` for the core, with the files of a repository, the
 //// answers of git, and the date of today; each file that it writes is kept.
 
 import emrys/cli
@@ -23,7 +23,7 @@ fn put(key: String, value: a) -> Nil
 @external(erlang, "install_ffi", "get")
 fn get(key: String) -> Result(a, Nil)
 
-/// Run `emrys cycle report` on 2026-12-10. git gives these answers, each one
+/// Run `emrys report cycle` on 2026-12-10. git gives these answers, each one
 /// for its words, and no other words are right.
 pub fn cycle_report(
   content: List(#(String, String)),
@@ -42,7 +42,7 @@ pub fn cycle_report_where(
   put("removed", [])
   let outcome =
     cli.run(
-      ["cycle", "report"],
+      ["report", "cycle"],
       Files(
         ..test_files.files(content),
         today: fn() { "2026-12-10" },

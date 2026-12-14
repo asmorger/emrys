@@ -91,7 +91,7 @@ pub fn tests() {
           skill_says([
             "A source with no structure, such as a page of prose, gets no survey.",
             "Write no survey for it. Tell the person that the source has no structure to survey.",
-            "A request in prose belongs in a discovery note: run `emrys discovery new <slug>`, then use the skill emrys-discover.",
+            "A request in prose belongs in a discovery note: run `emrys discovery new <name>`, then use the skill emrys-discover.",
           ])
           |> should
           |> be_equal([True, True, True])
@@ -141,7 +141,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, profile and .claude: writes emrys-survey as the eighth skill, to ~/.claude/skills/emrys-survey/SKILL.md, after emrys-discover, and uninstall removes it with the other seven",
+        "skills install, profile and .claude: writes emrys-survey as the eighth skill, to ~/.claude/skills/emrys-survey/SKILL.md, after emrys-discover, and skills remove removes it with the other eight",
         fn() {
           let installed =
             install([], "repository", [Ok("profile"), Ok(".claude")])
@@ -174,7 +174,7 @@ pub fn tests() {
                 "ok    wrote <root>/home/.claude/skills/emrys-survey/SKILL.md",
               ],
               True,
-              8,
+              9,
               True,
               [],
             ),

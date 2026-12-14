@@ -38,7 +38,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 
 ## Before you start
 
-1. Run `emrys map render`. Find the feature of this change.
+1. Run `emrys map list`. Find the feature of this change.
 2. If the feature is not in `docs/feature-map.yml`, ask the Product Owner
    to add it. Only the Product Owner decides the features and their order.
 3. Run `emrys brief new <name> <feature>`. The name is lower case
@@ -119,4 +119,4 @@ the next person.
 
 The process can be wrong. If a command, this skill, or
 the template is wrong or unclear, do not go around it without a record.
-Run `emrys finding new <slug>` and write what happened.
+Run `emrys finding new <name>` and write what happened.

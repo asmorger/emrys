@@ -14,13 +14,15 @@ records your decision.
 
 `docs/feature-map.yml` lists the features of the product. Each has an
 outcome in one sentence, and a **horizon**: `now`, `next`, `later`,
-`shipped` or `dropped`. A limit in the settings keeps the features `now`
-few, so the team finishes work before it starts more.
+`shipped`, `built` or `dropped`. A limit in the settings keeps the
+features `now` few, so the team finishes work before it starts more.
+`built` is for a feature of the code that existed before emrys: it works,
+and it has no specification yet.
 
 The map is yours. You decide the order, and you move a feature to
 `shipped` when you have seen it work. Ask an agent, or run:
 
-- `emrys map render`: the map as a table.
+- `emrys map list`: the map as a table.
 - `emrys map next`: what can start now.
 
 A large product can split its map into [areas](/guide/areas), each with
@@ -63,7 +65,7 @@ values. At first each one is a **stub**, a test with only its sentence.
 You read the sentences, and nothing else:
 
 ```sh
-emrys feature pending <feature>
+emrys spec list <feature> --pending
 ```
 
 Ask one question of each sentence: *is this what I meant?* A sentence
@@ -71,7 +73,7 @@ that is wrong, or a case that is missing, is cheap to fix now. You
 approve the sentences, and the code is written until each one passes.
 
 After the change, the same sentences say what the feature does, and a
-test checks each one on each run. `emrys feature specs <feature>`, and
+test checks each one on each run. `emrys spec list <feature>`, and
 the [feature pages](/reference/features/) of this site, show them. The
 brief is deleted when its change merges: each example now lives in a
 specification or a test, and each reason in a record.

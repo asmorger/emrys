@@ -32,9 +32,10 @@ pub const all = [
 /// The instructions file of an agent, at the top of the root.
 pub const agents_path = "AGENTS.md"
 
-/// What a team adds to an instructions file that it has already.
+/// What a team runs for an instructions file that it has already: emrys
+/// owns a section of it, and no other line (engine record 0044).
 pub const agents_line =
-  "Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\"."
+  "Run \"emrys agents sync\" to add the section of emrys to AGENTS.md."
 
 /// What to do with one starting file.
 pub type Action {

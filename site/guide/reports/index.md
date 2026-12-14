@@ -10,7 +10,7 @@ that a person can open, print or attach to a mail.
 
 | Report | Command | The question it answers |
 | --- | --- | --- |
-| [The cycle report](./cycle) | `emrys cycle report` | What shipped, what is in work, what comes next, and which decisions wait for a person, since the last report |
+| [The cycle report](./cycle) | `emrys report cycle` | What shipped, what is in work, what comes next, and which decisions wait for a person, since the last report |
 
 ## What the reports share
 

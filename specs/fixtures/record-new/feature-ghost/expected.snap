@@ -1,2 +1,2 @@
-FAIL  Feature "ghost" is not in docs/feature-map.yml.
+FAIL  Feature "ghost" is not in docs/feature-map.yml. The id comes before the name: emrys record new feature <id> <name>
 exit code 1

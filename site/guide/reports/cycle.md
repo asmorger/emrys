@@ -2,7 +2,7 @@
 
 The cycle report tells the people outside git what shipped, what is in
 work, and which decisions wait for them. The command
-`emrys cycle report` collects it from the map, the briefs, the records
+`emrys report cycle` collects it from the map, the briefs, the records
 and the history, in one page of HTML. [Reports](./) gives what all
 reports share.
 
@@ -16,7 +16,7 @@ one day, or a wrong clock, do not lose a change (engine record 0034).
 
 So the rhythm is short:
 
-1. At the end of a cycle, run `emrys cycle report`.
+1. At the end of a cycle, run `emrys report cycle`.
 2. Read the page. It is the work of the team, so a person looks at it
    before anybody else does.
 3. Commit it in `docs/reports/cycle`. The next cycle starts at that

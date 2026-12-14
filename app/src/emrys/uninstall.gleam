@@ -1,4 +1,4 @@
-//// `emrys uninstall`: remove the skills of emrys from a folder of the person
+//// `emrys skills remove`: remove the skills of emrys from a folder of the person
 //// (feature skills, engine record 0025). It asks the two questions of `emrys
 //// install`, removes only the five names of emrys, and removes a folder only
 //// when it is empty. It does not uninstall emrys itself.
@@ -24,7 +24,7 @@ pub type Ending {
 
 pub fn run(files: Files) -> Ending {
   case files.terminal() {
-    False -> NoTerminal(install.no_terminal("uninstall"))
+    False -> NoTerminal(install.no_terminal("skills remove"))
     True ->
       case install.ask_folder(files, "Where are the skills?") {
         Error(Nil) ->
@@ -94,7 +94,7 @@ fn remove_one(files: Files, skill: String, same: Bool, said: Said) -> Said {
 }
 
 /// Delete SKILL.md, then the folder when it is empty.
-fn remove(files: Files, skill: String, said: Said) -> Said {
+pub fn remove(files: Files, skill: String, said: Said) -> Said {
   let path = skill <> "/SKILL.md"
   case files.remove(path) {
     Error(Nil) ->

@@ -14,7 +14,7 @@ const stays =
   "\nThe brief stays. Correct the lines above and run the command again."
 
 const no_ending =
-  " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
+  " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires)."
 
 pub fn tests() {
   describe(
@@ -193,7 +193,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Report(
-            "FAIL  Examples: no test has the name \"two\". Give the name as \"emrys feature specs a --all\" shows it, or write that test."
+            "FAIL  Examples: no test has the name \"two\". Give the name as \"emrys spec list a --all\" shows it, or write that test."
             <> stays,
           ))
           |> or_fail_with("a part of a name")
@@ -208,7 +208,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Report(
-            "FAIL  Examples: no test has the name \"two names\". Give the name as \"emrys feature specs a --all\" shows it, or write that test."
+            "FAIL  Examples: no test has the name \"two names\". Give the name as \"emrys spec list a --all\" shows it, or write that test."
             <> stays,
           ))
           |> or_fail_with("a heading")
@@ -254,9 +254,9 @@ pub fn tests() {
           |> be_equal(Report(
             "FAIL  Goals: \"- g\""
             <> no_ending
-            <> "\nFAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\""
+            <> "\nFAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\""
             <> no_ending
-            <> "\nFAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
+            <> "\nFAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires)."
             <> stays,
           ))
           |> or_fail_with("the order")

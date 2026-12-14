@@ -40,7 +40,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set ENGINE_INSTALL in tools/settings.env.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
       ))
       |> or_fail_with("an adapter that ends with a fault")
     }),
@@ -54,7 +54,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\ntodo  c results none did not run.\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n2 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set ENGINE_INSTALL in tools/settings.env.\ntodo  c results none did not run.\n      client names no install command. Set CLIENT_INSTALL in tools/settings.env.\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n2 item(s) to do.",
       ))
       |> or_fail_with("two adapters that end with a fault")
     }),

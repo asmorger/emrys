@@ -12,9 +12,23 @@ principles behind them. Each section links its sources, and
 
 `docs/feature-map.yml` lists what the team builds, in order. Each feature
 has an id, a name, an outcome, a horizon (`now`, `next`, `later`,
-`shipped` or `dropped`) and the features it comes after. The Product
-Owner owns the map. A limit in the settings keeps the number of features
-with the horizon `now` small.
+`shipped`, `built` or `dropped`) and the features it comes after. The
+Product Owner owns the map. A limit in the settings keeps the number of
+features with the horizon `now` small.
+
+The horizon `built` is for a feature that worked before the team used
+emrys, and that has no specification yet. It is not a fault, and a
+feature that comes after it can start, as after a `shipped` feature. A
+brief gives it specifications, and the Product Owner then moves it to
+`shipped`. Do not use `built` for new work: a new feature with no
+specification is not shipped.
+
+The skill `emrys-recover` finds the built features of a codebase, one
+part at a time, such as an aggregate or a page. An agent reads the code
+and the tests of the part, and proposes features and specification
+sentences in a discovery note. The Product Owner decides which features
+enter the map and which sentences are correct. The approved sentences
+become specifications that pass on the code as it is.
 
 A large map can declare areas: the parts of a product that a team owns.
 Each feature then names its area, and an area can have its own limit of
@@ -60,14 +74,14 @@ A specification does three critical jobs, one after the other:
 1. **It is the plan, in the words of the business.** Before the code
    exists, a specification is a **stub**: a pending test with only its
    sentence. The Product Owner reads these sentences, and no code, and
-   approves them (`emrys feature pending <feature>`).
+   approves them (`emrys spec list <feature> --pending`).
 2. **It is the red test of test-driven development.** A stub states a
    behavior that the code does not have yet. The developer or the agent
    writes the code that makes it pass, and does not change its sentence
    to fit the code. The change is done when each stub passes.
 3. **It reports what the system does.** When the code exists, the same
    sentences describe the system, and a test checks each one on each run
-   (`emrys feature specs <feature>`, and the
+   (`emrys spec list <feature>`, and the
    [Features](/reference/features/) pages of this site). This is why the
    brief can be deleted when its change merges, with no loss of context:
    each goal and each example of the brief now lives in a specification

@@ -87,10 +87,10 @@ pub fn tests() {
           // The gate is not among the programs: a run of it fails the test.
           let files = complete(model_less(), Ok(""))
           let no_gate =
-            Files(..files, run: fn(command) {
+            Files(..files, run: fn(folder, command) {
               case command {
                 ["g", "all"] -> panic as "the gate should not run"
-                _ -> files.run(command)
+                _ -> files.run(folder, command)
               }
             })
           case cli.run(["ready"], no_gate) {

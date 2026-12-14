@@ -1,5 +1,6 @@
 //// The stacks of a repository, from its settings (engine record 0020).
 
+import emrys/files
 import emrys/settings.{type Settings}
 import gleam/list
 import gleam/result
@@ -9,7 +10,8 @@ import gleam/string
 pub const default_form = "feature(\"{id}\""
 
 /// A stack: its name, the folder and the pattern of its specification files,
-/// the form of its feature id, and the command of its adapter, or none.
+/// the form of its feature id, the command of its adapter and of its install,
+/// or none, and the folder where they start (engine record 0040).
 pub type Stack {
   Stack(
     name: String,
@@ -17,6 +19,8 @@ pub type Stack {
     pattern: String,
     form: String,
     adapter: List(String),
+    install: List(String),
+    root: String,
   )
 }
 
@@ -57,8 +61,18 @@ pub fn all(env: Settings) -> List(Stack) {
       pattern: value("SPEC_FILES", pattern),
       form: value("FEATURE_ID", default_form),
       adapter: settings.command(env, setting(name, "ADAPTER")),
+      install: settings.command(env, setting(name, "INSTALL")),
+      root: case value("ROOT", "") {
+        "" -> files.root
+        folder -> folder
+      },
     )
   })
+}
+
+/// The stack with this name, in the settings.
+pub fn find(env: Settings, name: String) -> Result(Stack, Nil) {
+  list.find(all(env), fn(stack) { stack.name == name })
 }
 
 /// The name of a setting of a stack: its name in capitals, "_" for "-".

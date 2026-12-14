@@ -41,10 +41,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 ## Before you start
 
 1. Run `emrys discovery list`. If the request has no note, run
-   `emrys discovery new <slug>`, and write the request in the words of
+   `emrys discovery new <name>`, and write the request in the words of
    the person who asked, with their name and the date. A note with no
    table of candidates is an inbox item: that is a correct state.
-2. Run `emrys map render`, and read `docs/feature-map.yml`: its areas,
+2. Run `emrys map list`, and read `docs/feature-map.yml`: its areas,
    and the features that exist.
 
 ## Steps
@@ -101,5 +101,5 @@ git keep what it decided.
 ## If a step does not work
 
 The process can be wrong. If a command or this skill
-is wrong or unclear, run `emrys finding new <slug>` and write what
+is wrong or unclear, run `emrys finding new <name>` and write what
 happened.

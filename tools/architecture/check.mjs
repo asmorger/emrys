@@ -75,7 +75,7 @@ for (const file of files("app/src").filter((f) => f.endsWith(".gleam"))) {
     faults.push(`${file} belongs to no container of the model.`);
     continue;
   }
-  const text = readFileSync(join(root, file), "utf8");
+  const text = code(readFileSync(join(root, file), "utf8"));
   for (const [, module] of text.matchAll(/^import\s+([a-z0-9_/]+)/gm)) {
     const target = owner(`app/src/${module}.gleam`);
     if (target) {
@@ -86,6 +86,29 @@ for (const file of files("app/src").filter((f) => f.endsWith(".gleam"))) {
       faults.push(`${file} imports ${module}, which the model does not list in "uses" of ${from.id}.`);
     }
   }
+}
+
+// The text of a Gleam file with no string and no comment, and the same lines: a line "import" in
+// a string, such as a template of a stack in a module of the core, is not an import.
+function code(text) {
+  let out = "";
+  let state = "code";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (state === "string") {
+      if (c === "\\") i++;
+      else if (c === '"') state = "code";
+      else if (c === "\n") out += c;
+    } else if (state === "comment") {
+      if (c === "\n") {
+        state = "code";
+        out += c;
+      }
+    } else if (c === '"') state = "string";
+    else if (c === "/" && text[i + 1] === "/") state = "comment";
+    else out += c;
+  }
+  return out;
 }
 
 if (faults.length > 0) {

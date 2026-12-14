@@ -12,6 +12,7 @@ import emrys/skill_texts
 import emrys/starting_files
 import gleam/list
 import gleam/option.{Some}
+import gleam/result
 import gleam/string
 import simplifile
 import support/install_script.{
@@ -447,33 +448,6 @@ pub fn tests() {
             |> or_fail_with("the person should see the pull request")
           },
         ),
-        it(
-          "emrys brief status: shows the change of a draft to proposed, and only the status of the file is changed",
-          fn() {
-            emrys_and_file(
-              [
-                #("docs/feature-map.yml", "features: []\n"),
-                #(
-                  "docs/briefs/x.md",
-                  "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
-                ),
-              ],
-              ["brief", "status", "x", "proposed"],
-              "docs/briefs/x.md",
-            )
-            |> should
-            |> be_equal(#(
-              Terminal(
-                "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.\n",
-                0,
-              ),
-              Ok(
-                "# Brief: t\n\nStatus: proposed\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
-              ),
-            ))
-            |> or_fail_with("only the status should change")
-          },
-        ),
       ]),
       feature("context", [
         it(
@@ -542,7 +516,7 @@ pub fn tests() {
       ]),
       feature("feature", [
         it(
-          "emrys feature specs --all: shows the tests of advance under \"Tests: brief close\", and its 52 recorded cases under \"Recorded cases: brief close\", each case one time",
+          "emrys spec list --all: shows the tests of advance under \"Tests: brief close\", and its 52 recorded cases under \"Recorded cases: brief close\", each case one time",
           fn() {
             // The real adapter, with a report recorded from a run of the unit
             // tests: a run of the tests cannot start a second one.
@@ -564,7 +538,7 @@ pub fn tests() {
                   #("tools/adapters/emrys.mjs", adapter),
                   #("report.json", report),
                 ],
-                ["feature", "specs", "advance", "--all"],
+                ["spec", "list", "advance", "--all"],
               )
             let Terminal(output, code) = page
             let cases = case
@@ -589,7 +563,7 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys feature check: shows the counts of the two adapters that tools/settings.env names",
+          "emrys feature verify: shows the counts of the two adapters that tools/settings.env names",
           fn() {
             emrys_in_folder(
               "docs",
@@ -607,7 +581,7 @@ pub fn tests() {
                   "console.log('passed\\t' + process.argv.slice(2).join(' '))\n",
                 ),
               ],
-              ["feature", "check", "a"],
+              ["feature", "verify", "a"],
             )
             |> should
             |> be_equal(Terminal(
@@ -618,7 +592,7 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys feature pending: shows the text of an adapter that tools/settings.env names",
+          "emrys spec list --pending: shows the text of an adapter that tools/settings.env names",
           fn() {
             emrys_in_folder(
               "docs",
@@ -633,7 +607,7 @@ pub fn tests() {
                 ),
                 #("x.mjs", "console.log(process.argv.slice(2).join(' '))\n"),
               ],
-              ["feature", "pending", "a"],
+              ["spec", "list", "a", "--pending"],
             )
             |> should
             |> be_equal(Terminal(
@@ -646,7 +620,7 @@ pub fn tests() {
       ]),
       feature("cycle-report", [
         it(
-          "emrys cycle report, in a repository of git with one commit and the template: shows \"ok    wrote docs/reports/cycle/<the date of today>.html\", and the file is one page of HTML that names the commit",
+          "emrys report cycle, in a repository of git with one commit and the template: shows \"ok    wrote docs/reports/cycle/<the date of today>.html\", and the file is one page of HTML that names the commit",
           fn() {
             let path = "docs/reports/cycle/" <> today() <> ".html"
             let #(Terminal(output:, exit_code:), id, page) =
@@ -655,7 +629,7 @@ pub fn tests() {
                   #("docs/feature-map.yml", "features: []\n"),
                   #("templates/report.html", starting_files.report),
                 ],
-                ["cycle", "report"],
+                ["report", "cycle"],
                 path,
               )
             let assert Ok(page) = page
@@ -880,7 +854,7 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys map render: shows the table with one feature, with exit code 0",
+          "emrys map list: shows the table with one feature, with exit code 0",
           fn() {
             emrys_with_files(
               [
@@ -889,7 +863,7 @@ pub fn tests() {
                   "features:\n  - id: a\n    name: A\n    horizon: now\n",
                 ),
               ],
-              ["map", "render"],
+              ["map", "list"],
             )
             |> should
             |> be_equal(Terminal(
@@ -1016,6 +990,19 @@ pub fn tests() {
             |> have_output()
             |> be_equal("valid\n")
             |> or_fail_with("the document should pass the schema")
+          },
+        ),
+        it(
+          "emrys install: shows the refusal of a former name on the error stream, with the new name \"emrys skills install\", and fails with exit code 2",
+          fn() {
+            emrys_error_stream(["install"])
+            |> should
+            |> have_exit_code(2)
+            |> have_output()
+            |> be_equal(
+              "\"emrys install\" has a new name: \"emrys skills install\". Run \"emrys help skills install\" to see its form.\n",
+            )
+            |> or_fail_with("the refusal should be on the error stream")
           },
         ),
       ]),
@@ -1297,7 +1284,7 @@ pub fn tests() {
                       "todo  templates/discovery.md does not exist. A developer writes it with: emrys init",
                       "ok    tools/settings.env",
                       "The skills of a Product Owner",
-                      "warn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys install, or as the plugin of emrys.",
+                      "warn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys skills install, or as the plugin of emrys.",
                       "The gate and the adapters",
                       "      They are checks of a developer, and were not run.",
                       "",
@@ -1318,15 +1305,25 @@ pub fn tests() {
       ]),
       feature("skills", [
         it(
-          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the eight skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey, with the same text that emrys install writes, so that Claude Code, Codex and Pi list the eight skills of that version",
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-<name>/SKILL.md for each of the nine skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover, emrys-survey and emrys-recover, with the same text that emrys skills install writes, so that Claude Code, Codex and Pi list the nine skills of that version",
           fn() {
-            skill_texts.all
-            |> list.map(fn(skill) { "skills/" <> skill.0 <> "/SKILL.md" })
-            |> files_of_package
+            #(
+              list.map(skill_texts.all, fn(skill) { skill.0 }),
+              skill_texts.all
+                |> list.map(fn(skill) { "skills/" <> skill.0 <> "/SKILL.md" })
+                |> files_of_package,
+            )
             |> should
-            |> be_equal(list.map(skill_texts.all, fn(skill) { Ok(skill.1) }))
+            |> be_equal(#(
+              [
+                "emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement",
+                "emrys-close", "emrys-fast-forward", "emrys-discover",
+                "emrys-survey", "emrys-recover",
+              ],
+              list.map(skill_texts.all, fn(skill) { Ok(skill.1) }),
+            ))
             |> or_fail_with(
-              "the package should carry each skill, with the text of emrys install",
+              "the package should carry each skill, with the text of emrys skills install",
             )
           },
         ),
@@ -1378,57 +1375,91 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys install with no terminal (its input is a pipe): writes nothing, says that emrys install asks two questions and needs a terminal, with exit code 2",
+          "emrys skills install with no terminal (its input is a pipe): writes nothing, says that emrys skills install asks two questions and needs a terminal, with exit code 2",
           fn() {
             let #(terminal, written) =
               emrys_and_file(
                 [],
-                ["install"],
+                ["skills", "install"],
                 ".agents/skills/emrys-brief/SKILL.md",
               )
             #(terminal, written)
             |> should
             |> be_equal(#(
               Terminal(
-                "emrys install asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
+                "emrys skills install asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
                 2,
               ),
               Error(Nil),
             ))
-            |> or_fail_with("with no terminal, emrys install should refuse")
+            |> or_fail_with(
+              "with no terminal, emrys skills install should refuse",
+            )
           },
         ),
         it(
-          "emrys uninstall with no terminal (its input is a pipe): removes nothing, says that emrys uninstall asks two questions and needs a terminal, with exit code 2",
+          "emrys skills remove with no terminal (its input is a pipe): removes nothing, says that emrys skills remove asks two questions and needs a terminal, with exit code 2",
           fn() {
             let skill = ".agents/skills/emrys-brief/SKILL.md"
             let #(terminal, kept) =
-              emrys_and_file([#(skill, "a skill\n")], ["uninstall"], skill)
+              emrys_and_file(
+                [#(skill, "a skill\n")],
+                ["skills", "remove"],
+                skill,
+              )
             #(terminal, kept)
             |> should
             |> be_equal(#(
               Terminal(
-                "emrys uninstall asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
+                "emrys skills remove asks two questions, and needs a terminal to ask them. Run it in a terminal.\n",
                 2,
               ),
               Ok("a skill\n"),
             ))
-            |> or_fail_with("with no terminal, emrys uninstall should refuse")
+            |> or_fail_with(
+              "with no terminal, emrys skills remove should refuse",
+            )
+          },
+        ),
+        it(
+          "emrys skills sync with no terminal (its input is a pipe): the same result as in a terminal",
+          fn() {
+            // A home of the test: the skills of the person are not read.
+            case emrys_runs_in_home([], [["skills", "sync"]]) {
+              [Terminal(output:, exit_code:)] ->
+                #(
+                  string.starts_with(output, "ok    No skill of emrys is in "),
+                  string.contains(output, "terminal"),
+                  exit_code,
+                )
+                |> should
+                |> be_equal(#(True, False, 0))
+                |> or_fail_with(
+                  "with no terminal, emrys skills sync should run, and not ask for one",
+                )
+              _ -> panic as "one run gives one result"
+            }
           },
         ),
       ]),
       feature("source-survey", [
         it(
-          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-survey/SKILL.md, the eighth skill, with the text that emrys install writes",
+          "emrys-<version>.tgz as a plugin: the package carries skills/emrys-survey/SKILL.md, the eighth skill, with the text that emrys skills install writes",
           fn() {
             #(
               files_of_package(["skills/emrys-survey/SKILL.md"]),
-              list.length(skill_texts.all),
+              skill_texts.all
+                |> list.take(8)
+                |> list.last
+                |> result.map(fn(skill) { skill.0 }),
             )
             |> should
-            |> be_equal(#([list.key_find(skill_texts.all, "emrys-survey")], 8))
+            |> be_equal(#(
+              [list.key_find(skill_texts.all, "emrys-survey")],
+              Ok("emrys-survey"),
+            ))
             |> or_fail_with(
-              "the package should carry emrys-survey, the eighth skill, with the text of emrys install",
+              "the package should carry emrys-survey, the eighth skill, with the text of emrys skills install",
             )
           },
         ),
@@ -1575,7 +1606,7 @@ pub fn tests() {
       ]),
       feature("reports", [
         it(
-          "emrys feature report usage: in this repository, each adapter names the report of dream_test for the feature, specs/build/reports/engine/usage.txt and specs/build/reports/client/usage.txt, which git ignores, so emrys says \"ok    engine: specs/build/reports/engine/usage.txt\" and \"ok    client: specs/build/reports/client/usage.txt\", with exit code 0",
+          "emrys report tests usage: in this repository, each adapter names the report of dream_test for the feature, specs/build/reports/engine/usage.txt and specs/build/reports/client/usage.txt, which git ignores, so emrys says \"ok    engine: specs/build/reports/engine/usage.txt\" and \"ok    client: specs/build/reports/client/usage.txt\", with exit code 0",
           fn() {
             // The real adapter, with the reports already made: a run of the
             // tests cannot start a second one.
@@ -1600,7 +1631,7 @@ pub fn tests() {
                 #("specs/build/reports/engine/usage.txt", "core\n"),
                 #("specs/build/reports/client/usage.txt", "command\n"),
               ],
-              ["feature", "report", "usage"],
+              ["report", "tests", "usage"],
             )
             |> should
             |> be_equal(Terminal(
@@ -1613,7 +1644,93 @@ pub fn tests() {
           },
         ),
       ]),
+      feature("stack-templates", [
+        it(
+          "emrys stack new web serenity-js, in a new root after emrys init: writes tools/adapters/web.ts, its prompt, the record of web and one stub on the disk, with one ok line for each file, and then emrys ready names the web adapter and \"emrys stack install web\", with exit code 1",
+          fn() {
+            let #(terminals, paths) =
+              emrys_runs_in_folder("", [], [
+                ["init"],
+                ["stack", "new", "web", "serenity-js"],
+                ["ready"],
+              ])
+            let assert [_, added, ready] = terminals
+            let written = [
+              "docs/records/web/0001-serenity-js-specifications.md",
+              "specs/web/specifications/example.spec.ts",
+              "tools/adapters/web.md",
+              "tools/adapters/web.ts",
+            ]
+            #(
+              added,
+              list.filter(written, list.contains(paths, _)),
+              string.contains(
+                ready.output,
+                "todo  node tools/adapters/web.ts results none did not run.\n      To install the tools of web, run: emrys stack install web (node tools/adapters/web.ts install)\n",
+              ),
+              ready.exit_code,
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    wrote docs/records/web/0001-serenity-js-specifications.md\nok    wrote specs/web/specifications/example.spec.ts\nok    wrote tools/adapters/web.md\nok    wrote tools/adapters/web.ts\nok    added the stack web to tools/settings.env\nNext: give tools/adapters/web.md to an agent, which creates the Serenity/JS specification project. Then run: emrys ready\n",
+                0,
+              ),
+              written,
+              True,
+              1,
+            ))
+            |> or_fail_with(
+              "stack new should write the files of web, and ready name its install",
+            )
+          },
+        ),
+        it(
+          "emrys help: lists \"emrys stack new <name> <template>\" and \"emrys stack install <name>\" with one line of help each, and emrys stack with no words is refused with the form of both, with exit code 2",
+          fn() {
+            let help = emrys(["help"])
+            #(
+              string.contains(
+                help.output,
+                "  emrys stack install <name>      Install the tools of a stack, with its install command.\n  emrys stack new <name> <template>\n                                  Add a stack from the template of its test tool.\n",
+              ),
+              emrys(["stack"]),
+            )
+            |> should
+            |> be_equal(#(
+              True,
+              Terminal(
+                "Use: emrys stack install <name>\nUse: emrys stack new <name> <template>\n",
+                2,
+              ),
+            ))
+            |> or_fail_with(
+              "help should list both commands, and stack alone give their forms",
+            )
+          },
+        ),
+      ]),
       feature("init", [
+        it(
+          "emrys agents sync: a person in a repository with an AGENTS.md of the team sees that the section of emrys was added, and the file has their text and then the section, with exit code 0",
+          fn() {
+            let team = "# The instructions of the team\n"
+            emrys_and_file(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("AGENTS.md", team),
+              ],
+              ["agents", "sync"],
+              "AGENTS.md",
+            )
+            |> should
+            |> be_equal(#(
+              Terminal("ok    added the section of emrys to AGENTS.md\n", 0),
+              Ok(team <> "\n" <> starting_files.agents_section),
+            ))
+            |> or_fail_with("the section should be after the text of the team")
+          },
+        ),
         it(
           "emrys init: in an empty folder, shows an ok line for each starting file and \"Next: emrys ready\", with exit code 0, and then emrys brief new first-change creates the brief there",
           fn() {

@@ -106,7 +106,7 @@ pub fn tests() {
         },
       ),
       it(
-        "foundation new go, with the stacks engine and client: refused on the error stream with \"\"go\" is not a level of the foundation here. The levels are project, engine and client.\", with exit code 2, and no file",
+        "foundation new go, with the stacks engine and client: refused on the error stream with \"\"go\" is not a stack here. Use project, or a stack: engine or client.\", with exit code 2, and no file",
         fn() {
           cli.run(
             ["foundation", "new", "go"],
@@ -116,7 +116,7 @@ pub fn tests() {
           |> have_exit_code(2)
           |> be_a_refusal()
           |> be_equal(
-            "\"go\" is not a level of the foundation here. The levels are project, engine and client.",
+            "\"go\" is not a stack here. Use project, or a stack: engine or client.",
           )
           |> or_fail_with("a level that is not a stack should be refused")
         },

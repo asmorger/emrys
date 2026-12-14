@@ -12,10 +12,10 @@ const map = #("repository/docs/feature-map.yml", "features: []\n")
 
 pub fn tests() {
   describe(
-    "emrys install",
+    "emrys skills install",
     feature("skills", [
       it(
-        "install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
+        "skills install, profile and .claude: writes emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover, emrys-survey and emrys-recover to ~/.claude/skills/emrys-<name>/SKILL.md, makes the missing folders, prints one ok line for each file and then a line that names the folder, with exit code 0, and changes nothing outside ~/.claude/skills",
         fn() {
           install([], "repository", [Ok("profile"), Ok(".claude")])
           |> should
@@ -32,7 +32,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project and .agents, at the root of a repository: writes the eight skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
+        "skills install, project and .agents, at the root of a repository: writes the nine skills to ./.agents/skills/emrys-<name>/SKILL.md in the current folder, with the output of the profile and exit code 0, and commits nothing",
         fn() {
           // The test fails at any call of git.
           install([map], "repository", [Ok("2"), Ok("1")])
@@ -50,7 +50,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, project, in the subfolder repo/app of a repository: writes the eight skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
+        "skills install, project, in the subfolder repo/app of a repository: writes the nine skills to repo/app/.agents/skills, the current folder, and not to the root of the repository",
         fn() {
           let installed =
             install([map], "repository/app", [Ok("project"), Ok(".agents")])
@@ -66,7 +66,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, emrys-brief/SKILL.md already the same as the skill of emrys: keeps it and prints \"ok    unchanged\" for it, with exit code 0",
+        "skills install, emrys-brief/SKILL.md already the same as the skill of emrys: keeps it and prints \"ok    unchanged\" for it, with exit code 0",
         fn() {
           let assert [brief, ..] = skills_in("home/.claude/skills")
           let installed = install([brief], "repository", [Ok("1"), Ok("2")])
@@ -82,7 +82,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, emrys-brief/SKILL.md different from the skill of emrys, and the answer y to \"replace it? (y/N)\": writes the skill of emrys, with exit code 0",
+        "skills install, emrys-brief/SKILL.md different from the skill of emrys, and the answer y to \"replace it? (y/N)\": writes the skill of emrys, with exit code 0",
         fn() {
           let installed =
             install(
@@ -104,7 +104,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, emrys-brief/SKILL.md different from the skill of emrys, and the answer n or an empty answer to \"replace it? (y/N)\": keeps the file, prints \"kept\" for it, and installs the next skill, with exit code 0",
+        "skills install, emrys-brief/SKILL.md different from the skill of emrys, and the answer n or an empty answer to \"replace it? (y/N)\": keeps the file, prints \"kept\" for it, and installs the next skill, with exit code 0",
         fn() {
           let own = #("home/.claude/skills/emrys-brief/SKILL.md", "my own\n")
           let assert [_, ..others] = skills_in("home/.claude/skills")
@@ -126,7 +126,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, a folder brief with no prefix at the target: does not touch it, does not name it, and installs emrys-brief next to it, with exit code 0",
+        "skills install, a folder brief with no prefix at the target: does not touch it, does not name it, and installs emrys-brief next to it, with exit code 0",
         fn() {
           let other = #("home/.claude/skills/brief/SKILL.md", "another brief\n")
           let installed = install([other], "repository", [Ok("1"), Ok("2")])
@@ -145,7 +145,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, the answer 3 or home to a question: says that the answer is not one of the choices, lists the choices, and asks the same question again; nothing is written before both questions have an answer",
+        "skills install, the answer 3 or home to a question: says that the answer is not one of the choices, lists the choices, and asks the same question again; nothing is written before both questions have an answer",
         fn() {
           let installed =
             install([], "repository", [
@@ -175,7 +175,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, an empty answer or the end of input (Ctrl-D) to the question of the place or of the folder: writes nothing, with exit code 1",
+        "skills install, an empty answer or the end of input (Ctrl-D) to the question of the place or of the folder: writes nothing, with exit code 1",
         fn() {
           [
             [Ok("")],
@@ -196,7 +196,7 @@ pub fn tests() {
         },
       ),
       it(
-        "install, profile and .claude: writes emrys-discover as the seventh skill, to ~/.claude/skills/emrys-discover/SKILL.md, after emrys-fast-forward, and uninstall removes it with the other seven",
+        "skills install, profile and .claude: writes emrys-discover as the seventh skill, to ~/.claude/skills/emrys-discover/SKILL.md, after emrys-fast-forward, and skills remove removes it with the other eight",
         fn() {
           let installed =
             install([], "repository", [Ok("profile"), Ok(".claude")])
@@ -228,7 +228,7 @@ pub fn tests() {
                 [
                   "emrys-brief", "emrys-plan", "emrys-specify",
                   "emrys-implement", "emrys-close", "emrys-fast-forward",
-                  "emrys-discover", "emrys-survey",
+                  "emrys-discover", "emrys-survey", "emrys-recover",
                 ],
                 fn(name) { "ok    removed <root>/home/.claude/skills/" <> name },
               ),

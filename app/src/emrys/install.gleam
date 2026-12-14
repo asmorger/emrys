@@ -1,4 +1,4 @@
-//// `emrys install`: write the skills of emrys into a folder of the person
+//// `emrys skills install`: write the skills of emrys into a folder of the person
 //// (feature skills, engine record 0024). It asks where, and which folder
 //// structure, through `Files`, and reads no map and no setting: it runs in
 //// any folder.
@@ -39,7 +39,7 @@ const structures = [
 
 pub fn run(files: Files) -> Ending {
   case files.terminal() {
-    False -> NoTerminal(no_terminal("install"))
+    False -> NoTerminal(no_terminal("skills install"))
     True ->
       case ask_folder(files, "Where do the skills go?") {
         Error(Nil) ->
@@ -59,7 +59,7 @@ pub fn no_terminal(command: String) -> String {
 }
 
 /// Ask where the skills are, and which folder structure: the folder of the
-/// skills, or an error when the person gave no answer. `emrys uninstall`
+/// skills, or an error when the person gave no answer. `emrys skills remove`
 /// asks the same.
 pub fn ask_folder(files: Files, where: String) -> Result(String, Nil) {
   use place <- result.try(choose(files, where, places))
@@ -186,7 +186,7 @@ fn install(files: Files, folder: String) -> Ending {
 
 fn install_one(files: Files, path: String, text: String, said: Said) -> Said {
   case files.read(path) {
-    Error(Nil) -> write(files, path, text, said)
+    Error(Nil) -> write(files, path, text, "wrote", said)
     Ok(found) ->
       case found == text {
         True -> add(said, report.render(report.Done("unchanged " <> path)))
@@ -199,7 +199,7 @@ fn install_one(files: Files, path: String, text: String, said: Said) -> Said {
               said,
             )
           {
-            #(True, said) -> write(files, path, text, said)
+            #(True, said) -> write(files, path, text, "wrote", said)
             #(False, said) -> add(said, report.render(report.Kept(path)))
           }
       }
@@ -226,9 +226,16 @@ pub fn confirm(files: Files, question: String, said: Said) -> #(Bool, Said) {
   #(yes, Said(..said, printed: list.length(said.lines)))
 }
 
-fn write(files: Files, path: String, text: String, said: Said) -> Said {
+/// Write a skill, and say it with this word: "wrote" or "replaced".
+pub fn write(
+  files: Files,
+  path: String,
+  text: String,
+  did: String,
+  said: Said,
+) -> Said {
   case files.write(path, text) {
-    Ok(Nil) -> add(said, report.render(report.Done("wrote " <> path)))
+    Ok(Nil) -> add(said, report.render(report.Done(did <> " " <> path)))
     Error(Nil) ->
       Said(
         ..add(said, report.render(report.Failed("could not write " <> path))),

@@ -30,7 +30,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "brief   docs/briefs/x.md\nstatus  accepted\nnext    Write the specifications as stubs in each stack that Part 2 names. Give the output of\n        \"emrys feature pending <feature>\" to the Product Owner. STOP.\n        The Product Owner decides \"specified\". Then: emrys brief advance x --by <Product Owner>\nskill   emrys-specify\nwho     developer, then Product Owner",
+            "brief   docs/briefs/x.md\nstatus  accepted\nnext    Write the specifications as stubs in each stack that Part 2 names. Give the output of\n        \"emrys spec list <feature> --pending\" to the Product Owner. STOP.\n        The Product Owner decides \"specified\". Then: emrys brief advance x --by <Product Owner>\nskill   emrys-specify\nwho     developer, then Product Owner",
           )
           |> or_fail_with("the step should be the stubs")
         },

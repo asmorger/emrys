@@ -148,7 +148,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance --fast-forward of a draft whose Part 2 is empty and whose feature has no pending specification: lists each fault at once, with a fault that names emrys feature pending <feature>, creates no branch and no commit, and the status stays draft, with exit code 1",
+        "brief advance --fast-forward of a draft whose Part 2 is empty and whose feature has no pending specification: lists each fault at once, with a fault that names emrys spec list <feature> --pending, creates no branch and no commit, and the status stays draft, with exit code 1",
         fn() {
           // A write or a git command other than these fails the test.
           Files(
@@ -173,7 +173,7 @@ pub fn tests() {
             "FAIL  docs/briefs/x.md cannot be fast-forwarded, and nothing changed:",
           )
           |> contain_string(
-            "      - The feature \"none\" has no pending specification. Write the stubs, and read them with: emrys feature pending none",
+            "      - The feature \"none\" has no pending specification. Write the stubs, and read them with: emrys spec list none --pending",
           )
           |> contain_string("Verified facts")
           |> or_fail_with("each fault should come before any change")
@@ -307,7 +307,7 @@ pub fn tests() {
                   ]),
                 ),
                 write: fn(_, _) { Ok(Nil) },
-                run: fn(words) {
+                run: fn(_, words) {
                   case words {
                     ["adapter", "render", "a", "pending"] ->
                       Ok("## Core: x\n\n- a stub\n")
@@ -375,8 +375,10 @@ fn fast_forward_in(
   )
 }
 
-fn adapter(pending: String) -> fn(List(String)) -> Result(String, Nil) {
-  fn(words) {
+fn adapter(
+  pending: String,
+) -> fn(String, List(String)) -> Result(String, files.RunFault) {
+  fn(_, words) {
     case words {
       ["adapter", "render", "none", "pending"] -> Ok(pending)
       _ -> panic as { "a run of " <> string.join(words, " ") }

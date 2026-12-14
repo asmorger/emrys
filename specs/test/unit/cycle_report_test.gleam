@@ -166,7 +166,7 @@ pub fn tests() {
         |> should
         |> be_equal(
           #(
-            "FAIL  emrys cycle report needs a repository of git with a commit.",
+            "FAIL  emrys report cycle needs a repository of git with a commit.",
             1,
             [],
           ),

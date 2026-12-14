@@ -159,7 +159,7 @@ fn line_fault(
   ending_text: String,
 ) -> Result(String, Nil) {
   let none =
-    " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires)."
+    " has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires)."
   case paired_ending(ending_text) {
     Test(name) ->
       case find_test(files, feature, tests_page, name) {
@@ -187,7 +187,7 @@ fn line_fault(
             section
             <> ": no test has the name \""
             <> name
-            <> "\". Give the name as \"emrys feature specs "
+            <> "\". Give the name as \"emrys spec list "
             <> feature
             <> " --all\" shows it, or write that test.",
           )
@@ -274,8 +274,8 @@ fn find_test(
 /// The names of the full page of the tests of a feature: its lines "- <name>".
 fn test_names(files: Files, feature: String) -> Result(List(String), String) {
   case adapter.of_tests(files) {
-    Adapter(command:, ..) ->
-      adapter.ask(files, command, ["render", feature, "tests"])
+    Adapter(command:, folder:, ..) ->
+      adapter.ask(files, command, folder, ["render", feature, "tests"])
       |> result.map_error(fn(why) {
         case string.ends_with(why, ".") {
           True -> string.drop_end(why, 1)

@@ -46,6 +46,7 @@ export default defineConfig({
             { text: "Philosophy", link: "/guide/philosophy" },
             { text: "What emrys is not", link: "/guide/not" },
             { text: "Concepts", link: "/guide/concepts" },
+            { text: "Glossary", link: "/guide/glossary" },
             { text: "The process", link: "/guide/process" },
             { text: "Large products: areas", link: "/guide/areas" },
             { text: "Several roots in one repository", link: "/guide/roots" },

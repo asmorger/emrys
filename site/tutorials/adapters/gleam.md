@@ -133,7 +133,7 @@ heading for each group and a `-` line for each sentence. With
 `pending`, it keeps only the stubs. With `tests`, it reads the suite
 `unit` in place of the specifications.
 
-**report** answers `emrys feature report` (engine record 0031). The
+**report** answers `emrys report tests` (engine record 0031). The
 runner takes two more words: `--tag <feature>` keeps only the tests that
 carry the feature id, with `runner.filter_tests`, and `--report <file>`
 adds a `Custom` reporter of dream_test that writes the BDD text of the
@@ -172,9 +172,9 @@ CLIENT_ADAPTER='node tools/adapters/emrys.mjs client'
 ```sh
 emrys ready
 emrys spec check
-emrys feature specs greet
-emrys feature pending greet
-emrys feature report greet
+emrys spec list greet
+emrys spec list greet --pending
+emrys report tests greet
 ```
 
 `emrys ready` starts each adapter once. `spec check` confirms that each

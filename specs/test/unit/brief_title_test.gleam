@@ -3,6 +3,7 @@ import dream_test/unit.{describe, it}
 import emrys/cli.{Answer, Report}
 import support/files.{files, files_to_write}
 import support/spec.{feature}
+import support/status_move
 
 const map = #(
   "docs/feature-map.yml",
@@ -31,10 +32,10 @@ pub fn tests() {
         |> or_fail_with("a name")
       }),
       it(
-        "a proposed brief with the template title: brief status refuses \"accepted\" with the fault of the title, exit code 1",
+        "a proposed brief with the template title: the move to \"accepted\" is refused with the fault of the title, exit code 1",
         fn() {
-          cli.run(
-            ["brief", "status", "t", "accepted"],
+          status_move.run(
+            ["t", "accepted"],
             files([
               map,
               #(

@@ -199,12 +199,12 @@ go test ./...
 ```sh
 emrys ready
 emrys spec check
-emrys feature specs greet --all
-emrys feature pending greet
-emrys feature report greet
+emrys spec list greet --all
+emrys spec list greet --pending
+emrys report tests greet
 ```
 
-`emrys feature specs greet --all` gives the page of the Product Owner,
+`emrys spec list greet --all` gives the page of the Product Owner,
 and then the other tests:
 
 ```md

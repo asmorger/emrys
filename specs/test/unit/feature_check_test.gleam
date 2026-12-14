@@ -13,23 +13,23 @@ const settings = #("tools/settings.env", "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n")
 
 pub fn tests() {
   describe(
-    "feature check",
+    "feature verify",
     feature("feature", [
       it(
-        "no feature: a refusal on the error stream, \"Use: emrys feature check <feature>\", exit code 2",
+        "no feature: a refusal on the error stream, \"Use: emrys feature verify <feature>\", exit code 2",
         fn() {
-          cli.run(["feature", "check"], files([]))
+          cli.run(["feature", "verify"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature check <feature>"))
+          |> be_equal(Refusal("Use: emrys feature verify <feature>"))
           |> or_fail_with("no feature")
         },
       ),
       it(
-        "two features: a refusal on the error stream, \"Use: emrys feature check <feature>\", exit code 2",
+        "two features: a refusal on the error stream, \"Use: emrys feature verify <feature>\", exit code 2",
         fn() {
-          cli.run(["feature", "check", "a", "b"], files([]))
+          cli.run(["feature", "verify", "a", "b"], files([]))
           |> should
-          |> be_equal(Refusal("Use: emrys feature check <feature>"))
+          |> be_equal(Refusal("Use: emrys feature verify <feature>"))
           |> or_fail_with("two features")
         },
       ),
@@ -37,7 +37,7 @@ pub fn tests() {
         "a map that is not YAML: the parse error of docs/feature-map.yml, with its line and column, exit code 1",
         fn() {
           cli.run(
-            ["feature", "check", "a"],
+            ["feature", "verify", "a"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -55,10 +55,10 @@ pub fn tests() {
       it(
         "no adapters in tools/settings.env: a warning for each stack, and the check of the feature is skipped, exit code 0",
         fn() {
-          cli.run(["feature", "check", "s"], files([map]))
+          cli.run(["feature", "verify", "s"], files([map]))
           |> should
           |> be_equal(Answer(
-            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER. The engine specifications are not checked.\nwarn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER. The client specifications are not checked.\nskip  feature check for \"s\": no adapters in tools/settings.env.",
+            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER. The engine specifications are not checked.\nwarn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER. The client specifications are not checked.\nskip  feature verify for \"s\": no adapters in tools/settings.env.",
           ))
           |> or_fail_with("no adapters")
         },
@@ -67,7 +67,7 @@ pub fn tests() {
         "no client adapter: a warning, and the counts of the engine only, exit code 0",
         fn() {
           cli.run(
-            ["feature", "check", "a"],
+            ["feature", "verify", "a"],
             files_and_programs(
               [map, #("tools/settings.env", "ENGINE_ADAPTER=e\n")],
               [#("e results a", Ok("passed\tx\n"))],
@@ -84,7 +84,7 @@ pub fn tests() {
         "the engine adapter does not run: a fault that names its command, and the counts of the client adapter still show, exit code 1",
         fn() {
           cli.run(
-            ["feature", "check", "a"],
+            ["feature", "verify", "a"],
             files_and_programs([map, settings], [
               #("e results a", Error(Nil)),
               #("c results a", Ok("passed\tx")),

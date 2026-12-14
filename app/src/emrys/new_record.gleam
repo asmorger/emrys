@@ -25,7 +25,7 @@ pub fn new(
   use folder <- result.try(folder(files, level, feature))
   use Nil <- result.try(case feature_map.is_slug(slug) {
     True -> Ok(Nil)
-    False -> Error("The slug must be lower case words with hyphens.")
+    False -> Error("The name must be lower case words with hyphens.")
   })
   use text <- result.map(
     files.read(template)
@@ -51,13 +51,17 @@ fn folder(
     "product", _ -> Ok(record.folder <> "/" <> level)
     "area", "" ->
       Error(
-        "An area record needs the area id: emrys record new area <slug> <area>",
+        "An area record needs the area id: emrys record new area <area> <name>",
       )
     "area", id -> {
       use map <- result.try(feature_map.read_map(files))
       case list.any(map.areas, fn(area) { area.id.text == id }) {
         True -> Ok(record.folder <> "/areas/" <> id)
-        False -> Error(feature_map.area_not_in_map(id))
+        False ->
+          Error(
+            feature_map.area_not_in_map(id)
+            <> " The id comes before the name: emrys record new area <area> <name>",
+          )
       }
     }
     _, _ if level != "feature" ->
@@ -67,13 +71,17 @@ fn folder(
       }
     "feature", "" ->
       Error(
-        "A feature record needs the feature id: emrys record new feature <slug> <feature>",
+        "A feature record needs the feature id: emrys record new feature <id> <name>",
       )
     "feature", id -> {
       use features <- result.try(feature_map.read(files))
       case list.any(features, fn(feature) { feature.id == id }) {
         True -> Ok(record.folder <> "/features/" <> id)
-        False -> Error(feature_map.not_in_map(id))
+        False ->
+          Error(
+            feature_map.not_in_map(id)
+            <> " The id comes before the name: emrys record new feature <id> <name>",
+          )
       }
     }
     _, _ -> Error(commands.use_form(commands.RecordNew))

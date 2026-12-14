@@ -63,23 +63,28 @@ The process has one skill for each step, and an agent follows them. Give
 them to your agent in one of two ways, not both: with both, it loads each
 skill two times.
 
-<Tabs :labels="['With emrys install', 'As a plugin']">
+<Tabs :labels="['With emrys skills install', 'As a plugin']">
 <template #tab-0>
 
 Write the skills as files, for any agent:
 
 ```sh
-emrys install
+emrys skills install
 ```
 
 It asks two questions: where (your profile, for each repository, or the
 current folder, for this one), and which folder structure
 (`.agents/skills`, or `.claude/skills` for Claude Code). Each skill is
 named `emrys-<step>`, so it does not collide with your other skills. A
-skill that you changed is kept unless you answer yes. The files do not
-update: run `emrys install` again after an update of emrys.
+skill that you changed is kept unless you answer yes.
 
-`emrys uninstall` asks the same two questions and removes only the
+The files do not update. After an update of emrys, run `emrys skills
+sync`: it asks no question, so an agent or a script can run it. It
+writes the skills again in each folder that has them, replaces a skill
+that differs, also one that you changed, and removes a skill that emrys
+no longer has.
+
+`emrys skills remove` asks the same two questions and removes only the
 skills of emrys. It keeps a folder that holds other files, and emrys
 itself stays installed. What the two commands do is on the page of the
 feature [Install the skills](/reference/features/skills).
@@ -130,8 +135,10 @@ Each `todo` line names one item. In short, a repository has:
   writes each setting with no value, and explains it. See
   [Settings](/reference/settings).
 - **The instructions of an agent**, `AGENTS.md`: it sends an agent to
-  `emrys help --agent`. `emrys init` writes it, or names the line to add
-  to yours. See [Working with an agent](./agents).
+  `emrys help --agent`, and gives the seven rules of the work with
+  emrys. `emrys init` writes it. If you have one already,
+  `emrys agents sync` adds the section of emrys to it. See
+  [Working with an agent](./agents).
 - **A test adapter for each stack**: see [Test adapters](./adapters).
 - **A record for each stack** that says how a specification carries its
   feature id, and how a pending specification is written.
@@ -161,8 +168,8 @@ repository changes. Then `emrys ready` checks only what your steps
 need: git, the feature map, the templates, the settings and your
 skills. It does not run the gate or a test adapter. `emrys feature
 pending <feature>` gives the page that a developer wrote into the brief
-with `emrys brief pending <name>`. A command that needs a tool of a
-stack, such as `emrys feature check`, says that a developer runs it.
+with `emrys brief sync <name>`. A command that needs a tool of a
+stack, such as `emrys feature verify`, says that a developer runs it.
 `emrys role developer` sets the role back: with no role, you are a
 developer. See [Work as a Product Owner](/reference/features/product-owner-mode).
 

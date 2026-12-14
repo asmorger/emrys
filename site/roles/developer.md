@@ -41,11 +41,11 @@ Day to day, a few commands answer the questions you have:
 | What can start now? | `emrys map next` |
 | What comes next for this brief? | `emrys brief next <name>` |
 | Which files do I read? | `emrys context <brief or feature>` |
-| What will the Product Owner read? | `emrys feature pending <feature>` |
+| What will the Product Owner read? | `emrys spec list <feature> --pending` |
 | Is everything correct? | `emrys check`, and your gate |
 | A person decided: record it | `emrys brief advance <name> --by "<person>"` |
 | End a change | `emrys brief close <name>` |
-| The process did not work | `emrys finding new <slug>` |
+| The process did not work | `emrys finding new <name>` |
 
 [Working with an agent](/guide/agents) shows how a session goes, and
 which skill the agent follows at each step.

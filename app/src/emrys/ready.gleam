@@ -12,6 +12,8 @@ import emrys/new_records
 import emrys/record
 import emrys/report
 import emrys/settings
+import emrys/stack_install
+import emrys/stacks
 import gleam/int
 import gleam/list
 import gleam/result
@@ -21,6 +23,8 @@ type Condition {
   Complete(text: String)
   ToDo(text: String)
   Warning(text: String)
+  /// A line below the condition before it, which says what to do.
+  Below(text: String)
 }
 
 /// The lines, when all conditions are complete, or when some are not.
@@ -28,7 +32,7 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
   let sections = [
     #("The repository", repository(files)),
     #("The specifications", specifications(files)),
-    #("The adapters", list.map(adapter.all(files), adapter_runs(files, _))),
+    #("The adapters", list.flat_map(adapter.all(files), adapter_runs(files, _))),
     #(
       "The records",
       list.flat_map(feature_work.stack_levels(settings.read(files)), records(
@@ -41,7 +45,7 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
   ]
   let before = list.flat_map(sections, fn(section) { section.1 })
   let gate = case to_do(before) {
-    0 -> [gate(files)]
+    0 -> gate(files)
     _ -> []
   }
   let shown =
@@ -167,7 +171,7 @@ fn skills(files: Files) -> Condition {
       Warning(
         "The skills of a Product Owner, "
         <> string.join(missing, ", ")
-        <> ", are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys install, or as the plugin of emrys.",
+        <> ", are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys skills install, or as the plugin of emrys.",
       )
   }
 }
@@ -180,7 +184,7 @@ fn to_do(conditions: List(Condition)) -> Int {
   list.count(conditions, fn(condition) {
     case condition {
       ToDo(_) -> True
-      Complete(_) | Warning(_) -> False
+      Complete(_) | Warning(_) | Below(_) -> False
     }
   })
 }
@@ -190,6 +194,7 @@ fn show(condition: Condition) -> String {
     Complete(text) -> report.render(report.Done(text))
     ToDo(text) -> report.render(report.ToDo(text))
     Warning(text) -> report.render(report.Warned(text))
+    Below(text) -> report.render(report.Text("      " <> text))
   }
 }
 
@@ -230,17 +235,30 @@ fn specifications(files: Files) -> List(Condition) {
   ]
 }
 
-/// "none" is the id of no feature: the adapter has nothing to print.
-fn adapter_runs(files: Files, adapter: adapter.Adapter) -> Condition {
+/// "none" is the id of no feature: the adapter has nothing to print. An
+/// adapter that does not run is followed by the install of its stack (engine
+/// record 0040).
+fn adapter_runs(files: Files, adapter: adapter.Adapter) -> List(Condition) {
   case adapter {
-    NoAdapter(setting:, ..) ->
-      ToDo(settings.path <> " has no " <> setting <> ".")
-    Adapter(stack:, command:) ->
-      case adapter.ask(files, command, ["results", "none"]) {
-        Ok(_) -> Complete("the " <> stack <> " adapter runs")
-        Error(fault) -> ToDo(fault)
+    NoAdapter(setting:, ..) -> [
+      ToDo(settings.path <> " has no " <> setting <> "."),
+    ]
+    Adapter(stack:, command:, folder:) ->
+      case adapter.ask(files, command, folder, ["results", "none"]) {
+        Ok(_) -> [Complete("the " <> stack <> " adapter runs")]
+        Error(fault) -> [ToDo(fault), ..installs(files, [stack])]
       }
   }
+}
+
+/// The line of the install of each stack, below a fault.
+fn installs(files: Files, names: List(String)) -> List(Condition) {
+  let env = settings.read(files)
+  list.filter_map(names, fn(name) {
+    stacks.find(env, name)
+    |> result.map(stack_install.line)
+    |> result.map(Below)
+  })
 }
 
 fn records(files: Files, level: String) -> List(Condition) {
@@ -311,16 +329,26 @@ fn foundation_section(files: Files) -> List(#(String, List(Condition))) {
   }
 }
 
-fn gate(files: Files) -> Condition {
-  case settings.read(files) |> settings.command("GATE") {
-    [] -> ToDo(settings.path <> " has no GATE.")
+/// The gate, and the install of each stack that names one when it fails: the
+/// gate runs the tools of each stack.
+fn gate(files: Files) -> List(Condition) {
+  let env = settings.read(files)
+  case settings.command(env, "GATE") {
+    [] -> [ToDo(settings.path <> " has no GATE.")]
     command -> {
       let name = string.join(command, " ")
-      when(
-        result.is_ok(files.run(command)),
-        name <> " passes",
-        name <> " fails. Run it and correct the faults.",
-      )
+      case files.run(files.root, command) {
+        Ok(_) -> [Complete(name <> " passes")]
+        Error(_) -> [
+          ToDo(name <> " fails. Run it and correct the faults."),
+          ..installs(
+            files,
+            stacks.all(env)
+              |> list.filter(fn(stack) { stack.install != [] })
+              |> list.map(fn(stack) { stack.name }),
+          )
+        ]
+      }
     }
   }
 }

@@ -21,8 +21,8 @@ explains the idea. These tutorials make one, for four stacks.
    the stack, the pattern of its file names, the form of the feature
    id, and the command of the adapter.
 5. **Check it with emrys.** `emrys ready`, `emrys spec check`, `emrys
-   feature specs <feature>`, `emrys feature pending <feature>` and
-   `emrys feature report <feature>`.
+   spec list <feature>`, `emrys spec list <feature> --pending` and
+   `emrys report tests <feature>`.
 
 ## The five questions
 

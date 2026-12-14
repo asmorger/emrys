@@ -2,12 +2,12 @@
 //// out. It prints nothing, and gets the files through functions, so it runs
 //// on both targets.
 
+import emrys/agents
 import emrys/brief
 import emrys/brief_advance
 import emrys/brief_close
 import emrys/brief_next
 import emrys/brief_pending
-import emrys/brief_status
 import emrys/checks.{type Printed, Fault, FileFault, Line}
 import emrys/commands.{type Id}
 import emrys/context
@@ -30,7 +30,10 @@ import emrys/opencli
 import emrys/ready
 import emrys/report
 import emrys/role
+import emrys/skills_sync
 import emrys/specification
+import emrys/stack_add
+import emrys/stack_install
 import emrys/uninstall
 import gleam/int
 import gleam/list
@@ -38,7 +41,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.8.0"
+pub const version = "0.9.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -56,6 +59,17 @@ fn failed(fault: String) -> Outcome {
 }
 
 pub fn run(arguments: List(String), files: Files) -> Outcome {
+  let asked = case arguments {
+    ["help", ..words] -> words
+    words -> words
+  }
+  case commands.former(asked) {
+    Ok(former) -> Refusal(commands.former_text(former))
+    Error(Nil) -> run_a_command(arguments, files)
+  }
+}
+
+fn run_a_command(arguments: List(String), files: Files) -> Outcome {
   case
     list.split_while(arguments, fn(word) {
       !list.contains(commands.help_flags, word)
@@ -90,6 +104,8 @@ fn dispatch(words: List(String), files: Files) -> Outcome {
       }
     Error(Nil) ->
       case commands.group(words) {
+        Ok(commands.Group(alone: commands.FormsOfGroup, ..) as group) ->
+          Refusal(commands.forms_of_group(group))
         Ok(group) -> Answer(commands.group_text(group))
         Error(Nil) -> Refusal(commands.not_a_command(words))
       }
@@ -141,6 +157,20 @@ fn uninstall_outcome(files: Files) -> Outcome {
   }
 }
 
+fn skills_sync_outcome(
+  files: Files,
+  words: List(String),
+) -> Result(Outcome, Nil) {
+  case skills_sync.target(words) {
+    Ok(target) ->
+      Ok(case skills_sync.run(files, target) {
+        skills_sync.Synced(text:) -> Answer(text)
+        skills_sync.Failed(text:) -> Report(text)
+      })
+    Error(fault) -> skills_sync.describe_fault(fault) |> result.map(Refusal)
+  }
+}
+
 fn version_text() -> String {
   "emrys " <> version
 }
@@ -162,12 +192,11 @@ fn handle(id: Id, files: Files, words: List(String)) -> Result(Outcome, Nil) {
 fn for_a_role(id: Id) -> Bool {
   case id {
     commands.Ready
-    | commands.FeaturePending
-    | commands.FeatureCheck
-    | commands.FeatureSpecs
-    | commands.FeatureReport
+    | commands.FeatureVerify
+    | commands.SpecList
+    | commands.ReportTests
     | commands.BriefClose
-    | commands.BriefPending -> True
+    | commands.BriefSync -> True
     _ -> False
   }
 }
@@ -185,7 +214,7 @@ fn for_product_owner(
         Ok(lines) -> Answer(string.join(lines, "\n"))
         Error(lines) -> Report(string.join(lines, "\n"))
       })
-    commands.FeaturePending, [feature] ->
+    commands.SpecList, [feature, "--pending"] ->
       Ok(case feature_map.read(files) {
         Error(fault) -> failed(fault)
         Ok(features) ->
@@ -198,18 +227,19 @@ fn for_product_owner(
               }
           }
       })
-    commands.FeatureCheck, [feature] ->
+    commands.FeatureVerify, [feature] ->
       Ok(Refusal(
-        needs_tools(["feature", "check"])
-        <> " A Product Owner runs: emrys feature pending "
-        <> feature,
+        needs_tools(commands.find(id).words)
+        <> " A Product Owner runs: emrys spec list "
+        <> feature
+        <> " --pending",
       ))
-    commands.FeatureSpecs, [_]
-    | commands.FeatureSpecs, [_, "--all"]
-    | commands.FeatureReport, []
-    | commands.FeatureReport, [_]
+    commands.SpecList, [_]
+    | commands.SpecList, [_, "--all"]
+    | commands.ReportTests, []
+    | commands.ReportTests, [_]
     | commands.BriefClose, [_]
-    | commands.BriefPending, [_]
+    | commands.BriefSync, [_]
     -> Ok(Refusal(needs_tools(commands.find(id).words)))
     _, _ -> for_anybody(id, files, words)
   }
@@ -234,16 +264,22 @@ fn for_anybody(
     commands.Help, words -> Ok(help(words))
     commands.Version, [] -> Ok(Answer(version_text()))
     commands.Init, [] -> Ok(init_outcome(files))
-    commands.Install, [] -> Ok(install_outcome(files))
-    commands.Uninstall, [] -> Ok(uninstall_outcome(files))
+    commands.AgentsSync, [] ->
+      Ok(case agents.run(files) {
+        agents.Synced(text:) -> Answer(text)
+        agents.Failed(text:) -> Report(text)
+      })
+    commands.SkillsInstall, [] -> Ok(install_outcome(files))
+    commands.SkillsRemove, [] -> Ok(uninstall_outcome(files))
+    commands.SkillsSync, words -> skills_sync_outcome(files, words)
     commands.Check, [] -> Ok(outcome(checks.all(files)))
     commands.Check, ["--changed"] -> Ok(outcome(checks.changed(files)))
     commands.MapCheck, [] -> Ok(outcome(checks.map(files)))
     commands.MapNext, [] -> Ok(map_next(files))
     commands.MapNext, [area] -> Ok(map_next_of_area(files, area))
-    commands.MapRender, [] -> Ok(map_render(files))
+    commands.MapList, [] -> Ok(map_render(files))
     commands.Context, [name] -> Ok(context_lines(files, name))
-    commands.CycleReport, [] ->
+    commands.ReportCycle, [] ->
       Ok(case cycle_report.run(files) {
         Ok(lines) -> Answer(report.text(lines))
         Error(lines) -> Report(report.text(lines))
@@ -257,19 +293,18 @@ fn for_anybody(
     commands.FoundationNew, [level] -> Ok(foundation_new(files, level))
     commands.FoundationList, [] ->
       Ok(Answer(report.text(foundation.list_lines(files))))
-    commands.RecordNew, [level, slug] -> Ok(record_new(files, level, slug, ""))
-    commands.RecordNew, ["feature", slug, id] ->
-      Ok(record_new(files, "feature", slug, id))
-    commands.RecordNew, ["area", slug, id] ->
-      Ok(record_new(files, "area", slug, id))
+    commands.RecordNew, [level, name] -> Ok(record_new(files, level, name, ""))
+    commands.RecordNew, ["feature", id, name] ->
+      Ok(record_new(files, "feature", name, id))
+    commands.RecordNew, ["area", id, name] ->
+      Ok(record_new(files, "area", name, id))
     commands.RecordCheck, paths -> Ok(outcome(checks.records(files, paths)))
     commands.BriefNext, [name] -> Ok(brief_next(files, name))
-    commands.BriefPending, [name] ->
+    commands.BriefSync, [name] ->
       Ok(case brief_pending.run(files, name) {
         Ok(lines) -> Answer(report.text(lines))
         Error(lines) -> Report(report.text(lines))
       })
-    commands.BriefStatus, [name, new] -> Ok(set_status(files, name, new))
     commands.BriefAdvance, words -> brief_advance(files, words)
     commands.BriefClose, [name] -> Ok(brief_close(files, name))
     commands.BriefNew, [name] -> Ok(brief_new(files, name, ""))
@@ -281,15 +316,14 @@ fn for_anybody(
           brief_pending.stale(files, names) |> list.map(checks.Line),
         )),
       )
-    commands.FeatureCheck, [feature] -> Ok(feature_check(files, feature))
-    commands.FeaturePending, [feature] ->
+    commands.FeatureVerify, [feature] -> Ok(feature_check(files, feature))
+    commands.SpecList, [feature, "--pending"] ->
       Ok(feature_page(files, feature_pages.Pending, feature))
-    commands.FeatureReport, [] -> Ok(feature_report(files, None))
-    commands.FeatureReport, [feature] ->
-      Ok(feature_report(files, Some(feature)))
-    commands.FeatureSpecs, [feature] ->
+    commands.ReportTests, [] -> Ok(feature_report(files, None))
+    commands.ReportTests, [feature] -> Ok(feature_report(files, Some(feature)))
+    commands.SpecList, [feature] ->
       Ok(feature_page(files, feature_pages.Specs, feature))
-    commands.FeatureSpecs, [feature, "--all"] ->
+    commands.SpecList, [feature, "--all"] ->
       Ok(feature_page(files, feature_pages.Full, feature))
     commands.Ready, [] ->
       Ok(case ready.lines(files) {
@@ -308,35 +342,47 @@ fn for_anybody(
       }
     commands.SpecCheck, [] -> Ok(outcome(checks.specifications(files)))
     commands.SpecSearch, [word] if word != "" -> Ok(spec_search(files, word))
+    commands.StackNew, [name, template] ->
+      Ok(case stack_add.run(files, name, template) {
+        stack_add.Added(lines) -> Answer(report.text(lines))
+        stack_add.NotAdded(lines) -> Report(report.text(lines))
+        stack_add.Refused(text) -> Refusal(text)
+      })
+    commands.StackInstall, [name] ->
+      Ok(case stack_install.run(files, name) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
     commands.BriefClose, _
     | commands.BriefNew, _
     | commands.BriefNext, _
-    | commands.BriefPending, _
-    | commands.BriefStatus, _
+    | commands.BriefSync, _
     | commands.Check, _
     | commands.Context, _
-    | commands.CycleReport, _
+    | commands.ReportCycle, _
     | commands.DiscoveryList, _
     | commands.DiscoveryNew, _
-    | commands.FeatureCheck, _
-    | commands.FeaturePending, _
-    | commands.FeatureReport, _
-    | commands.FeatureSpecs, _
+    | commands.FeatureVerify, _
+    | commands.ReportTests, _
+    | commands.SpecList, _
     | commands.FindingList, _
     | commands.FindingNew, _
     | commands.FoundationList, _
     | commands.FoundationNew, _
     | commands.Init, _
-    | commands.Install, _
+    | commands.AgentsSync, _
+    | commands.SkillsInstall, _
     | commands.MapCheck, _
     | commands.MapNext, _
-    | commands.MapRender, _
+    | commands.MapList, _
     | commands.Ready, _
     | commands.RecordNew, _
     | commands.Role, _
     | commands.SpecCheck, _
     | commands.SpecSearch, _
-    | commands.Uninstall, _
+    | commands.StackNew, _
+    | commands.StackInstall, _
+    | commands.SkillsRemove, _
     | commands.Version, _
     -> Error(Nil)
   }
@@ -513,24 +559,6 @@ fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
           Error(lines) -> Report(report.text(lines))
         },
       )
-  }
-}
-
-fn set_status(files: Files, name: String, new: String) -> Outcome {
-  case brief_status.change(files, name, new) {
-    Error(lines) -> failed(string.join(lines, "\n"))
-    Ok(change) -> {
-      case files.write(brief.path(change.brief), brief.text(change.brief)) {
-        Error(Nil) ->
-          failed(brief.path(change.brief) <> " could not be written.")
-        Ok(Nil) ->
-          Answer(
-            report.render(
-              report.Done(string.join(brief_status.lines(change), "\n      ")),
-            ),
-          )
-      }
-    }
   }
 }
 

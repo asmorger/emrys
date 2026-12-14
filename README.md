@@ -59,14 +59,16 @@ emrys ready
 
 With Node, `npm install -g emrys` installs the same command.
 
-Then give your agent the skills of emrys: `emrys install` asks where
+Then give your agent the skills of emrys: `emrys skills install` asks where
 (your profile or the current folder) and which folder structure
-(`.agents/skills` or `.claude/skills`), and writes the eight skills:
+(`.agents/skills` or `.claude/skills`), and writes the nine skills:
 `emrys-brief` to `emrys-close`, `emrys-fast-forward`, which takes a
 brief to `specified` in one review, `emrys-discover`, which takes a
-request to the features of the map, and `emrys-survey`, which writes the
-shape of an upstream source of requirements. `emrys uninstall` removes
-them again.
+request to the features of the map, `emrys-survey`, which writes the
+shape of an upstream source of requirements, and `emrys-recover`, which
+states what one part of an older codebase does. After an update of emrys,
+`emrys skills sync` writes them again with no question. `emrys skills
+remove` removes them again.
 
 To run it once with no install: `npx emrys`. Each release on
 [the page of the releases](https://github.com/asmorger/emrys/releases)

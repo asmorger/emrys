@@ -47,7 +47,7 @@ agent drafts the brief and the specifications; the Product Owner reads
 them, changes them in words, and decides each status with one word,
 which the agent records with `emrys brief advance --by "<person>"`. What
 the Product Owner reads before the code exists is one page of
-sentences: `emrys feature pending <feature>`.
+sentences: `emrys spec list <feature> --pending`.
 
 ## What a ticket is for now
 

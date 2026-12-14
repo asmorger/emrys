@@ -17,7 +17,7 @@ pub fn tests() {
       cli.run(["map"], files([]))
       |> should
       |> be_equal(Answer(
-        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map next [area]           Print which work can start now.\n  emrys map render                Print the map as a table.\n\nRun \"emrys help map <command>\" for the help of one command.",
+        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map list                  Print the map as a table.\n  emrys map next [area]           Print which work can start now.\n\nRun \"emrys help map <command>\" for the help of one command.",
       ))
       |> or_fail_with("map alone gives the help of the group map")
     }),
@@ -41,7 +41,7 @@ pub fn tests() {
       cli.run(["record"], files([]))
       |> should
       |> be_equal(Answer(
-        "emrys record: the records of reasons\n\n  emrys record check [file ...]   Check some records, or all records.\n  emrys record new <level> <slug> [id]\n                                  Create a record from the template.\n\nRun \"emrys help record <command>\" for the help of one command.",
+        "emrys record: the records of reasons\n\n  emrys record check [file ...]   Check some records, or all records.\n  emrys record new <level> [id] <name>\n                                  Create a record from the template.\n\nRun \"emrys help record <command>\" for the help of one command.",
       ))
       |> or_fail_with("record alone gives the help of the group record")
     }),

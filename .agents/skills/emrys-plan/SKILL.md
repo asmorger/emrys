@@ -98,7 +98,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      default `docs/architecture/`). A change of the model needs a
      record too, with the reason of the change: the record is where
      the architect says yes. With yes, write that record now, in the
-     planning branch (`emrys record new <engine|client> <slug>`),
+     planning branch (`emrys record new <engine|client> <name>`),
      with the status proposed. The architect accepts it before
      "specified": `emrys brief advance` refuses "specified" while
      it is proposed, or while it does not exist. `emrys brief
@@ -141,5 +141,5 @@ the next person.
 ## If a step does not work
 
 The process can be wrong. If a command, this skill, or
-the template is wrong or unclear, run `emrys finding new <slug>`
+the template is wrong or unclear, run `emrys finding new <name>`
 and write what happened.

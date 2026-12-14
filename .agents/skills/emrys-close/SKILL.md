@@ -48,7 +48,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      sentence of the specification.
    - **Does a test state it, and no specification?** An edge is a test,
      not a specification. End the line with `(test: <name>)`: the name
-     as `emrys feature specs <feature> --all` shows it, a test or a
+     as `emrys spec list <feature> --all` shows it, a test or a
      recorded case. The test must carry the feature id of the brief. If
      the name of the test does not say the condition and the result,
      rename it first, in the form "condition: result", and say only what
@@ -56,7 +56,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      specification now.
    - **Would a later brief for this feature be incorrect without the
      reason in this line?** Write a record: `emrys record new
-     <level> <slug> [id]`. The level is product, a stack such as
+     <level> [id] <name>`. The level is product, a stack such as
      engine or client, area, or feature; the id is the area or the
      feature. End the line with `(record: <path>)`.
    - **If not one of these,** end the line with `(expires)`.
@@ -111,7 +111,7 @@ approve this implementation?" On their word, run
 After the merge, the Product Owner compares the running result with
 the "Done when" sentence and updates the horizon of the feature in
 `docs/feature-map.yml`. Before you ask for "shipped", show the output of
-`emrys feature specs <feature> --all`, with its tests. "Shipped" is their decision: type it only on
+`emrys spec list <feature> --all`, with its tests. "Shipped" is their decision: type it only on
 their explicit word, and name them in the commit.
 
 ## Do not
@@ -125,5 +125,5 @@ their explicit word, and name them in the commit.
 ## If a step does not work
 
 The process can be wrong. If a command or this skill
-is wrong or unclear, run `emrys finding new <slug>` and write what
+is wrong or unclear, run `emrys finding new <name>` and write what
 happened.

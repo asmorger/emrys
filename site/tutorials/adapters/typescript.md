@@ -138,7 +138,7 @@ end (`@e2e`).
 
 ### report
 
-`emrys feature report <feature>` asks for the report that a person
+`emrys report tests <feature>` asks for the report that a person
 reads (engine record 0031). Here it is the HTML report of Serenity/JS,
 which the configuration already writes to `client/reports/serenity-js`
 at the end of each run: its `crew` has `@serenity-js/html-reporter`,
@@ -187,9 +187,9 @@ in the example.
 ```sh
 emrys ready
 emrys spec check
-emrys feature pending checklist-progress
-emrys feature specs checklist-progress
-emrys feature report checklist-progress
+emrys spec list checklist-progress --pending
+emrys spec list checklist-progress
+emrys report tests checklist-progress
 ```
 
 ## What to know

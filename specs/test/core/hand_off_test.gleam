@@ -141,7 +141,7 @@ pub fn tests() {
                 ]),
               ),
               write: fn(_, _) { Ok(Nil) },
-              run: fn(words) {
+              run: fn(_, words) {
                 case words {
                   ["adapter", "render", "none", "pending"] ->
                     Ok("## Core: x\n\n- a stub\n")

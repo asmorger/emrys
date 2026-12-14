@@ -166,7 +166,7 @@ pub fn tests() {
     "The cycle report",
     feature("cycle-report", [
       it(
-        "cycle report, on 2026-12-10 with no report in the repository: writes docs/reports/cycle/2026-12-10.html, and says \"ok    wrote docs/reports/cycle/2026-12-10.html\", then \"It covers the repository from its first commit to b2b2b2b.\", then \"No brief was closed in this cycle.\", then \"Read it, then commit it: the next report starts where this one ends.\", with exit code 0",
+        "report cycle, on 2026-12-10 with no report in the repository: writes docs/reports/cycle/2026-12-10.html, and says \"ok    wrote docs/reports/cycle/2026-12-10.html\", then \"It covers the repository from its first commit to b2b2b2b.\", then \"No brief was closed in this cycle.\", then \"Read it, then commit it: the next report starts where this one ends.\", with exit code 0",
         fn() {
           let run = cycle_report([map(now_and_now()), frame], first_report())
           #(run.text, run.exit_code, list.map(run.written, fn(file) { file.0 }))
@@ -182,7 +182,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, when the newest report docs/reports/cycle/2026-12-07.html was made at the commit a1a1a1a of 2026-12-07: writes docs/reports/cycle/2026-12-10.html with \"2026-12-07 to 2026-12-10\" under its title, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\", with exit code 0",
+        "report cycle, when the newest report docs/reports/cycle/2026-12-07.html was made at the commit a1a1a1a of 2026-12-07: writes docs/reports/cycle/2026-12-10.html with \"2026-12-07 to 2026-12-10\" under its title, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\", with exit code 0",
         fn() {
           let run =
             cycle_report(
@@ -212,7 +212,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, when the newest report was made at the last commit: says \"note  No commit since docs/reports/cycle/2026-12-07.html. No report is written.\", with exit code 0, and writes no file",
+        "report cycle, when the newest report was made at the last commit: says \"note  No commit since docs/reports/cycle/2026-12-07.html. No report is written.\", with exit code 0, and writes no file",
         fn() {
           let run =
             cycle_report(
@@ -232,7 +232,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, a second time on 2026-12-10 after a new commit: writes docs/reports/cycle/2026-12-10-2.html, which covers the history since docs/reports/cycle/2026-12-10.html, and the first report does not change",
+        "report cycle, a second time on 2026-12-10 after a new commit: writes docs/reports/cycle/2026-12-10-2.html, which covers the history since docs/reports/cycle/2026-12-10.html, and the first report does not change",
         fn() {
           let first = made("2026-12-10", "a1a1a1a")
           let run =
@@ -253,7 +253,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, when the newest report names the commit c3c3c3c and git does not have it: says \"FAIL  docs/reports/cycle/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.\", with exit code 1, and writes no file",
+        "report cycle, when the newest report names the commit c3c3c3c and git does not have it: says \"FAIL  docs/reports/cycle/2026-12-07.html names the commit c3c3c3c, which git does not have. Correct the commit in that report, or delete the report.\", with exit code 1, and writes no file",
         fn() {
           let run =
             cycle_report(
@@ -554,7 +554,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, for the cycle of two closed briefs with the loads 12 and 5: after the line \"It covers ...\", says \"The Product Owner judged 17 decisions in 2 closed briefs.\", and the line \"Read it, then commit it ...\" stays last; with one brief of load 1, the words are \"1 decision in 1 closed brief\"; with no closed brief, the line is \"No brief was closed in this cycle.\"",
+        "report cycle, for the cycle of two closed briefs with the loads 12 and 5: after the line \"It covers ...\", says \"The Product Owner judged 17 decisions in 2 closed briefs.\", and the line \"Read it, then commit it ...\" stays last; with one brief of load 1, the words are \"1 decision in 1 closed brief\"; with no closed brief, the line is \"No brief was closed in this cycle.\"",
         fn() {
           let one =
             cycle_report(
@@ -582,7 +582,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, on 2026-12-10, when the only report is in the old place, docs/reports/2026-12-07.html, made at the commit a1a1a1a: moves the old report to docs/reports/cycle/2026-12-07.html, and says \"ok    moved docs/reports/2026-12-07.html to docs/reports/cycle/2026-12-07.html\"; then it writes docs/reports/cycle/2026-12-10.html, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\"; the moved file does not change",
+        "report cycle, on 2026-12-10, when the only report is in the old place, docs/reports/2026-12-07.html, made at the commit a1a1a1a: moves the old report to docs/reports/cycle/2026-12-07.html, and says \"ok    moved docs/reports/2026-12-07.html to docs/reports/cycle/2026-12-07.html\"; then it writes docs/reports/cycle/2026-12-10.html, and says \"It covers a1a1a1a to b2b2b2b, since docs/reports/cycle/2026-12-07.html.\"; the moved file does not change",
         fn() {
           let old = old_report("2026-12-07", "a1a1a1a")
           let run =
@@ -618,7 +618,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, on 2026-12-10, with three reports in the old place, of 2026-12-03, 2026-12-05 and 2026-12-07, and no report in the new folder: moves the three reports, and says one \"moved\" line for each, the oldest first; the new report covers the history since docs/reports/cycle/2026-12-07.html",
+        "report cycle, on 2026-12-10, with three reports in the old place, of 2026-12-03, 2026-12-05 and 2026-12-07, and no report in the new folder: moves the three reports, and says one \"moved\" line for each, the oldest first; the new report covers the history since docs/reports/cycle/2026-12-07.html",
         fn() {
           let run =
             cycle_report(
@@ -657,7 +657,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, on 2026-12-10, when the newest cycle report is docs/reports/cycle/2026-12-07.html, made at the commit a1a1a1a, and a report of another kind is beside it with a later date, docs/reports/plan/2026-12-09.html: the report covers the history since docs/reports/cycle/2026-12-07.html, and the command does not read, move or name the file of the other kind",
+        "report cycle, on 2026-12-10, when the newest cycle report is docs/reports/cycle/2026-12-07.html, made at the commit a1a1a1a, and a report of another kind is beside it with a later date, docs/reports/plan/2026-12-09.html: the report covers the history since docs/reports/cycle/2026-12-07.html, and the command does not read, move or name the file of the other kind",
         fn() {
           // The commit of the other file is one that git does not answer for.
           let run =
@@ -695,7 +695,7 @@ pub fn tests() {
         },
       ),
       it(
-        "cycle report, with a report docs/reports/2026-12-07.html in the old place and a file docs/reports/cycle/2026-12-07.html in the new folder already: moves nothing and writes no report, and says \"FAIL  docs/reports/2026-12-07.html cannot move: docs/reports/cycle/2026-12-07.html exists already. Move or delete one of the two.\", with exit code 1",
+        "report cycle, with a report docs/reports/2026-12-07.html in the old place and a file docs/reports/cycle/2026-12-07.html in the new folder already: moves nothing and writes no report, and says \"FAIL  docs/reports/2026-12-07.html cannot move: docs/reports/cycle/2026-12-07.html exists already. Move or delete one of the two.\", with exit code 1",
         fn() {
           let run =
             cycle_report(

@@ -17,13 +17,16 @@ import yamleam/node.{
 
 pub const path = "docs/feature-map.yml"
 
-/// The horizon of a feature (engine record 0028). Other is a text that the
-/// map does not allow: the map still reads, and the check reports it.
+/// The horizon of a feature (engine record 0028). Built is a feature that
+/// works and has no specification yet: code that existed before emrys.
+/// Other is a text that the map does not allow: the map still reads, and the
+/// check reports it.
 pub type Horizon {
   Now
   Next
   Later
   Shipped
+  Built
   Dropped
   Other(text: String)
 }
@@ -35,8 +38,18 @@ pub fn horizon_text(horizon: Horizon) -> String {
     Next -> "next"
     Later -> "later"
     Shipped -> "shipped"
+    Built -> "built"
     Dropped -> "dropped"
     Other(text) -> text
+  }
+}
+
+/// The code of the feature works: it is shipped, or it is built. A feature
+/// that comes after it can start.
+pub fn works(horizon: Horizon) -> Bool {
+  case horizon {
+    Shipped | Built -> True
+    Now | Next | Later | Dropped | Other(_) -> False
   }
 }
 
@@ -46,6 +59,7 @@ fn to_horizon(text: String) -> Horizon {
     "next" -> Next
     "later" -> Later
     "shipped" -> Shipped
+    "built" -> Built
     "dropped" -> Dropped
     _ -> Other(text)
   }
@@ -321,7 +335,7 @@ pub fn describe_fault(fault: MapFault) -> String {
       feature(id)
       <> "has the horizon \""
       <> text
-      <> "\". Use now, next, later, shipped, or dropped."
+      <> "\". Use now, next, later, shipped, built, or dropped."
     FeatureHasNoName(id) -> feature(id) <> "has no name."
     AfterUnknownFeature(id, after) ->
       feature(id) <> "comes after \"" <> after <> "\", which is not in the map."
@@ -424,7 +438,7 @@ fn feature_faults(
     when(!is_slug(id), FeatureIdNotSlug(id)),
     case feature.horizon {
       Other(text) -> [HorizonNotAllowed(id, text)]
-      Now | Next | Later | Shipped | Dropped -> []
+      Now | Next | Later | Shipped | Built | Dropped -> []
     },
     when(feature.name == "", FeatureHasNoName(id)),
     list.flat_map(feature.after, fn(dependency) {

@@ -29,13 +29,13 @@ pub fn tests() {
     it("no slug", fn() {
       cli.run(["finding", "new"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys finding new <slug>"))
+      |> be_equal(Refusal("Use: emrys finding new <name>"))
       |> or_fail_with("no slug")
     }),
     it("two slugs", fn() {
       cli.run(["finding", "new", "a", "b"], files([]))
       |> should
-      |> be_equal(Refusal("Use: emrys finding new <slug>"))
+      |> be_equal(Refusal("Use: emrys finding new <name>"))
       |> or_fail_with("two slugs")
     }),
     it("each line keeps its Windows line ending", fn() {

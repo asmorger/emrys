@@ -28,7 +28,7 @@ pub fn tests() {
           |> should
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/feature-map.yml: feature \"a\" has the horizon \"soon\". Use now, next, later, shipped, or dropped.\nFAIL  docs/feature-map.yml: feature \"a\" comes after \"ghost\", which is not in the map.\n2 fault(s). Correct them and run the command again.",
+            "FAIL  docs/feature-map.yml: feature \"a\" has the horizon \"soon\". Use now, next, later, shipped, built, or dropped.\nFAIL  docs/feature-map.yml: feature \"a\" comes after \"ghost\", which is not in the map.\n2 fault(s). Correct them and run the command again.",
           )
           |> or_fail_with("each fault should have its line")
         },

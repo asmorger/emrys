@@ -24,7 +24,7 @@ pub fn tests() {
         "gives the heading of the pending specifications, then the text of the engine adapter, and then of the client adapter",
         fn() {
           cli.run(
-            ["feature", "pending", "a"],
+            ["spec", "list", "a", "--pending"],
             files_and_programs([map, settings], [
               #("e engine render a pending", Ok("## Core: G\n\n- one\n\n")),
               #(
@@ -44,7 +44,7 @@ pub fn tests() {
       ),
       it("gives \"None.\" when the two adapters have no text", fn() {
         cli.run(
-          ["feature", "pending", "a"],
+          ["spec", "list", "a", "--pending"],
           files_and_programs([map, settings], [
             #("e engine render a pending", Ok("")),
             #("c client render a pending", Ok("")),
@@ -62,7 +62,7 @@ pub fn tests() {
         "says that the command of an adapter did not run, with exit code 1",
         fn() {
           cli.run(
-            ["feature", "pending", "a"],
+            ["spec", "list", "a", "--pending"],
             files_and_programs([map, settings], [
               #("e engine render a pending", Ok("## Core: G\n\n- one\n\n")),
               #("c client render a pending", Error(Nil)),
@@ -79,7 +79,7 @@ pub fn tests() {
         "warns that tools/settings.env has no CLIENT_ADAPTER, and gives the page of the engine",
         fn() {
           cli.run(
-            ["feature", "pending", "a"],
+            ["spec", "list", "a", "--pending"],
             files_and_programs(
               [map, #("tools/settings.env", "ENGINE_ADAPTER='e engine'\n")],
               [#("e engine render a pending", Ok("## Core: G\n\n- one\n\n"))],
@@ -98,7 +98,7 @@ pub fn tests() {
         "gives the specifications of feature \"a\" and no test without --all, and does not ask for the tests",
         fn() {
           cli.run(
-            ["feature", "specs", "a"],
+            ["spec", "list", "a"],
             files_and_programs([map, settings], [
               #("e engine render a all", Ok("## Core: G\n\n- one\n\n")),
               #("c client render a all", Ok("")),
@@ -115,7 +115,7 @@ pub fn tests() {
         "gives the specifications of feature \"a\", then the heading \"Tests: brief close\" with the name of each test that carries the id, for --all",
         fn() {
           cli.run(
-            ["feature", "specs", "a", "--all"],
+            ["spec", "list", "a", "--all"],
             files_and_programs([map, settings], [
               #("e engine render a all", Ok("## Core: G\n\n- one\n\n")),
               #("c client render a all", Ok("")),
@@ -138,7 +138,7 @@ pub fn tests() {
         "says that no tests or recorded cases carry the id \"a\", below the specifications, for --all, when no test carries the id",
         fn() {
           cli.run(
-            ["feature", "specs", "a", "--all"],
+            ["spec", "list", "a", "--all"],
             files_and_programs([map, settings], [
               #("e engine render a all", Ok("## Core: G\n\n- one\n\n")),
               #("c client render a all", Ok("")),
@@ -155,18 +155,18 @@ pub fn tests() {
         },
       ),
       it(
-        "refuses \"a --all x\" and \"--all a\" with \"Use: emrys feature specs <feature> [--all]\" and exit code 2: --all comes only after the feature",
+        "refuses \"a --all x\" and \"--all a\" with \"Use: emrys spec list <feature> [--all] [--pending]\" and exit code 2: --all comes only after the feature",
         fn() {
           [["a", "--all", "x"], ["--all", "a"]]
           |> list.map(fn(words) {
             cli.run(
-              ["feature", "specs", ..words],
+              ["spec", "list", ..words],
               files_and_programs([map, settings], []),
             )
           })
           |> should
           |> be_equal(list.repeat(
-            cli.Refusal("Use: emrys feature specs <feature> [--all]"),
+            cli.Refusal("Use: emrys spec list <feature> [--all] [--pending]"),
             2,
           ))
           |> or_fail_with("each form should be refused")

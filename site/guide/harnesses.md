@@ -6,13 +6,13 @@ There are two ways to give them to it:
 - **As a plugin of your harness**: Claude Code, Codex or Pi. The harness
   installs the skills from the package of npm, and updates them with each
   release.
-- **As files**, with `emrys install`, for any other agent (see
+- **As files**, with `emrys skills install`, for any other agent (see
   [Getting started](/guide/getting-started#give-your-agent-the-skills)).
-  The files do not update: run `emrys install` again after an update of
-  emrys.
+  The files do not update: run `emrys skills sync` after an update of
+  emrys. It asks no question, and replaces each skill that differs.
 
 Use one of the two, not both: with both, the harness loads each skill two
-times. If you ran `emrys install` before, run `emrys uninstall` first.
+times. If you ran `emrys skills install` before, run `emrys skills remove` first.
 
 ## First, the command
 
@@ -82,7 +82,7 @@ name of each skill.
 | Remove | `codex plugin remove emrys@emrys`, then `codex plugin marketplace remove emrys` |
 
 Codex also reads skills with no plugin, in `.agents/skills` of a
-project and in `~/.agents/skills`: `emrys install` writes there.
+project and in `~/.agents/skills`: `emrys skills install` writes there.
 
 ## Pi
 
@@ -99,7 +99,7 @@ project.
 
 The skills are `emrys-brief`, `emrys-plan`, `emrys-specify`,
 `emrys-implement`, `emrys-close`, `emrys-fast-forward`,
-`emrys-discover` and `emrys-survey`. Call one with
+`emrys-discover`, `emrys-survey` and `emrys-recover`. Call one with
 `/skill:emrys-brief`, or let the agent choose it.
 
 | To | Run |
@@ -109,11 +109,11 @@ The skills are `emrys-brief`, `emrys-plan`, `emrys-specify`,
 | Remove | `pi remove npm:emrys`, with `-l` for a project |
 
 Pi also reads skills with no package, in `.agents/skills` of a trusted
-project and in `~/.agents/skills`: `emrys install` writes there.
+project and in `~/.agents/skills`: `emrys skills install` writes there.
 
 ## Another agent
 
-Run `emrys install`, and choose the folder that your agent reads:
+Run `emrys skills install`, and choose the folder that your agent reads:
 `.agents/skills`, the folder of the open standard of skills, or
 `.claude/skills`. What it writes is on the page of the feature
 [Install the skills](/reference/features/skills).

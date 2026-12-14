@@ -1,6 +1,6 @@
 //// The files of a repository, for the core: path and text.
 
-import emrys/files.{type Files, Files}
+import emrys/files.{type Files, type RunFault, Files}
 import gleam/list
 import gleam/string
 
@@ -20,7 +20,7 @@ pub fn files(content: List(#(String, String))) -> Files {
     git: fn(_) { Error("no git") },
     remove: fn(path) { panic as { "a deletion of " <> path } },
     remove_folder: fn(path) { panic as { "a removal of " <> path } },
-    run: fn(words) { panic as { "a run of " <> string.join(words, " ") } },
+    run: fn(folder, words) { panic as { "a run of " <> asked(folder, words) } },
     home: fn() { "/home/person" },
     here: fn() { "/home/person/repository" },
     terminal: fn() { False },
@@ -55,17 +55,45 @@ pub fn files_to_write(
   })
 }
 
-/// Files with programs: each command, and what it prints.
+/// Files with programs: each command, and what it prints, or an error when
+/// it ends with a fault.
 pub fn files_and_programs(
   content: List(#(String, String)),
   programs: List(#(String, Result(String, Nil))),
 ) -> Files {
-  Files(..files(content), run: fn(words) {
-    case list.key_find(programs, string.join(words, " ")) {
-      Ok(output) -> output
-      Error(Nil) -> panic as { "a run of " <> string.join(words, " ") }
+  files_and_runs(
+    content,
+    list.map(programs, fn(program) {
+      #(program.0, case program.1 {
+        Ok(output) -> Ok(output)
+        Error(Nil) -> Error(files.Failed)
+      })
+    }),
+  )
+}
+
+/// Files with programs: each command, and what it prints or why it gave no
+/// answer. A command that starts in a folder that is not the root is
+/// "(<folder>) <words>".
+pub fn files_and_runs(
+  content: List(#(String, String)),
+  runs: List(#(String, Result(String, RunFault))),
+) -> Files {
+  Files(..files(content), run: fn(folder, words) {
+    case list.key_find(runs, asked(folder, words)) {
+      Ok(answer) -> answer
+      Error(Nil) -> panic as { "a run of " <> asked(folder, words) }
     }
   })
+}
+
+/// A command as the fakes name it: its words, after its folder when it is
+/// not the root.
+fn asked(folder: String, words: List(String)) -> String {
+  case folder == files.root {
+    True -> string.join(words, " ")
+    False -> "(" <> folder <> ") " <> string.join(words, " ")
+  }
 }
 
 /// Files where git gives these answers, each one for its words, and no other

@@ -51,7 +51,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/findings/2026-12-02-status-message.md exists already. Add to it, or use a different slug.",
+            "FAIL  docs/findings/2026-12-02-status-message.md exists already. Add to it, or use a different name.",
           )
           |> or_fail_with("a finding that exists should stay")
         },
@@ -72,7 +72,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Use: emrys finding new <slug>. The slug is lower case words with hyphens, for example: status-message-unclear",
+            "FAIL  Use: emrys finding new <name>. The name is lower case words with hyphens, for example: status-message-unclear",
           )
           |> or_fail_with("the person should see the form of a slug")
         },

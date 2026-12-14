@@ -1,5 +1,5 @@
 ok    docs/briefs/x.md: accepted -> specified
-      This status is the decision of the Product Owner, after reading the stubs (emrys feature pending <feature>).
+      This status is the decision of the Product Owner, after reading the stubs (emrys spec list <feature> --pending).
       An agent types it only on their explicit word, and names them in the commit.
       Next: a person approves and merges the planning pull request. Code starts after that merge.
 exit code 0

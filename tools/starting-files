@@ -18,20 +18,42 @@ const read = (path) => readFileSync(join(root, path), "utf8").replaceAll("\r\n",
 // A feature map with no feature. It has no file in this repository: its map
 // is not empty.
 const map = `# The Feature Map: what we build, and in which order. Each feature has an id, a name, an
-# outcome, a horizon (now, next, later or shipped), and the ids of the features that it comes
-# after. emrys map check says what is wrong.
+# outcome, a horizon (now, next, later, shipped, built or dropped), and the ids of the
+# features that it comes after. emrys map check says what is wrong.
 features: []
 `;
 
 // The instructions file of an agent in a new root. It has no file in this
 // repository: its AGENTS.md describes this repository. The text for an agent
 // itself is what `emrys help --agent` prints, at the version that is installed.
-const agents = `# Agent instructions
-
-This repository uses emrys, a process where agents type and people approve.
+//
+// emrys owns the lines between the two marks, and \`emrys agents sync\` writes
+// them again (engine record 0044). The text of a team is outside them.
+const agentsTitle = "# Agent instructions\n";
+const agentsSentences = `This repository uses emrys, a process where agents type and people approve.
 
 Before the first command of emrys, run \`emrys help --agent\`, and read what it prints. Do not guess a command or an option.
 `;
+// The rules say when an agent uses emrys. They name no form of a command
+// that \`emrys help --agent\` does not print (feature record init/0002).
+const agentsRules = `- **New or changed behavior starts with a brief, not with code.** Use the skill emrys-brief. Write no code for it before its brief has the status \`specified\`.
+- **A defect, or a change with no new behavior, needs no brief.**
+- **To continue work, ask emrys.** Run \`emrys brief next <name>\`, or \`emrys map next\` with no name, and do what it prints.
+- **Read the skill of a step before you do the step.** Each skill ends with one question for a person. Stop there.
+- **A person decides, and you type.** Type a status, a non-goal or an approval only on the explicit word of that person, and name them.
+- **Run \`emrys check\` after each small step.** Do not continue with a failed check.
+- **When a command, a skill or a rule is wrong, record a finding** with \`emrys finding new <name>\`. Do not go around it.
+`;
+const agentsSection = `<!-- emrys:start -->
+<!-- emrys writes this section again: run "emrys agents sync". Write your own text outside it. -->
+## emrys
+
+${agentsSentences}
+${agentsRules}<!-- emrys:end -->
+`;
+const agents = `${agentsTitle}\n${agentsSection}`;
+// The whole file that emrys init wrote before the marks existed.
+const agentsBeforeTheMarks = `${agentsTitle}\n${agentsSentences}`;
 
 // Each line "NAME=value" becomes "# NAME=": emrys knows no value of a team.
 const settings = (text) =>
@@ -59,6 +81,8 @@ ${[
   constant("report", "templates/report.html", read("templates/report.html")),
   constant("settings", "tools/settings.env, with each setting and no value.", settings(read("tools/settings.env"))),
   constant("agents", "AGENTS.md, which names the instructions that emrys prints.", agents),
+  constant("agents_section", "The section of AGENTS.md that emrys owns, with its two marks (engine record 0044).", agentsSection),
+  constant("agents_before_the_marks", "The AGENTS.md that emrys init wrote before the marks existed.", agentsBeforeTheMarks),
 ].join("\n")}`;
 writeFileSync(join(root, "app", "src", "emrys", "starting_files.gleam"), text);
 console.log("starting-files: ok, app/src/emrys/starting_files.gleam");

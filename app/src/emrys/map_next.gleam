@@ -3,7 +3,7 @@
 //// of work can add its own (product record 0001).
 
 import emrys/brief.{type Brief}
-import emrys/feature_map.{type Area, type Feature, Now, Shipped}
+import emrys/feature_map.{type Area, type Feature, Now}
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
@@ -91,10 +91,12 @@ fn line(
   }
 }
 
-/// The features that it comes after and that are not shipped. One that is not
-/// in the map is not shipped.
+/// The features that it comes after and whose code does not work yet: not
+/// shipped and not built. One that is not in the map does not work.
 fn not_shipped(feature: Feature, features: List(Feature)) -> List(String) {
   list.filter(feature_map.after_all(feature, features), fn(id) {
-    !list.any(features, fn(other) { other.id == id && other.horizon == Shipped })
+    !list.any(features, fn(other) {
+      other.id == id && feature_map.works(other.horizon)
+    })
   })
 }

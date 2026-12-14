@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // skills: write app/src/emrys/skill_texts.gleam, the texts of the skills of
 // emrys, from .agents/skills/emrys-<name>/SKILL.md (engine record 0024).
-// `emrys install` writes them from that module: the package of npm is one
+// `emrys skills install` writes them from that module: the package of npm is one
 // file. Run it after each change of a skill. A unit test fails when the
 // module and the files differ.
 //
@@ -11,8 +11,13 @@ const { readFileSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const root = join(__dirname, "..");
-// The order of the work, then emrys-discover and emrys-survey, which are not steps of a brief.
-const names = ["emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement", "emrys-close", "emrys-fast-forward", "emrys-discover", "emrys-survey"];
+// The order of the work, then emrys-discover, emrys-survey and emrys-recover, which are not steps of a brief.
+const names = ["emrys-brief", "emrys-plan", "emrys-specify", "emrys-implement", "emrys-close", "emrys-fast-forward", "emrys-discover", "emrys-survey", "emrys-recover"];
+
+// The names that a version of emrys shipped, and that this version no longer
+// has: emrys skills sync removes them (engine record 0043). When you remove
+// or rename a skill, add its old name here.
+const retired = [];
 
 const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
 const entries = names.map((name) => {
@@ -25,6 +30,10 @@ const text = `//// The texts of the skills of emrys, by name, in the order of th
 
 pub const all = [
 ${entries.join("")}]
+
+/// The names that a version of emrys shipped, and that this version no longer
+/// has (engine record 0043).
+pub const retired: List(String) = [${retired.map(quoted).join(", ")}]
 `;
 writeFileSync(join(root, "app", "src", "emrys", "skill_texts.gleam"), text);
 console.log("skills: ok, app/src/emrys/skill_texts.gleam");

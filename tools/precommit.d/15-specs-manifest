@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# A step of tools/precommit. It runs from the repository root and fails with a non-zero exit.
+# specs/manifest.toml locks the version of emrys that app/gleam.toml gives. A build on this
+# computer can pass with an old lock, and a fresh checkout then fails (finding
+# 2026-12-07-the-gate-passes-with-a-stale-specs-manifest).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+app=$(sed -n 's/^version = "\(.*\)"$/\1/p' app/gleam.toml)
+locked=$(sed -n 's/^ *{ name = "emrys", version = "\([^"]*\)".*$/\1/p' specs/manifest.toml)
+if [ -z "$app" ] || [ -z "$locked" ]; then
+  echo "FAIL  The version of emrys is not found in app/gleam.toml or in specs/manifest.toml."
+  exit 1
+fi
+if [ "$app" != "$locked" ]; then
+  echo "FAIL  app/gleam.toml has the version $app, and specs/manifest.toml locks emrys at $locked."
+  echo "      Run: (cd specs && gleam deps update emrys), and commit specs/manifest.toml."
+  exit 1
+fi
+echo "ok    specs/manifest.toml locks emrys at $app, the version of app/gleam.toml"

@@ -80,7 +80,7 @@ pub fn tests() {
         },
       ),
       it(
-        "discovery new client-kickoff, when docs/discovery/client-kickoff.md exists: says \"FAIL  docs/discovery/client-kickoff.md exists already. Add to it, or use a different slug.\", with exit code 1, and the note does not change",
+        "discovery new client-kickoff, when docs/discovery/client-kickoff.md exists: says \"FAIL  docs/discovery/client-kickoff.md exists already. Add to it, or use a different name.\", with exit code 1, and the note does not change",
         fn() {
           cli.run(
             ["discovery", "new", "client-kickoff"],
@@ -93,7 +93,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/discovery/client-kickoff.md exists already. Add to it, or use a different slug.",
+            "FAIL  docs/discovery/client-kickoff.md exists already. Add to it, or use a different name.",
           )
           |> or_fail_with("a note that exists should stay")
         },
@@ -112,14 +112,14 @@ pub fn tests() {
         },
       ),
       it(
-        "discovery list, with no note: says \"No discovery notes yet. Start one with: emrys discovery new <slug>\", with exit code 0",
+        "discovery list, with no note: says \"No discovery notes yet. Start one with: emrys discovery new <name>\", with exit code 0",
         fn() {
           cli.run(["discovery", "list"], files([]))
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "No discovery notes yet. Start one with: emrys discovery new <slug>",
+            "No discovery notes yet. Start one with: emrys discovery new <name>",
           )
           |> or_fail_with("the person should see how to start one")
         },

@@ -1,6 +1,6 @@
 //// The page of the pending specifications, kept in the brief for a Product
 //// Owner (engine record 0035). A developer writes it from the adapters with
-//// `emrys brief pending <name>`; a Product Owner reads it with no tool of a
+//// `emrys brief sync <name>`; a Product Owner reads it with no tool of a
 //// stack. It is the last section of the brief, and each line of the page has
 //// an indent of four spaces, so that a heading of the page is not a section
 //// of the brief.
@@ -19,7 +19,7 @@ import gleam/string
 pub const heading = "## Pending specifications"
 
 const note =
-  "<!-- Written by emrys brief pending, from the adapters, for a Product Owner. Do not edit it: run the command again. -->"
+  "<!-- Written by emrys brief sync, from the adapters, for a Product Owner. Do not edit it: run the command again. -->"
 
 const indent = "    "
 
@@ -104,11 +104,11 @@ pub fn of_feature(
 /// The fault of a brief with no page.
 pub fn missing(found: Brief) -> String {
   brief.path(found)
-  <> " has no page of pending specifications. A developer runs: emrys brief pending "
+  <> " has no page of pending specifications. A developer runs: emrys brief sync "
   <> brief.name(found)
 }
 
-/// `emrys brief pending <name>`: ask the adapters for the page of the feature
+/// `emrys brief sync <name>`: ask the adapters for the page of the feature
 /// of the brief, and write it into the brief.
 pub fn run(files: Files, name: String) -> Result(List(Said), List(Said)) {
   let path = checks.brief_path(name)
@@ -144,7 +144,7 @@ pub fn run(files: Files, name: String) -> Result(List(Said), List(Said)) {
 }
 
 /// A warning for each brief whose page differs from what the adapters give
-/// now: a stub changed after `emrys brief pending`. Only a developer has the
+/// now: a stub changed after `emrys brief sync`. Only a developer has the
 /// adapters to ask. With no names, each brief.
 pub fn stale(files: Files, names: List(String)) -> List(Said) {
   let briefs = case names {
@@ -164,7 +164,7 @@ pub fn stale(files: Files, names: List(String)) -> List(Said) {
           Ok(now) if now != kept ->
             Ok(report.Warned(
               brief.path(found)
-              <> ": its page of pending specifications differs from what the adapters give now. Run: emrys brief pending "
+              <> ": its page of pending specifications differs from what the adapters give now. Run: emrys brief sync "
               <> brief.name(found),
             ))
           _ -> Error(Nil)

@@ -339,6 +339,41 @@ pub fn tests() {
           |> or_fail_with("the approval should not name the owner")
         },
       ),
+      it(
+        "brief advance x --by Bo, for an empty draft that cannot become proposed: gives each fault, with exit code 1, does not write, and makes no commit",
+        fn() {
+          cli.run(
+            ["brief", "advance", "x", "--by", "Bo"],
+            Files(
+              ..files_and_git(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\n",
+                  ),
+                ],
+                [
+                  #("rev-parse --is-inside-work-tree", Ok("true\n")),
+                  #("rev-parse --verify -q main", Ok("abc\n")),
+                  #("rev-parse --abbrev-ref HEAD", Ok("plan/x\n")),
+                  #("rev-parse --verify -q plan/x", Ok("abc\n")),
+                ],
+              ),
+              write: fn(_, _) { panic as "an empty draft must not be written" },
+            ),
+          )
+          |> should
+          |> have_exit_code(1)
+          |> be_a_report()
+          |> be_equal(
+            "FAIL  docs/briefs/x.md cannot become \"proposed\":\n      - \"## Why\" is empty. Write the problem, and why now.\n      - \"## Done when\" is empty. Write one sentence that a person can check.\n      - \"## Goals\" has no item.\n      - \"## Non-goals\" has no item. Write one thing that this change does not do.\n      - \"## Examples from the domain\" has no row with a source. Add one row of real input and expected output.",
+          )
+          |> or_fail_with(
+            "each fault should be given, with no write and no commit",
+          )
+        },
+      ),
     ]),
   )
 }

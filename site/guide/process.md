@@ -32,7 +32,7 @@ accepts it before the code is built on it.
 
 The developer writes the specifications as stubs, and gives the Product
 Owner the page of pending specifications:
-`emrys feature pending <feature>`. The Product Owner reads only the
+`emrys spec list <feature> --pending`. The Product Owner reads only the
 sentences.
 
 **Decision:** the Product Owner sets the brief to `specified`. The plan

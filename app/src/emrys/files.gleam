@@ -19,9 +19,9 @@ pub type Files {
     today: fn() -> String,
     /// Make the folders of a file, and write its text.
     write: fn(String, String) -> Result(Nil, Nil),
-    /// Start a program with its words, at the root and with no shell. What it
-    /// prints, or an error when it ends with a fault.
-    run: fn(List(String)) -> Result(String, Nil),
+    /// Start a program with its words, in a folder from the root ("." for the
+    /// root), with no shell. What it prints, or why it gave no answer.
+    run: fn(String, List(String)) -> Result(String, RunFault),
     /// Start git with these words, at the root. What it printed, or what it
     /// said when it ends with a fault (engine record 0010).
     git: fn(List(String)) -> Result(String, String),
@@ -41,6 +41,17 @@ pub type Files {
     ask: fn(String) -> Result(String, Nil),
   )
 }
+
+/// Why a program gave no answer.
+pub type RunFault {
+  /// The first word of the command is not a program of this computer.
+  NotFound
+  /// The program started, and ended with a fault.
+  Failed
+}
+
+/// The folder of the root, for `run`.
+pub const root = "."
 
 /// The documents "*.md" in a folder, and not in its folders, in the order of
 /// their paths.

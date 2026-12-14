@@ -148,9 +148,9 @@ pub fn ask(files: Files, text: String, question: Question) -> List(String) {
         )
       Command(words) -> {
         let asked = list.append(words, [word(question), link])
-        case files.run(asked) {
+        case files.run(files.root, asked) {
           Ok(_) -> Error(Nil)
-          Error(Nil) -> Ok(refused(tracker.name, link, question, asked))
+          Error(_) -> Ok(refused(tracker.name, link, question, asked))
         }
       }
     }

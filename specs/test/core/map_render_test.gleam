@@ -14,7 +14,7 @@ pub fn tests() {
         "gives a row with A, a, now, \"b,c\", \"x (draft)\" and 0 for the feature \"a\" after \"b\" and \"c\", with its brief \"x\"",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -41,7 +41,7 @@ pub fn tests() {
         "counts 2 records for the feature \"a\", and not the text file or the record in a lower folder",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -64,7 +64,7 @@ pub fn tests() {
       ),
       it("names the maintenance briefs x and y below the table", fn() {
         cli.run(
-          ["map", "render"],
+          ["map", "list"],
           files([
             #(
               "docs/feature-map.yml",
@@ -86,7 +86,7 @@ pub fn tests() {
         "gives one table for each of the areas \"Set up\" and \"Run a change\", under a heading with the name of the area, in the order that the map declares them",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -111,7 +111,7 @@ pub fn tests() {
         "gives a last table \"No area\" for the feature \"a\" that has no area, after the table of the area \"Run a change\"",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -135,7 +135,7 @@ pub fn tests() {
         "gives the line \"Owner: Ana Ruiz\" under the heading \"## Set up\" and before its table, for the area \"set-up\" with the owner Ana Ruiz",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -160,7 +160,7 @@ pub fn tests() {
         "gives no line \"Owner:\" under the heading \"## Run a change\", for an area with no owner",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",
@@ -185,7 +185,7 @@ pub fn tests() {
         "gives the cell After \"c,area:run\" for the feature \"a\" after \"c\" and after the area \"run\"",
         fn() {
           cli.run(
-            ["map", "render"],
+            ["map", "list"],
             files([
               #(
                 "docs/feature-map.yml",

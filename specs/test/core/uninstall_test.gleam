@@ -13,10 +13,10 @@ const settings = #("home/.claude/settings.json", "{}\n")
 
 pub fn tests() {
   describe(
-    "emrys uninstall",
+    "emrys skills remove",
     feature("skills", [
       it(
-        "uninstall, profile and .claude, the eight skills the same as the skills of emrys: removes the eight folders ~/.claude/skills/emrys-<name>, prints one ok line for each removed skill and then a line that names the folder, with exit code 0, and changes nothing outside those eight folders",
+        "skills remove, profile and .claude, the nine skills the same as the skills of emrys: removes the nine folders ~/.claude/skills/emrys-<name>, prints one ok line for each removed skill and then a line that names the folder, with exit code 0, and changes nothing outside those nine folders",
         fn() {
           uninstall([settings, ..skills_in(skills)], "repository", [
             Ok("profile"),
@@ -39,7 +39,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, emrys-brief/SKILL.md different from the skill of emrys: asks \"remove it? (y/N)\"; with y, removes the folder; with n or an empty answer, keeps it, prints \"kept\" for it, and goes on with the next skill; exit code 0",
+        "skills remove, emrys-brief/SKILL.md different from the skill of emrys: asks \"remove it? (y/N)\"; with y, removes the folder; with n or an empty answer, keeps it, prints \"kept\" for it, and goes on with the next skill; exit code 0",
         fn() {
           let own = #(skills <> "/emrys-brief/SKILL.md", "my own brief\n")
           let assert [_, ..others] = skills_in(skills)
@@ -84,7 +84,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, the folder emrys-brief holds another file next to SKILL.md: removes only SKILL.md, keeps the folder and the other file, and says that the folder was kept because it holds other files, with exit code 0",
+        "skills remove, the folder emrys-brief holds another file next to SKILL.md: removes only SKILL.md, keeps the folder and the other file, and says that the folder was kept because it holds other files, with exit code 0",
         fn() {
           let notes = #(skills <> "/emrys-brief/notes.md", "my notes\n")
           let uninstalled =
@@ -114,7 +114,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, no skill of emrys in the chosen folder: removes nothing, says that the folder (named) has no skill of emrys, with exit code 0",
+        "skills remove, no skill of emrys in the chosen folder: removes nothing, says that the folder (named) has no skill of emrys, with exit code 0",
         fn() {
           let other = #(skills <> "/brief/SKILL.md", "another brief\n")
           let uninstalled = uninstall([other], "repository", [Ok("1"), Ok("2")])
@@ -129,7 +129,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, the skills folder is empty after the eight are removed: keeps the empty skills folder and its parents, with exit code 0",
+        "skills remove, the skills folder is empty after the nine are removed: keeps the empty skills folder and its parents, with exit code 0",
         fn() {
           let uninstalled =
             uninstall(skills_in("repository/.agents/skills"), "repository", [
@@ -147,7 +147,7 @@ pub fn tests() {
         },
       ),
       it(
-        "uninstall, an empty answer or the end of input (Ctrl-D) to the question of the place or of the folder: removes nothing, with exit code 1",
+        "skills remove, an empty answer or the end of input (Ctrl-D) to the question of the place or of the folder: removes nothing, with exit code 1",
         fn() {
           let before = skills_in(skills) |> sorted
           [

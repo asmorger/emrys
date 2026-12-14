@@ -112,7 +112,9 @@ pub fn tests() {
         fn() {
           stacks.all(settings.parse("STACKS=go\n"))
           |> should
-          |> be_equal([stacks.Stack("go", "go", "*", stacks.default_form, [])])
+          |> be_equal([
+            stacks.Stack("go", "go", "*", stacks.default_form, [], [], "."),
+          ])
           |> or_fail_with("the defaults of a named stack")
         },
       ),

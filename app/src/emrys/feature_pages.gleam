@@ -52,8 +52,10 @@ fn parts(
           [report.render(Warned(adapter.missing(stack, setting))), ..warnings],
           texts,
         ))
-      Adapter(command:, ..) ->
-        case adapter.ask(files, command, ["render", feature, mode(page)]) {
+      Adapter(command:, folder:, ..) ->
+        case
+          adapter.ask(files, command, folder, ["render", feature, mode(page)])
+        {
           Ok(text) -> Ok(#(warnings, [without_last_lines(text), ..texts]))
           Error(fault) ->
             Error(list.reverse([report.render(Failed(fault)), ..warnings]))
@@ -86,8 +88,8 @@ fn mode(page: Page) -> String {
 /// core. With no engine adapter, the warning of the page is enough.
 fn tests(files: Files, feature: String) -> Result(List(String), List(String)) {
   case adapter.of_tests(files) {
-    Adapter(command:, ..) ->
-      case adapter.ask(files, command, ["render", feature, "tests"]) {
+    Adapter(command:, folder:, ..) ->
+      case adapter.ask(files, command, folder, ["render", feature, "tests"]) {
         Ok(text) ->
           case without_last_lines(text) {
             "" ->
@@ -137,8 +139,8 @@ pub fn has_pending(files: Files, feature: String) -> Result(Bool, String) {
     case found, stack {
       True, _ -> Ok(True)
       False, NoAdapter(..) -> Ok(False)
-      False, Adapter(command:, ..) ->
-        adapter.ask(files, command, ["render", feature, "pending"])
+      False, Adapter(command:, folder:, ..) ->
+        adapter.ask(files, command, folder, ["render", feature, "pending"])
         |> result.map(fn(text) { string.trim(text) != "" })
     }
   })

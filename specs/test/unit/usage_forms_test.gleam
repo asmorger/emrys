@@ -18,10 +18,9 @@ const wrong_forms = [
   ["brief", "close"],
   ["brief", "new"],
   ["brief", "advance"],
-  ["brief", "status"],
-  ["feature", "check"],
-  ["feature", "pending"],
-  ["feature", "specs"],
+  ["brief", "sync"],
+  ["feature", "verify"],
+  ["spec", "list"],
   ["ready", "x"],
   ["spec", "search"],
 ]
@@ -40,11 +39,13 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature specs with no feature: the refusal \"Use: emrys feature specs <feature> [--all]\" on the error stream, exit code 2",
+        "emrys spec list with no feature: the refusal \"Use: emrys spec list <feature> [--all] [--pending]\" on the error stream, exit code 2",
         fn() {
-          cli.run(["feature", "specs"], no_files())
+          cli.run(["spec", "list"], no_files())
           |> should
-          |> be_equal(Refusal("Use: emrys feature specs <feature> [--all]"))
+          |> be_equal(Refusal(
+            "Use: emrys spec list <feature> [--all] [--pending]",
+          ))
           |> or_fail_with("the refusal should not change")
         },
       ),

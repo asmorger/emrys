@@ -584,8 +584,9 @@ pub fn forward_faults(
       Ok(False) -> [
         "The feature \""
         <> feature
-        <> "\" has no pending specification. Write the stubs, and read them with: emrys feature pending "
-        <> feature,
+        <> "\" has no pending specification. Write the stubs, and read them with: emrys spec list "
+        <> feature
+        <> " --pending",
       ]
       Error(fault) -> [fault]
     },
@@ -597,7 +598,7 @@ pub fn forward_faults(
 }
 
 const no_stack_record =
-  "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code."
+  "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <name>), so the architect decides the shape before the code."
 
 fn forward_each(
   work: Work,

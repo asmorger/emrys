@@ -573,7 +573,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: feature \"a\" has the horizon \"\". Use now, next, later, shipped, or dropped.",
+        "docs/feature-map.yml: feature \"a\" has the horizon \"\". Use now, next, later, shipped, built, or dropped.",
       ])
       |> or_fail_with("the horizon () is not correct")
     }),
@@ -594,7 +594,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: feature \"a\" has the horizon \"Now\". Use now, next, later, shipped, or dropped.",
+        "docs/feature-map.yml: feature \"a\" has the horizon \"Now\". Use now, next, later, shipped, built, or dropped.",
       ])
       |> or_fail_with("the horizon (Now) is not correct")
     }),
@@ -615,7 +615,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: feature \"a\" has the horizon \"soon\". Use now, next, later, shipped, or dropped.",
+        "docs/feature-map.yml: feature \"a\" has the horizon \"soon\". Use now, next, later, shipped, built, or dropped.",
       ])
       |> or_fail_with("the horizon (soon) is not correct")
     }),
@@ -636,7 +636,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: feature \"a\" has the horizon \"now \". Use now, next, later, shipped, or dropped.",
+        "docs/feature-map.yml: feature \"a\" has the horizon \"now \". Use now, next, later, shipped, built, or dropped.",
       ])
       |> or_fail_with("the horizon (now ) is not correct")
     }),
@@ -657,7 +657,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: feature \"a\" has the horizon \"done\". Use now, next, later, shipped, or dropped.",
+        "docs/feature-map.yml: feature \"a\" has the horizon \"done\". Use now, next, later, shipped, built, or dropped.",
       ])
       |> or_fail_with("the horizon (done) is not correct")
     }),

@@ -35,7 +35,7 @@ fn repository(
 
 pub fn tests() {
   describe(
-    "feature report, its edges",
+    "report tests, its edges",
     feature("reports", [
       it(
         "the answer is the last line that is not empty: the output of a build before it does not count",
@@ -91,7 +91,7 @@ pub fn tests() {
         "a path with an anchor: emrys checks the file and git without it, and prints it with it",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, engine, #("build/r/index.html", "<html>")],
               [#("e report a", Ok("all\tbuild/r/index.html#feature-a"))],
@@ -107,7 +107,7 @@ pub fn tests() {
       ),
       it("a URL: no file and no question to git", fn() {
         cli.run(
-          ["feature", "report", "a"],
+          ["report", "tests", "a"],
           Files(
             ..files_and_programs([map, engine], [
               #("e report a", Ok("feature\thttp://localhost:5000/a")),
@@ -123,7 +123,7 @@ pub fn tests() {
         "an answer that is not one: FAIL with the line and the form, exit code 1",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository([map, engine], [#("e report a", Ok("done"))], []),
           )
           |> should
@@ -134,7 +134,7 @@ pub fn tests() {
         },
       ),
       it("a feature that is not in the map: FAIL, and no adapter runs", fn() {
-        cli.run(["feature", "report", "b"], repository([map, engine], [], []))
+        cli.run(["report", "tests", "b"], repository([map, engine], [], []))
         |> should
         |> be_equal(Report(
           "FAIL  Feature \"b\" is not in docs/feature-map.yml.",
@@ -143,7 +143,7 @@ pub fn tests() {
       }),
       it("with no feature, the map is not read", fn() {
         cli.run(
-          ["feature", "report"],
+          ["report", "tests"],
           repository([engine], [#("e report", Ok(""))], []),
         )
         |> should
@@ -154,7 +154,7 @@ pub fn tests() {
         "a stack with no adapter: the warning of today, and the next stack still",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, #("tools/settings.env", "CLIENT_ADAPTER='c'\n")],
               [#("c report a", Ok(""))],
@@ -170,7 +170,7 @@ pub fn tests() {
       ),
       it("one stack fails and the next answers: both lines, exit code 1", fn() {
         cli.run(
-          ["feature", "report", "a"],
+          ["report", "tests", "a"],
           repository(
             [
               map,

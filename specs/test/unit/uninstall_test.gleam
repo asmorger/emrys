@@ -12,13 +12,13 @@ const skills = "/home/person/.claude/skills"
 
 pub fn tests() {
   describe(
-    "emrys uninstall, its edges",
+    "emrys skills remove, its edges",
     feature("skills", [
       it(
         "a SKILL.md that cannot be removed: FAIL for it, the next skills still, and exit code 1",
         fn() {
           cli.run(
-            ["uninstall"],
+            ["skills", "remove"],
             Files(..person(), remove: fn(path) {
               case string.contains(path, "emrys-plan") {
                 True -> Error(Nil)
@@ -35,7 +35,8 @@ ok    removed /home/person/.claude/skills/emrys-implement
 ok    removed /home/person/.claude/skills/emrys-close
 ok    removed /home/person/.claude/skills/emrys-fast-forward
 ok    removed /home/person/.claude/skills/emrys-discover
-ok    removed /home/person/.claude/skills/emrys-survey",
+ok    removed /home/person/.claude/skills/emrys-survey
+ok    removed /home/person/.claude/skills/emrys-recover",
           ))
           |> or_fail_with("a SKILL.md that stays should be a FAIL")
         },
@@ -45,9 +46,9 @@ ok    removed /home/person/.claude/skills/emrys-survey",
         fn() {
           let outcome =
             cli.run(
-              ["uninstall"],
+              ["skills", "remove"],
               Files(..person(), remove_folder: fn(path) {
-                case string.ends_with(path, "emrys-survey") {
+                case string.ends_with(path, "emrys-recover") {
                   True -> Error(Nil)
                   False -> Ok(Nil)
                 }
@@ -56,7 +57,7 @@ ok    removed /home/person/.claude/skills/emrys-survey",
           #(last_line(outcome), cli.exit_code(outcome))
           |> should
           |> be_equal(#(
-            "FAIL  could not remove /home/person/.claude/skills/emrys-survey",
+            "FAIL  could not remove /home/person/.claude/skills/emrys-recover",
             1,
           ))
           |> or_fail_with("an empty folder that stays should be a FAIL")
@@ -67,7 +68,7 @@ ok    removed /home/person/.claude/skills/emrys-survey",
         fn() {
           let outcome =
             cli.run(
-              ["uninstall"],
+              ["skills", "remove"],
               Files(..person(), read: fn(path) {
                 case string.contains(path, "emrys-brief") {
                   True -> Ok("my own brief\n")
@@ -84,7 +85,7 @@ ok    removed /home/person/.claude/skills/emrys-survey",
       it("a home folder that ends with /: one / before .claude", fn() {
         let outcome =
           cli.run(
-            ["uninstall"],
+            ["skills", "remove"],
             Files(..person(), home: fn() { "/home/person/" }),
           )
         last_line(outcome)

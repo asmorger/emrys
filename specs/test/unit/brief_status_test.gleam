@@ -1,39 +1,37 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import emrys/cli.{Answer, Refusal, Report}
+import emrys/cli.{Answer, Report}
 import emrys/document
 import emrys/files.{Files}
 import support/files.{files, files_to_write} as _
+import support/status_move
 
 pub fn tests() {
-  describe("brief status", [
-    it("no words", fn() {
-      cli.run(["brief", "status"], files([]))
+  describe("the move of a brief to a status", [
+    it("a line \"Status:\" in the text of the brief stays", fn() {
+      status_move.run(
+        ["x", "proposed"],
+        files_to_write(
+          [
+            #("docs/feature-map.yml", "features: []\n"),
+            #(
+              "docs/briefs/x.md",
+              "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
+            ),
+          ],
+          "docs/briefs/x.md",
+          "# Brief: t\n\nStatus: proposed\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\nStatus: in the text\n",
+        ),
+      )
       |> should
-      |> be_equal(Refusal(
-        "Use: emrys brief status <name> <proposed|accepted|specified>",
+      |> be_equal(Answer(
+        "ok    docs/briefs/x.md: draft -> proposed\n      This status is the decision of the Product Owner. Next: a developer writes Part 2 with the skill emrys-plan.",
       ))
-      |> or_fail_with("no words")
-    }),
-    it("a name only", fn() {
-      cli.run(["brief", "status", "x"], files([]))
-      |> should
-      |> be_equal(Refusal(
-        "Use: emrys brief status <name> <proposed|accepted|specified>",
-      ))
-      |> or_fail_with("a name only")
-    }),
-    it("a word too many", fn() {
-      cli.run(["brief", "status", "x", "proposed", "y"], files([]))
-      |> should
-      |> be_equal(Refusal(
-        "Use: emrys brief status <name> <proposed|accepted|specified>",
-      ))
-      |> or_fail_with("a word too many")
+      |> or_fail_with("only the line of the status should change")
     }),
     it("a map that is not YAML", fn() {
-      cli.run(
-        ["brief", "status", "x", "proposed"],
+      status_move.run(
+        ["x", "proposed"],
         files([
           #("docs/feature-map.yml", "features:\n  - id: a\n    name: A: b\n"),
           #("docs/briefs/x.md", "Status: draft"),
@@ -46,8 +44,8 @@ pub fn tests() {
       |> or_fail_with("a map that is not YAML")
     }),
     it("Windows line endings stay", fn() {
-      cli.run(
-        ["brief", "status", "x", "proposed"],
+      status_move.run(
+        ["x", "proposed"],
         files_to_write(
           [
             #(
@@ -66,8 +64,8 @@ pub fn tests() {
       |> or_fail_with("Windows line endings stay")
     }),
     it("a write that fails", fn() {
-      cli.run(
-        ["brief", "status", "x", "proposed"],
+      status_move.run(
+        ["x", "proposed"],
         Files(
           ..files([
             #(
@@ -83,8 +81,8 @@ pub fn tests() {
       |> or_fail_with("a write that fails")
     }),
     it("a path with backslashes", fn() {
-      cli.run(
-        ["brief", "status", "docs\\briefs\\x.md", "proposed"],
+      status_move.run(
+        ["docs\\briefs\\x.md", "proposed"],
         files_to_write(
           [
             #(

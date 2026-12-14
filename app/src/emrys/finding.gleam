@@ -12,7 +12,7 @@ pub const folder = "docs/findings"
 /// One line for each finding: its status, what it is about, and its file.
 pub fn lines(files: Files) -> List(String) {
   case files.in_folder(files, folder) {
-    [] -> ["No findings yet. Record one with: emrys finding new <slug>"]
+    [] -> ["No findings yet. Record one with: emrys finding new <name>"]
     paths ->
       list.map(paths, fn(path) {
         line(path, files.read(path) |> result.unwrap(""))
@@ -41,13 +41,13 @@ const template = "templates/finding.md"
 pub fn new(files: Files, slug: String) -> Result(#(String, String), String) {
   use <- require(
     feature_map.is_slug(slug),
-    "Use: emrys finding new <slug>. The slug is lower case words with hyphens, for example: status-message-unclear",
+    "Use: emrys finding new <name>. The name is lower case words with hyphens, for example: status-message-unclear",
   )
   let today = files.today()
   let path = folder <> "/" <> today <> "-" <> slug <> ".md"
   use <- require(
     result.is_error(files.read(path)),
-    path <> " exists already. Add to it, or use a different slug.",
+    path <> " exists already. Add to it, or use a different name.",
   )
   use text <- result.map(
     files.read(template)

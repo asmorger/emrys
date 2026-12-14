@@ -1,7 +1,6 @@
 //// The change of the status of a brief to the next one.
 
 import emrys/brief.{type Brief}
-import emrys/checks
 import emrys/feature_map
 import emrys/feature_work.{type Kind}
 import emrys/files.{type Files}
@@ -24,26 +23,6 @@ pub fn moved(change: Change) -> String {
   <> kind.from(change.move)
   <> " -> "
   <> kind.to(change.move)
-}
-
-/// What a person reads after the change: the move, then what the new status
-/// says.
-pub fn lines(change: Change) -> List(String) {
-  [moved(change), ..kind.entered(change.move)]
-}
-
-/// The change, or the lines that stop it.
-pub fn change(
-  files: Files,
-  name: String,
-  new: String,
-) -> Result(Change, List(String)) {
-  let path = checks.brief_path(name)
-  use found <- result.try(
-    brief.read(files, path)
-    |> result.replace_error([path <> " does not exist."]),
-  )
-  of_brief(files, found, new)
 }
 
 /// The change of this brief, which may not be written yet.

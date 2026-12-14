@@ -1,9 +1,10 @@
-//// `emrys install` for the core, with a person who gives these answers and a
+//// `emrys skills install` for the core, with a person who gives these answers and a
 //// new folder on the disk (engine record 0024).
 
 import emrys/cli
 import emrys/files.{Files}
 import emrys/skill_texts
+import emrys/skills_sync
 import gleam/list
 import gleam/result
 import gleam/string
@@ -24,7 +25,7 @@ pub type Installed {
   )
 }
 
-/// Run `emrys install` in a new folder that holds these files. The home folder
+/// Run `emrys skills install` in a new folder that holds these files. The home folder
 /// of the person is `home`, and the current folder is `here`. Each answer is
 /// a line, or Error(Nil) for the end of input. The run must use each answer.
 pub fn install(
@@ -32,17 +33,48 @@ pub fn install(
   here: String,
   answers: List(Result(String, Nil)),
 ) -> Installed {
-  run(["install"], before, here, answers).0
+  run(cli.run(["skills", "install"], _), before, here, answers).0
 }
 
-/// The same for `emrys uninstall`, which removes files and folders on the disk
+/// The same for `emrys skills sync` with these words after it. It asks no
+/// question (engine record 0043).
+pub fn sync(
+  before: List(#(String, String)),
+  here: String,
+  words: List(String),
+) -> Installed {
+  run(cli.run(["skills", "sync", ..words], _), before, here, []).0
+}
+
+/// `emrys skills sync` with no option, for these skills of a version: the
+/// retired names of this version are an empty list.
+pub fn sync_of(
+  before: List(#(String, String)),
+  here: String,
+  skills: skills_sync.Skills,
+) -> Installed {
+  run(
+    fn(files) {
+      case skills_sync.sync(files, skills_sync.Found, skills) {
+        skills_sync.Synced(text:) -> cli.Answer(text)
+        skills_sync.Failed(text:) -> cli.Report(text)
+      }
+    },
+    before,
+    here,
+    [],
+  ).0
+}
+
+/// The same for `emrys skills remove`, which removes files and folders on the disk
 /// (engine record 0025).
 pub fn uninstall(
   before: List(#(String, String)),
   here: String,
   answers: List(Result(String, Nil)),
 ) -> Uninstalled {
-  let #(installed, folders) = run(["uninstall"], before, here, answers)
+  let #(installed, folders) =
+    run(cli.run(["skills", "remove"], _), before, here, answers)
   Uninstalled(
     seen: installed.seen,
     text: installed.text,
@@ -52,7 +84,7 @@ pub fn uninstall(
   )
 }
 
-/// What `emrys uninstall` did: as `Installed`, and each folder after the run,
+/// What `emrys skills remove` did: as `Installed`, and each folder after the run,
 /// also an empty one.
 pub type Uninstalled {
   Uninstalled(
@@ -65,7 +97,7 @@ pub type Uninstalled {
 }
 
 fn run(
-  words: List(String),
+  act: fn(files.Files) -> cli.Outcome,
   before: List(#(String, String)),
   here: String,
   answers: List(Result(String, Nil)),
@@ -76,8 +108,7 @@ fn run(
   put("answers", answers)
   put("seen", "")
   let outcome =
-    cli.run(
-      words,
+    act(
       Files(
         ..test_files.files([]),
         read: fn(path) { simplifile.read(path) |> result.replace_error(Nil) },
@@ -208,7 +239,7 @@ fn put(key: String, value: a) -> Nil
 @external(erlang, "install_ffi", "get")
 fn get(key: String) -> Result(a, Nil)
 
-/// The first question of `emrys uninstall`, with its choices.
+/// The first question of `emrys skills remove`, with its choices.
 pub const where_are =
   "Where are the skills?
   1  profile  your home folder, for each of your projects

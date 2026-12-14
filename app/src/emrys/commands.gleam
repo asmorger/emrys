@@ -3,8 +3,6 @@
 //// The list of `emrys help`, the help of one command or group, each "Use:"
 //// refusal, the nearest command and the OpenCLI document come from it.
 
-import emrys/feature_work
-import emrys/kind
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -13,39 +11,41 @@ import gleam/string
 
 /// One command of the table. `cli.gleam` gives each one its handler.
 pub type Id {
+  AgentsSync
   BriefAdvance
   BriefCheck
   BriefClose
   BriefNew
   BriefNext
-  BriefPending
-  BriefStatus
+  BriefSync
   Check
   Context
-  CycleReport
   DiscoveryList
   DiscoveryNew
-  FeatureCheck
-  FeaturePending
-  FeatureReport
-  FeatureSpecs
+  FeatureVerify
   FindingList
   FindingNew
   FoundationList
   FoundationNew
   Help
   Init
-  Install
   MapCheck
+  MapList
   MapNext
-  MapRender
   Ready
   RecordCheck
   RecordNew
+  ReportCycle
+  ReportTests
   Role
+  SkillsInstall
+  SkillsRemove
+  SkillsSync
   SpecCheck
+  SpecList
   SpecSearch
-  Uninstall
+  StackInstall
+  StackNew
   Version
 }
 
@@ -107,7 +107,16 @@ pub type Command {
 
 /// A first word that has commands below it.
 pub type Group {
-  Group(word: String, description: String)
+  Group(word: String, description: String, alone: Alone)
+}
+
+/// What the first word of a group gives with no other word.
+pub type Alone {
+  /// The help of the group, as an answer.
+  HelpOfGroup
+  /// A refusal with the form of each command of the group: the word alone
+  /// changes the repository in no way that a person can choose.
+  FormsOfGroup
 }
 
 pub const title =
@@ -125,15 +134,18 @@ pub const exit_codes = [
 pub const help_flags = ["--help", "-h"]
 
 pub const groups = [
-  Group("brief", "start and follow a brief"),
-  Group("cycle", "the report of a cycle"),
-  Group("discovery", "the requests before they are features"),
-  Group("feature", "the specifications of a feature"),
-  Group("finding", "the findings of the trial"),
-  Group("foundation", "the checklists of the foundation"),
-  Group("map", "the Feature Map"),
-  Group("record", "the records of reasons"),
-  Group("spec", "the specification files"),
+  Group("agents", "the instructions for an agent, in AGENTS.md", HelpOfGroup),
+  Group("brief", "start and follow a brief", HelpOfGroup),
+  Group("discovery", "the requests before they are features", HelpOfGroup),
+  Group("feature", "a feature and the map", HelpOfGroup),
+  Group("finding", "the findings of the trial", HelpOfGroup),
+  Group("foundation", "the checklists of the foundation", HelpOfGroup),
+  Group("map", "the Feature Map", HelpOfGroup),
+  Group("record", "the records of reasons", HelpOfGroup),
+  Group("report", "the reports for a person, by kind", HelpOfGroup),
+  Group("skills", "the skills of emrys for your agent", HelpOfGroup),
+  Group("spec", "the specifications", HelpOfGroup),
+  Group("stack", "the stacks of the specifications", FormsOfGroup),
 ]
 
 fn required(name: String, description: String) -> Argument {
@@ -156,17 +168,23 @@ const brief_name = "The name of the brief: docs/briefs/<name>.md."
 
 const feature_id = "The id of a feature in docs/feature-map.yml."
 
-/// The statuses that `emrys brief status` can set: each status of a feature,
-/// after the first.
-pub fn statuses() -> List(String) {
-  list.drop(kind.names(feature_work.shape()), 1)
-}
-
 pub const levels = ["product", "engine", "client", "area", "feature"]
 
 /// The table, in the order of the list of `emrys help`.
 pub fn all() -> List(Command) {
   [
+    Command(
+      AgentsSync,
+      ["agents", "sync"],
+      [],
+      [],
+      [
+        "Write again the section of AGENTS.md that emrys owns,",
+        "between its two marks. No other line of the file changes.",
+      ],
+      "emrys agents sync",
+      ShowForm,
+    ),
     Command(
       BriefAdvance,
       ["brief", "advance"],
@@ -232,34 +250,15 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
-      BriefPending,
-      ["brief", "pending"],
+      BriefSync,
+      ["brief", "sync"],
       [required("name", brief_name)],
       [],
       [
         "Write the pending specifications of the feature into",
         "the brief, for a Product Owner. A developer runs it.",
       ],
-      "emrys brief pending help-for-agents",
-      ShowForm,
-    ),
-    Command(
-      BriefStatus,
-      ["brief", "status"],
-      [
-        required("name", brief_name),
-        Argument(
-          "status",
-          "status",
-          One,
-          statuses(),
-          "The next status of the brief.",
-          AName,
-        ),
-      ],
-      [],
-      ["Change the status of a brief to the next one."],
-      "emrys brief status help-for-agents proposed",
+      "emrys brief sync help-for-agents",
       ShowForm,
     ),
     Command(
@@ -300,15 +299,6 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
-      CycleReport,
-      ["cycle", "report"],
-      [],
-      [],
-      ["Write the report of the cycle since the last report."],
-      "emrys cycle report",
-      NotACommand,
-    ),
-    Command(
       DiscoveryList,
       ["discovery", "list"],
       [],
@@ -321,7 +311,7 @@ pub fn all() -> List(Command) {
       DiscoveryNew,
       ["discovery", "new"],
       [
-        required("slug", "The request, in lower case words with hyphens."),
+        required("name", "The request, in lower case words with hyphens."),
       ],
       [],
       ["Create a discovery note from the template."],
@@ -329,50 +319,12 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
-      FeatureCheck,
-      ["feature", "check"],
+      FeatureVerify,
+      ["feature", "verify"],
       [required("feature", feature_id)],
       [],
       ["Compare the results of a feature with the map."],
-      "emrys feature check usage",
-      ShowForm,
-    ),
-    Command(
-      FeaturePending,
-      ["feature", "pending"],
-      [required("feature", feature_id)],
-      [],
-      ["Print the specifications with no code."],
-      "emrys feature pending usage",
-      ShowForm,
-    ),
-    Command(
-      FeatureReport,
-      ["feature", "report"],
-      [
-        optional(
-          "feature",
-          "The id of a feature in docs/feature-map.yml. With none, the whole run.",
-        ),
-      ],
-      [],
-      [
-        "Make the report of each test tool, and print where it is.",
-        "With no feature, the report of the whole run.",
-      ],
-      "emrys feature report usage",
-      ShowForm,
-    ),
-    Command(
-      FeatureSpecs,
-      ["feature", "specs"],
-      [required("feature", feature_id)],
-      [Flag("--all", None, False, "Also the tests and the recorded cases.")],
-      [
-        "Print all specifications of a feature. With --all,",
-        "also its tests and recorded cases.",
-      ],
-      "emrys feature specs usage --all",
+      "emrys feature verify usage",
       ShowForm,
     ),
     Command(
@@ -388,7 +340,7 @@ pub fn all() -> List(Command) {
       FindingNew,
       ["finding", "new"],
       [
-        required("slug", "What happened, in lower case words with hyphens."),
+        required("name", "What happened, in lower case words with hyphens."),
       ],
       [],
       ["Create a finding from the template."],
@@ -407,9 +359,12 @@ pub fn all() -> List(Command) {
     Command(
       FoundationNew,
       ["foundation", "new"],
-      [required("level", "project, or a stack of the settings.")],
+      [required("stack", "A stack of the settings, or project.")],
       [],
-      ["Create the foundation checklist of a level from its template."],
+      [
+        "Create the foundation checklist of the project, or of",
+        "a stack, from its template.",
+      ],
       "emrys foundation new project",
       ShowForm,
     ),
@@ -443,24 +398,21 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
-      Install,
-      ["install"],
-      [],
-      [],
-      [
-        "Write the skills of emrys for your agent. It asks",
-        "where, and which folder structure.",
-      ],
-      "emrys install",
-      NotACommand,
-    ),
-    Command(
       MapCheck,
       ["map", "check"],
       [],
       [],
       ["Check the Feature Map."],
       "emrys map check",
+      NotACommand,
+    ),
+    Command(
+      MapList,
+      ["map", "list"],
+      [],
+      [],
+      ["Print the map as a table."],
+      "emrys map list",
       NotACommand,
     ),
     Command(
@@ -473,20 +425,15 @@ pub fn all() -> List(Command) {
       NotACommand,
     ),
     Command(
-      MapRender,
-      ["map", "render"],
-      [],
-      [],
-      ["Print the map as a table."],
-      "emrys map render",
-      NotACommand,
-    ),
-    Command(
       Ready,
       ["ready"],
       [],
       [],
-      ["Check the conditions of the repository."],
+      [
+        "Check that the foundation is in place: the",
+        "specifications, the adapters, the stack records, and",
+        "the gate.",
+      ],
       "emrys ready",
       ShowForm,
     ),
@@ -511,15 +458,41 @@ pub fn all() -> List(Command) {
           "The level of the record.",
           AName,
         ),
-        required("slug", "The reason, in lower case words with hyphens."),
         optional(
           "id",
           "The id of the feature or of the area. Only with the level feature or area.",
         ),
+        required("name", "The reason, in lower case words with hyphens."),
       ],
       [],
       ["Create a record from the template."],
       "emrys record new engine one-table-of-commands",
+      ShowForm,
+    ),
+    Command(
+      ReportCycle,
+      ["report", "cycle"],
+      [],
+      [],
+      ["Write the report of the cycle since the last report."],
+      "emrys report cycle",
+      NotACommand,
+    ),
+    Command(
+      ReportTests,
+      ["report", "tests"],
+      [
+        optional(
+          "feature",
+          "The id of a feature in docs/feature-map.yml. With none, the whole run.",
+        ),
+      ],
+      [],
+      [
+        "Make the report of each test tool, and print where it is.",
+        "With no feature, the report of the whole run.",
+      ],
+      "emrys report tests usage",
       ShowForm,
     ),
     Command(
@@ -544,6 +517,57 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
+      SkillsInstall,
+      ["skills", "install"],
+      [],
+      [],
+      [
+        "Write the skills of emrys for your agent. It asks",
+        "where, and which folder structure.",
+      ],
+      "emrys skills install",
+      NotACommand,
+    ),
+    Command(
+      SkillsRemove,
+      ["skills", "remove"],
+      [],
+      [],
+      [
+        "Remove the skills of emrys. It asks where, and which",
+        "folder structure. emrys itself stays installed.",
+      ],
+      "emrys skills remove",
+      NotACommand,
+    ),
+    Command(
+      SkillsSync,
+      ["skills", "sync"],
+      [],
+      [
+        Flag(
+          "--place",
+          Some("place"),
+          False,
+          "Where the folder of the skills is: profile, your home folder, or project, the current folder. Give it with --structure.",
+        ),
+        Flag(
+          "--structure",
+          Some("structure"),
+          False,
+          "The folder structure: agents, for .agents/skills, or claude, for .claude/skills. Give it with --place.",
+        ),
+      ],
+      [
+        "Write the skills of emrys again, with no question, in",
+        "each folder that has them. It replaces a skill that",
+        "differs, and removes a skill that emrys no longer has.",
+        "With --place and --structure, in that one folder.",
+      ],
+      "emrys skills sync",
+      ShowForm,
+    ),
+    Command(
       SpecCheck,
       ["spec", "check"],
       [],
@@ -551,6 +575,22 @@ pub fn all() -> List(Command) {
       ["Check the feature id of each specification file."],
       "emrys spec check",
       NotACommand,
+    ),
+    Command(
+      SpecList,
+      ["spec", "list"],
+      [required("feature", feature_id)],
+      [
+        Flag("--all", None, False, "Also the tests and the recorded cases."),
+        Flag("--pending", None, False, "Only the specifications with no code."),
+      ],
+      [
+        "Print all specifications of a feature. With --all,",
+        "also its tests and recorded cases. With --pending,",
+        "only the specifications with no code.",
+      ],
+      "emrys spec list usage --all",
+      ShowForm,
     ),
     Command(
       SpecSearch,
@@ -562,16 +602,31 @@ pub fn all() -> List(Command) {
       ShowForm,
     ),
     Command(
-      Uninstall,
-      ["uninstall"],
+      StackInstall,
+      ["stack", "install"],
+      [required("name", "The name of a stack in the settings.")],
       [],
-      [],
+      ["Install the tools of a stack, with its install command."],
+      "emrys stack install api",
+      ShowForm,
+    ),
+    Command(
+      StackNew,
+      ["stack", "new"],
       [
-        "Remove the skills of emrys. It asks where, and which",
-        "folder structure. emrys itself stays installed.",
+        required(
+          "name",
+          "The name of the new stack: small letters, digits and \"-\".",
+        ),
+        required(
+          "template",
+          "The template of its test tool: bobcat, serenity-js or dream_test.",
+        ),
       ],
-      "emrys uninstall",
-      NotACommand,
+      [],
+      ["Add a stack from the template of its test tool."],
+      "emrys stack new api bobcat",
+      ShowForm,
     ),
     Command(
       Version,
@@ -583,6 +638,74 @@ pub fn all() -> List(Command) {
       NotACommand,
     ),
   ]
+}
+
+/// A name that a command had before (engine record 0042). It is not a
+/// command: its words refuse, and the refusal names what replaced it.
+pub type Former {
+  Former(words: List(String), fate: Fate)
+}
+
+/// What came of a former name. `shown` is the new form, after "emrys ".
+pub type Fate {
+  /// The command has these new words.
+  RenamedTo(id: Id, shown: String)
+  /// The command is removed, and another one does its work.
+  RemovedFor(id: Id, shown: String)
+}
+
+/// The former names, in the order of the list of `emrys help`.
+pub fn formers() -> List(Former) {
+  [
+    renamed(["brief", "pending"], BriefSync),
+    Former(
+      ["brief", "status"],
+      RemovedFor(BriefAdvance, "brief advance <name> --by <person>"),
+    ),
+    renamed(["cycle", "report"], ReportCycle),
+    renamed(["feature", "check"], FeatureVerify),
+    Former(
+      ["feature", "pending"],
+      RenamedTo(SpecList, "spec list <feature> --pending"),
+    ),
+    renamed(["feature", "report"], ReportTests),
+    renamed(["feature", "specs"], SpecList),
+    renamed(["install"], SkillsInstall),
+    renamed(["map", "render"], MapList),
+    renamed(["stack", "add"], StackNew),
+    renamed(["uninstall"], SkillsRemove),
+  ]
+}
+
+/// A former name whose new form is the words of its command.
+fn renamed(words: List(String), id: Id) -> Former {
+  Former(words, RenamedTo(id, string.join(find(id).words, " ")))
+}
+
+/// The former name that these words start with.
+pub fn former(words: List(String)) -> Result(Former, Nil) {
+  list.find(formers(), fn(former) {
+    list.take(words, list.length(former.words)) == former.words
+  })
+}
+
+/// The refusal of a former name: the new form, and where its help is.
+pub fn former_text(former: Former) -> String {
+  let old = "\"emrys " <> string.join(former.words, " ") <> "\""
+  let #(said, id) = case former.fate {
+    RenamedTo(id:, shown:) -> #(
+      old <> " has a new name: \"emrys " <> shown <> "\".",
+      id,
+    )
+    RemovedFor(id:, shown:) -> #(
+      old <> " is removed. Use \"emrys " <> shown <> "\".",
+      id,
+    )
+  }
+  said
+  <> " Run \"emrys help "
+  <> string.join(find(id).words, " ")
+  <> "\" to see its form."
 }
 
 /// The command of these words.
@@ -605,7 +728,7 @@ pub fn form(command: Command) -> String {
 }
 
 /// The refusal of a command whose form is wrong, with the values that a
-/// placeholder accepts: `Use: emrys record new <product|...> <slug> [feature]`.
+/// placeholder accepts: `Use: emrys record new <product|...> [id] <name>`.
 pub fn use_form(id: Id) -> String {
   let command = find(id)
   [
@@ -700,6 +823,13 @@ pub fn group(words: List(String)) -> Result(Group, Nil) {
     [word] -> list.find(groups, fn(group) { group.word == word })
     _ -> Error(Nil)
   }
+}
+
+/// The refusal of a group alone: the form of each of its commands.
+pub fn forms_of_group(group: Group) -> String {
+  below([group.word])
+  |> list.map(fn(command) { use_form(command.id) })
+  |> string.join("\n")
 }
 
 /// The help of a group: its commands, in the form of the list.
@@ -899,7 +1029,7 @@ pub fn agent_text() -> String {
     [
       "",
       "Only \"emrys help --json\" answers in JSON. Each other command answers in text.",
-      "When a command or a skill does not work, run \"emrys finding new <slug>\".",
+      "When a command or a skill does not work, run \"emrys finding new <name>\".",
     ],
   ]
   |> list.flatten

@@ -44,7 +44,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 
 ## Before you start
 
-1. Run `emrys map render`. Find the feature of this change. If it is
+1. Run `emrys map list`. Find the feature of this change. If it is
    not in `docs/feature-map.yml`, ask the Product Owner to add it.
 2. Run `emrys brief new <name> <feature>`. A fast-forward starts from
    a new brief with the status "draft".
@@ -68,7 +68,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 4. Run `tools/precommit`. Correct each fault.
 5. Run `emrys brief check <name>`. It warns "Part 2 has text at
    draft". On this route that warning is expected: say so.
-6. Run `emrys brief pending <name>` last, after each change of a stub.
+6. Run `emrys brief sync <name>` last, after each change of a stub.
    It writes the pending specifications into the brief, where the
    fast-forward of a Product Owner with no tool of a stack finds them
    (engine record 0035). For a Product Owner it refuses: a developer
@@ -78,7 +78,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    - The rows, each with its expected result and its source.
    - The review triggers, and the record when "Architecture" is yes.
    - The load that `emrys brief check` printed.
-   - The pending specifications that `emrys feature pending <feature>`
+   - The pending specifications that `emrys spec list <feature> --pending`
      prints, as a list, and each sentence that you changed, with the
      old and the new words.
 
@@ -130,5 +130,5 @@ emrys-implement now. If not, stop and give them that line.
 ## If a step does not work
 
 The process can be wrong. If a command, this skill, or the template is
-wrong or unclear, run `emrys finding new <slug>` and write what
+wrong or unclear, run `emrys finding new <name>` and write what
 happened.

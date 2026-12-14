@@ -7,11 +7,22 @@ instructions file, and one skill for each step of the process.
 
 `AGENTS.md`, at the root of the repository, is the first file that an
 agent reads. It describes the repository, the process, the commands and
-the rules. `emrys init` writes a short one, which sends an agent to
-`emrys help --agent`: the commands and the rule of the process, as the
-installed emrys prints them
+the rules. `emrys init` writes a short one. It sends an agent to
+`emrys help --agent`, the commands and the rule of the process as the
+installed emrys prints them, and it gives seven rules that say when an
+agent uses emrys: for example, that new behavior starts with a brief,
+and not with code
 ([Start a repository with emrys](/reference/features/init),
-[Commands](/reference/commands)). The most important rules:
+[Commands](/reference/commands)).
+
+emrys owns one section of `AGENTS.md`: the lines from
+`<!-- emrys:start -->` to `<!-- emrys:end -->`. Write your own text
+outside these two marks. After an update of emrys, run `emrys agents
+sync`: it writes the section again, also when you changed it, and it
+changes no other line. If your file has no section, the command adds it
+at the end.
+
+The most important rules:
 
 - **Agents type, people approve.** An agent types a decision only on the
   explicit word of the person who owns it, and names that person in the
@@ -26,10 +37,10 @@ installed emrys prints them
 ## The skills
 
 One skill for each step. Each skill ends at the point where a person
-decides, with the one question of that decision. `emrys install` writes
+decides, with the one question of that decision. `emrys skills install` writes
 them into your profile or the current folder, in `.agents/skills/` or in
 `.claude/skills/` for Claude Code. Their names start with `emrys-`, so
-that they do not collide with other skills. `emrys uninstall` removes
+that they do not collide with other skills. `emrys skills remove` removes
 them again, and only them. Claude Code, Codex and Pi can also install
 them as a plugin, from the package of npm
 ([Install in your harness](/guide/harnesses)).
@@ -37,7 +48,7 @@ them as a plugin, from the package of npm
 Each skill sends the agent to `emrys help --agent` before its first
 command, so that the agent asks the installed emrys and does not guess. A
 new version of the skills reaches each repository at its next
-`emrys install`. The skills of the Product Owner, `emrys-brief`,
+`emrys skills install`. The skills of the Product Owner, `emrys-brief`,
 `emrys-fast-forward` and `emrys-discover`, show the brief formatted for
 reading and say a result in plain words, with no command and no word of
 git ([Skills that speak plainly](/reference/features/plain-skills)).
@@ -55,6 +66,7 @@ of a brief with more than 25 words. The warning stops no command.
 | Fast-forward | `emrys-fast-forward` | A request from the Product Owner, who asks for this route | One review of the brief, the plan and the page of pending specifications |
 | Discover | `emrys-discover` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
 | Survey | `emrys-survey` | An upstream source of requirements that has a structure | The question "Is this survey correct?", for the person who knows the source |
+| Recover | `emrys-recover` | One part of a codebase that existed before emrys, such as an aggregate or a page | The question "Which candidates enter the map, and is each sentence what the code must do?", for the Product Owner |
 
 ## The fast-forward
 

@@ -20,7 +20,7 @@ pub fn tests() {
         "says \"3 passed, 0 failed, 0 pending\" and \"ok\" for a feature that is now, with three passed specifications",
         fn() {
           cli.run(
-            ["feature", "check", "a"],
+            ["feature", "verify", "a"],
             files_and_programs([map, settings], [
               #("e results a", Ok("passed\tone\npassed\ttwo\n")),
               #("c results a", Ok("passed\tthree\n")),
@@ -39,7 +39,7 @@ pub fn tests() {
         "says that feature \"s\" is shipped and 2 of its specifications fail, with each one by its stack and name, and exit code 1",
         fn() {
           cli.run(
-            ["feature", "check", "s"],
+            ["feature", "verify", "s"],
             files_and_programs([map, settings], [
               #("e results s", Ok("passed\tone\nfailed\ttwo\n")),
               #("c results s", Ok("failed\tthree\n")),
@@ -58,7 +58,7 @@ pub fn tests() {
         "says that feature \"a\" has 1 pending specifications and no brief, with exit code 1",
         fn() {
           cli.run(
-            ["feature", "check", "a"],
+            ["feature", "verify", "a"],
             files_and_programs([map, settings], [
               #("e results a", Ok("pending\tone\n")),
               #("c results a", Ok("passed\ttwo\n")),
@@ -77,7 +77,7 @@ pub fn tests() {
         "says that a shipped feature has no specification, with exit code 1",
         fn() {
           cli.run(
-            ["feature", "check", "s"],
+            ["feature", "verify", "s"],
             files_and_programs([map, settings], [
               #("e results s", Ok("")),
               #("c results s", Ok("")),

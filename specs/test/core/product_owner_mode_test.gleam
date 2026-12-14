@@ -133,14 +133,14 @@ pub fn tests() {
         },
       ),
       it(
-        "ready, for a Product Owner whose three skills are not files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills: a warn line says that the skills of a Product Owner are not found as files, that nothing is missing if the harness has them as a plugin, and that otherwise emrys install or the plugin installs them; the repository is ready for a Product Owner, with exit code 0",
+        "ready, for a Product Owner whose three skills are not files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills: a warn line says that the skills of a Product Owner are not found as files, that nothing is missing if the harness has them as a plugin, and that otherwise emrys skills install or the plugin installs them; the repository is ready for a Product Owner, with exit code 0",
         fn() {
           let outcome = cli.run(["ready"], product_owner(process()))
           #(
             cli.exit_code(outcome),
             string.contains(
               outcome.text,
-              "\nwarn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys install, or as the plugin of emrys.\n",
+              "\nwarn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys skills install, or as the plugin of emrys.\n",
             ),
             string.ends_with(
               outcome.text,
@@ -176,10 +176,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief pending x, for a developer: asks each adapter for the pending page of the feature of the brief x, and writes it into the section \"## Pending specifications\" of docs/briefs/x.md, in place of an older one, with exit code 0",
+        "brief sync x, for a developer: asks each adapter for the pending page of the feature of the brief x, and writes it into the section \"## Pending specifications\" of docs/briefs/x.md, in place of an older one, with exit code 0",
         fn() {
           cli.run(
-            ["brief", "pending", "x"],
+            ["brief", "sync", "x"],
             Files(
               ..files_to_write(
                 [
@@ -206,11 +206,11 @@ pub fn tests() {
         },
       ),
       it(
-        "feature pending, for a Product Owner, for a feature whose brief in work has the section \"## Pending specifications\": gives that page, word for word as the adapters gave it, and starts no adapter, with exit code 0",
+        "spec list --pending, for a Product Owner, for a feature whose brief in work has the section \"## Pending specifications\": gives that page, word for word as the adapters gave it, and starts no adapter, with exit code 0",
         fn() {
           let as_adapters =
             cli.run(
-              ["feature", "pending", "f"],
+              ["spec", "list", "f", "--pending"],
               Files(
                 ..files([
                   #("docs/feature-map.yml", map),
@@ -220,7 +220,7 @@ pub fn tests() {
               ),
             )
           cli.run(
-            ["feature", "pending", "f"],
+            ["spec", "list", "f", "--pending"],
             files([
               #(role_file, "product-owner\n"),
               #("docs/feature-map.yml", map),
@@ -234,10 +234,10 @@ pub fn tests() {
         },
       ),
       it(
-        "feature check, for a Product Owner: refuses with exit code 2 and starts no adapter: \"emrys feature check needs the tools of the stacks: a developer runs it. A Product Owner runs: emrys feature pending <feature>\"",
+        "feature verify, for a Product Owner: refuses with exit code 2 and starts no adapter: \"emrys feature verify needs the tools of the stacks: a developer runs it. A Product Owner runs: emrys spec list <feature> --pending\"",
         fn() {
           cli.run(
-            ["feature", "check", "f"],
+            ["feature", "verify", "f"],
             files([
               #(role_file, "product-owner\n"),
               #("docs/feature-map.yml", map),
@@ -248,9 +248,9 @@ pub fn tests() {
           |> have_exit_code(2)
           |> be_a_refusal()
           |> be_equal(
-            "emrys feature check needs the tools of the stacks: a developer runs it. A Product Owner runs: emrys feature pending f",
+            "emrys feature verify needs the tools of the stacks: a developer runs it. A Product Owner runs: emrys spec list f --pending",
           )
-          |> or_fail_with("feature check should be refused")
+          |> or_fail_with("feature verify should be refused")
         },
       ),
       it(
@@ -354,15 +354,15 @@ const map = "features:\n  - id: f\n    name: F\n    horizon: next\n"
 pub const brief_text =
   "# Brief: t\n\nStatus: specified\nFeature: f\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n"
 
-/// The section of a brief that `emrys brief pending` writes, with this stub.
+/// The section of a brief that `emrys brief sync` writes, with this stub.
 pub fn kept_page(stub: String) -> String {
-  "## Pending specifications\n<!-- Written by emrys brief pending, from the adapters, for a Product Owner. Do not edit it: run the command again. -->\n\n    warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.\n    # Pending specifications of \"f\"\n\n    These specifications are written and the code is not. Read each sentence and each row.\n    The Product Owner changes Part 1 of the brief if one is wrong.\n\n    ## Core: x\n\n    "
+  "## Pending specifications\n<!-- Written by emrys brief sync, from the adapters, for a Product Owner. Do not edit it: run the command again. -->\n\n    warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.\n    # Pending specifications of \"f\"\n\n    These specifications are written and the code is not. Read each sentence and each row.\n    The Product Owner changes Part 1 of the brief if one is wrong.\n\n    ## Core: x\n\n    "
   <> stub
   <> "\n\n"
 }
 
 /// The engine adapter of the tests: the pending page of f has one stub.
-fn adapter(words: List(String)) -> Result(String, Nil) {
+fn adapter(_: String, words: List(String)) -> Result(String, files.RunFault) {
   case words {
     ["adapter", "render", "f", "pending"] -> Ok("## Core: x\n\n- a stub\n")
     _ -> panic as { "a run of " <> string.join(words, " ") }

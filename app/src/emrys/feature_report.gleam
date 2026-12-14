@@ -119,12 +119,12 @@ fn of_stack(
 ) -> List(Said) {
   case one {
     NoAdapter(stack:, setting:) -> [Warned(adapter.missing(stack, setting))]
-    Adapter(stack:, command:) -> {
+    Adapter(stack:, command:, folder:) -> {
       let words = case feature {
         Some(feature) -> ["report", feature]
         None -> ["report"]
       }
-      case adapter.ask(files, command, words) {
+      case adapter.ask(files, command, folder, words) {
         Error(fault) -> [
           Failed(
             fault

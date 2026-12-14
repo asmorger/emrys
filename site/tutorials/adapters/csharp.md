@@ -153,7 +153,7 @@ the id.
 
 ### report
 
-`emrys feature report <feature>` asks for the report that a person
+`emrys report tests <feature>` asks for the report that a person
 reads (engine record 0031). Bobcat's own report leaves out the pending
 specifications, so the adapter asks xUnit v3 for its HTML report, with
 the same filter on the trait:
@@ -192,9 +192,9 @@ the id `checklist` from matching `checklist-progress`.
 ```sh
 emrys ready
 emrys spec check
-emrys feature pending checklist-progress
-emrys feature specs checklist-progress
-emrys feature report checklist-progress
+emrys spec list checklist-progress --pending
+emrys spec list checklist-progress
+emrys report tests checklist-progress
 ```
 
 In the gate, `dotnet test --solution Api.slnx --no-build` runs the

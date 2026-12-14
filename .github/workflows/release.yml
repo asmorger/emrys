@@ -5,7 +5,8 @@
 # install.ps1 that install one (client record 0007). It also publishes the
 # release file to npm, as the package emrys (client record 0004). It builds the
 # file, the package and the programs, runs them on their systems with no Gleam
-# and no source of emrys, then publishes to npm, and only then makes the
+# and no source of emrys, checks the templates of a stack on their samples
+# (workflow samples.yml), then publishes to npm, and only then makes the
 # release: a failed step makes no release, and the tag stays. A run again skips
 # what is already done. The notes list the public commits since the last tag.
 # It runs only in the public repository.
@@ -116,10 +117,10 @@ jobs:
           grep -q "No specification file in" out.txt
       # The blocking read of client record 0005 is not tested with a person:
       # this checks the refusal with no terminal, on each system.
-      - name: emrys install with no terminal
+      - name: emrys skills install with no terminal
         run: |
           status=0
-          node "release/emrys-$GITHUB_REF_NAME.mjs" install < /dev/null > out.txt 2>&1 || status=$?
+          node "release/emrys-$GITHUB_REF_NAME.mjs" skills install < /dev/null > out.txt 2>&1 || status=$?
           cat out.txt
           [ "$status" = 2 ]
           grep -q "needs a terminal" out.txt
@@ -194,10 +195,10 @@ jobs:
           cat out.txt
           [ "$status" = 1 ]
           grep -q "No specification file in" out.txt
-      - name: emrys install with no terminal
+      - name: emrys skills install with no terminal
         run: |
           status=0
-          "$HOME/.local/bin/emrys" install < /dev/null > out.txt 2>&1 || status=$?
+          "$HOME/.local/bin/emrys" skills install < /dev/null > out.txt 2>&1 || status=$?
           cat out.txt
           [ "$status" = 2 ]
           grep -q "needs a terminal" out.txt
@@ -246,14 +247,19 @@ jobs:
           Set-Content -Path docs\feature-map.yml -Value "features:`n  - id: alpha`n    name: Alpha`n    outcome: A person does a thing.`n    horizon: now"
           $ready = cmd /c "emrys ready 2>&1" | Out-String
           if ($LASTEXITCODE -ne 1 -or $ready -notmatch 'No specification file in') { throw "ready: $LASTEXITCODE $ready" }
-          $install = '' | cmd /c "emrys install 2>&1" | Out-String
+          $install = '' | cmd /c "emrys skills install 2>&1" | Out-String
           if ($LASTEXITCODE -ne 2 -or $install -notmatch 'needs a terminal') { throw "install: $LASTEXITCODE $install" }
-          # The exit code 2 of emrys install is expected: with no exit 0, it
+          # The exit code 2 of emrys skills install is expected: with no exit 0, it
           # fails the step.
           exit 0
 
+  # Each template of a stack on its sample, on each system (engine record
+  # 0039): a new version of a test tool can break a template.
+  samples:
+    uses: ./.github/workflows/samples.yml
+
   npm:
-    needs: [test, test-programs, test-windows-program]
+    needs: [test, test-programs, test-windows-program, samples]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

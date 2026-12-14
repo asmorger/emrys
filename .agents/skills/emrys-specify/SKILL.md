@@ -59,12 +59,12 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    the old meaning. Confirm that it fails before the code changes, or
    mark it as pending.
 6. Run `tools/precommit`. Pending specifications must not fail it.
-7. Run `emrys brief pending <name>` last, after each change of a stub.
+7. Run `emrys brief sync <name>` last, after each change of a stub.
    It writes the pending specifications into the section
    "## Pending specifications" of the brief, which the planning
    commits: a Product Owner with no tool of a stack reads them there
    (engine record 0035).
-8. Run `emrys feature pending <feature>` and give its whole
+8. Run `emrys spec list <feature> --pending` and give its whole
    output to the Product Owner: the names are all that they read.
    Below it, list each sentence of a passing specification that you
    changed in step 5, with the old and the new words.
@@ -72,7 +72,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 If the Product Owner clarifies or changes an example while they read
 the stubs, write the change in Part 1 with its source and date (their
 words), then update Part 2 if it is affected, then the stubs. Run
-`emrys brief pending <name>` again, and show the changed stubs again.
+`emrys brief sync <name>` again, and show the changed stubs again.
 
 ## Stop
 
@@ -109,4 +109,4 @@ the next person.
 
 The process can be wrong. If a command, this skill, or
 a test tool does not do what this skill says, run
-`emrys finding new <slug>` and write what happened.
+`emrys finding new <name>` and write what happened.

@@ -335,7 +335,14 @@ pub fn npm_package_installed(arguments: List(String)) -> Terminal {
   let assert Ok(_) =
     shellout.command(
       run: "npm",
-      with: ["install", "-g", "--silent", "--prefix", prefix, package_file()],
+      with: [
+        "install",
+        "-g",
+        "--silent",
+        "--prefix",
+        prefix,
+        package_file(),
+      ],
       in: prefix,
       opt: [],
     )

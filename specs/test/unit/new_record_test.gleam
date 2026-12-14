@@ -33,7 +33,7 @@ pub fn tests() {
       "a record of the feature a, with a template that has the lines Feature and Area: Feature: a, and no line Area",
       fn() {
         cli.run(
-          ["record", "new", "feature", "f", "a"],
+          ["record", "new", "feature", "a", "f"],
           files_to_write(
             [
               #(
@@ -60,7 +60,7 @@ pub fn tests() {
       cli.run(["record", "new"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
       ))
       |> or_fail_with("no words")
     }),
@@ -68,7 +68,7 @@ pub fn tests() {
       cli.run(["record", "new", "engine"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
       ))
       |> or_fail_with("a level only")
     }),
@@ -76,7 +76,7 @@ pub fn tests() {
       cli.run(["record", "new", "engine", "x", "a"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
       ))
       |> or_fail_with("a word too many for the engine")
     }),
@@ -84,13 +84,13 @@ pub fn tests() {
       cli.run(["record", "new", "feature", "x", "a", "b"], files([]))
       |> should
       |> be_equal(Refusal(
-        "Use: emrys record new <product|engine|client|area|feature> <slug> [id]",
+        "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
       ))
       |> or_fail_with("a word too many for a feature")
     }),
     it("a map that is not YAML", fn() {
       cli.run(
-        ["record", "new", "feature", "x", "a"],
+        ["record", "new", "feature", "a", "x"],
         files([
           #("docs/feature-map.yml", "features:\n  - id: a\n    name: A: b\n"),
         ]),
@@ -129,7 +129,7 @@ pub fn tests() {
     }),
     it("Windows line endings stay for a feature", fn() {
       cli.run(
-        ["record", "new", "feature", "x", "a"],
+        ["record", "new", "feature", "a", "x"],
         files_to_write(
           [
             #(

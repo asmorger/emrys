@@ -111,7 +111,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief close: a goal ending (test: <a name that no page shows>) gives \"FAIL  Goals: no test has the name \"<name>\". Give the name as \"emrys feature specs greet --all\" shows it, or write that test.\", and the brief stays, with exit code 1",
+        "brief close: a goal ending (test: <a name that no page shows>) gives \"FAIL  Goals: no test has the name \"<name>\". Give the name as \"emrys spec list greet --all\" shows it, or write that test.\", and the brief stays, with exit code 1",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -121,7 +121,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Goals: no test has the name \"TestOfNothing\". Give the name as \"emrys feature specs greet --all\" shows it, or write that test."
+            "FAIL  Goals: no test has the name \"TestOfNothing\". Give the name as \"emrys spec list greet --all\" shows it, or write that test."
             <> stays,
           )
           |> or_fail_with("a name of no page should be a fault")
@@ -250,7 +250,7 @@ pub fn tests() {
         },
       ),
       it(
-        "record new go <slug> in the go repository: docs/records/go/0001-<slug>.md with \"Level: go\", and \"ok    created\" as today, with exit code 0",
+        "record new go <name> in the go repository: docs/records/go/0001-<name>.md with \"Level: go\", and \"ok    created\" as today, with exit code 0",
         fn() {
           cli.run(
             ["record", "new", "go", "x"],
@@ -271,7 +271,7 @@ pub fn tests() {
         },
       ),
       it(
-        "record new client <slug> in the go repository, where client is not a stack: a refusal on the error stream, \"\"client\" is not a level of a record here. The levels are product, go, area and feature.\", and no file, with exit code 2",
+        "record new client <name> in the go repository, where client is not a stack: a refusal on the error stream, \"\"client\" is not a level of a record here. The levels are product, go, area and feature.\", and no file, with exit code 2",
         fn() {
           cli.run(
             ["record", "new", "client", "x"],
@@ -359,10 +359,10 @@ pub fn tests() {
         },
       ),
       it(
-        "feature specs greet in a repository with three stacks: the specifications of each stack, from its own adapter, in the order that the settings name the stacks, with exit code 0",
+        "spec list greet in a repository with three stacks: the specifications of each stack, from its own adapter, in the order that the settings name the stacks, with exit code 0",
         fn() {
           cli.run(
-            ["feature", "specs", "greet"],
+            ["spec", "list", "greet"],
             files_and_programs(
               [
                 #(

@@ -90,4 +90,4 @@ No decision of a person is between the two.
 
 The process can be wrong. If a command, this skill, or
 a test tool does not do what this skill says, run
-`emrys finding new <slug>` and write what happened.
+`emrys finding new <name>` and write what happened.

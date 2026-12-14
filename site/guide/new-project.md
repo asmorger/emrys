@@ -133,7 +133,7 @@ At the end of a cycle, the people outside git need to know what
 shipped, what is in work, and which decisions wait for them:
 
 ```sh
-emrys cycle report
+emrys report cycle
 ```
 
 It writes one page of HTML in `docs/reports/cycle`. A person reads it, then
@@ -146,8 +146,8 @@ commits it, and the next cycle starts there. See
 | --- | --- | --- |
 | The files of the process | Anybody | `emrys init` |
 | The foundation that emrys needs | Architect | `emrys ready` |
-| The foundation checklist | Architect | `emrys foundation new <level>` |
-| The first requests | Anybody, then the Product Owner | `emrys discovery new <slug>` |
+| The foundation checklist | Architect | `emrys foundation new <stack>` |
+| The first requests | Anybody, then the Product Owner | `emrys discovery new <name>` |
 | The order of the map | Product Owner | `emrys map next` |
 | The first change | Product Owner, then the team | `emrys brief new <name> <feature>` |
-| The end of the first cycle | Anybody | `emrys cycle report` |
+| The end of the first cycle | Anybody | `emrys report cycle` |

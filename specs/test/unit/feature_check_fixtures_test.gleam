@@ -4,7 +4,7 @@ import support/spec.{feature}
 
 pub fn tests() {
   describe(
-    "The cases of feature check",
+    "The cases of feature verify",
     feature("feature", script.cases("feature-check")),
   )
 }

@@ -20,6 +20,9 @@
 // With "--report <file>" first, it reads that report, a path from the root, and runs nothing: the
 // specifications of the adapter use it, because a run of the tests cannot start a second one. For
 // the question "report", it then names the report already at its place, and fails when there is none.
+// The variable EMRYS_ADAPTER_REPORT, a path from the root, does the same as "--report" for the
+// questions "results" and "render": a tool that asks about each feature, such as the generator of
+// the documentation site, runs the tests one time, and names their report there.
 // A specification file that does not compile stops both commands.
 // Exit 0 when the specifications ran, whatever their results. Exit 1 when they could not run.
 import { spawnSync } from "node:child_process";
@@ -30,8 +33,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const stacks = { engine: ["core", "Core"], client: ["command", "Command line"] };
 
 const words = process.argv.slice(2);
-const recorded = words[0] === "--report" ? words.splice(0, 2)[1] : null;
+const option = words[0] === "--report" ? words.splice(0, 2)[1] : null;
 const [stack, mode, feature, only = "pending"] = words;
+const recorded = option ?? (mode === "report" ? null : process.env.EMRYS_ADAPTER_REPORT || null);
 if (stacks[stack] && mode === "report") named(stack, feature);
 const [suite, label] = only === "tests" ? ["unit", "Tests"] : stacks[stack] ?? [];
 if (!stacks[stack] || !["results", "render"].includes(mode) || !feature) {

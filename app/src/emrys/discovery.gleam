@@ -121,7 +121,7 @@ pub fn notes(files: Files) -> List(Note) {
 /// ending, and its file.
 pub fn lines(files: Files) -> List(String) {
   case notes(files) {
-    [] -> ["No discovery notes yet. Start one with: emrys discovery new <slug>"]
+    [] -> ["No discovery notes yet. Start one with: emrys discovery new <name>"]
     notes -> list.map(notes, line)
   }
 }
@@ -155,12 +155,12 @@ fn state_word(state: State) -> String {
 pub fn new(files: Files, slug: String) -> Result(#(String, String), String) {
   use <- require(
     feature_map.is_slug(slug),
-    "Use: emrys discovery new <slug>. The slug is lower case words with hyphens, for example: client-kickoff",
+    "Use: emrys discovery new <name>. The name is lower case words with hyphens, for example: client-kickoff",
   )
   let path = folder <> "/" <> slug <> ".md"
   use <- require(
     result.is_error(files.read(path)),
-    path <> " exists already. Add to it, or use a different slug.",
+    path <> " exists already. Add to it, or use a different name.",
   )
   use text <- result.map(
     files.read(template)

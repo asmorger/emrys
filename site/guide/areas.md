@@ -54,7 +54,7 @@ large product names more areas side by side (feature record map/0003).
 The owner is the person or the team that decides for an area. emrys
 names the owner where a person or an agent needs to know whom to ask:
 
-- `emrys map render` gives one table for each area, with its owner.
+- `emrys map list` gives one table for each area, with its owner.
 - `emrys map next` names the area and the owner of each line.
 - `emrys context` names the owner for each brief of the area.
 
@@ -75,7 +75,7 @@ a decision for the features of one area, such as a rule of one part of
 the product, that the rest of the product does not need. Create one with:
 
 ```sh
-emrys record new area <slug> <area id>
+emrys record new area <name> <area id>
 ```
 
 The owner of the area accepts its records, or the Product Owner when the

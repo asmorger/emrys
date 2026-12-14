@@ -89,7 +89,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Use: emrys discovery new <slug>. The slug is lower case words with hyphens, for example: client-kickoff",
+            "FAIL  Use: emrys discovery new <name>. The name is lower case words with hyphens, for example: client-kickoff",
           )
           |> or_fail_with("the person should see the form of a slug")
         },
@@ -156,7 +156,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "No discovery notes yet. Start one with: emrys discovery new <slug>",
+            "No discovery notes yet. Start one with: emrys discovery new <name>",
           )
           |> or_fail_with("only the notes of the folder should count")
         },

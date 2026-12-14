@@ -43,7 +43,7 @@ pub fn tests() {
         "creates docs/records/features/a/0001-f.md, with \"Feature: a\", for the feature \"a\"",
         fn() {
           cli.run(
-            ["record", "new", "feature", "f", "a"],
+            ["record", "new", "feature", "a", "f"],
             files_to_write(
               [map, template],
               "docs/records/features/a/0001-f.md",
@@ -85,13 +85,15 @@ pub fn tests() {
         "says that the feature \"ghost\" is not in the map, with exit code 1, and does not write",
         fn() {
           cli.run(
-            ["record", "new", "feature", "f", "ghost"],
+            ["record", "new", "feature", "ghost", "f"],
             files([map, template]),
           )
           |> should
           |> have_exit_code(1)
           |> be_a_report()
-          |> be_equal("FAIL  Feature \"ghost\" is not in docs/feature-map.yml.")
+          |> be_equal(
+            "FAIL  Feature \"ghost\" is not in docs/feature-map.yml. The id comes before the name: emrys record new feature <id> <name>",
+          )
           |> or_fail_with("a feature should be in the map")
         },
       ),

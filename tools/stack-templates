@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// stack-templates: write app/src/emrys/template_texts.gleam, the files that
+// `emrys stack new <name> <template>` writes (engine record 0039), from the
+// folders of templates/stacks/<template>/. Each file keeps its path from the
+// folder of its template. "@@stack@@" in a path or a text is the name of the
+// stack, "@@STACK@@" the name of its settings, and "@@module@@" the name as a
+// Gleam module. settings.env is the block that emrys adds to the settings.
+// The package of npm is one file. Run it after each change of a template. A
+// unit test fails when the module and the files differ.
+//
+// Usage: node tools/stack-templates
+"use strict";
+const { readFileSync, readdirSync, writeFileSync } = require("node:fs");
+const { join, relative } = require("node:path");
+
+const root = join(__dirname, "..");
+const folder = join(root, "templates", "stacks");
+const templates = [
+  ["bobcat", "bobcat"],
+  ["serenity_js", "serenity-js"],
+  ["dream_test", "dream_test"],
+];
+
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+
+const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+
+const constant = ([name, template]) => {
+  const base = join(folder, template);
+  const files = walk(base)
+    .map((path) => relative(base, path).split("\\").join("/"))
+    .sort();
+  const pairs = files.map(
+    (path) =>
+      `  #(\n    ${quoted(path)},\n    ${quoted(readFileSync(join(base, path), "utf8").replaceAll("\r\n", "\n"))},\n  ),`,
+  );
+  return `/// templates/stacks/${template}\npub const ${name} = [\n${pairs.join("\n")}\n]\n`;
+};
+
+const text = `//// The files of the templates of a stack, by their path from the folder of
+//// the template. Written by node tools/stack-templates from templates/stacks/
+//// (engine record 0039): do not change this file, change the files and run the
+//// tool.
+
+${templates.map(constant).join("\n")}`;
+writeFileSync(join(root, "app", "src", "emrys", "template_texts.gleam"), text);
+console.log("stack-templates: ok, app/src/emrys/template_texts.gleam");

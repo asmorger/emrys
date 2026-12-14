@@ -20,13 +20,13 @@ pub fn tests() {
         |> or_fail_with("an area is not an option")
       }),
       it("an option of the command: no unknown option", fn() {
-        unknown(commands.FeatureSpecs, ["usage", "--all"])
+        unknown(commands.SpecList, ["usage", "--all"])
         |> should
         |> be_equal(Error(Nil))
-        |> or_fail_with("--all is an option of feature specs")
+        |> or_fail_with("--all is an option of spec list")
       }),
       it("two unknown options: the first one is named", fn() {
-        unknown(commands.MapRender, ["--json", "--yaml"])
+        unknown(commands.MapList, ["--json", "--yaml"])
         |> should
         |> be_equal(Ok("--json"))
         |> or_fail_with("the first unknown option is named")

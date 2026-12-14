@@ -189,7 +189,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal(Report(
-          "FAIL  \"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
+          "FAIL  \"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <name>), so the architect decides the shape before the code.",
         ))
         |> or_fail_with("Architecture: yes and no record")
       }),

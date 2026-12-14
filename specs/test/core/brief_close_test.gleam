@@ -56,7 +56,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Decisions: the record \"no\" does not exist. Create it with \"emrys record new\".\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Decisions: the record \"no\" does not exist. Create it with \"emrys record new\".\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("each item should have its fault")
         },
@@ -77,7 +77,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Open questions: \"- q?\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Open questions: \"- q?\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("the open question should have its fault")
         },
@@ -220,7 +220,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nFAIL  Examples: the row \"| s | i | r |\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("each goal and row should have its fault")
         },
@@ -339,27 +339,27 @@ pub fn tests() {
         },
       ),
       it(
-        "gives the fault \"Non-goals: no test has the name \"<name>\". Give the name as \"emrys feature specs <feature> --all\" shows it, or write that test.\" for a non-goal that ends with (test: <a name that no page shows>), and does not delete, with exit code 1",
+        "gives the fault \"Non-goals: no test has the name \"<name>\". Give the name as \"emrys spec list <feature> --all\" shows it, or write that test.\" for a non-goal that ends with (test: <a name that no page shows>), and does not delete, with exit code 1",
         fn() {
           close([section("Non-goals", "- n (test: TestOfNothing)")])
           |> should
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Non-goals: no test has the name \"TestOfNothing\". Give the name as \"emrys feature specs a --all\" shows it, or write that test.\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Non-goals: no test has the name \"TestOfNothing\". Give the name as \"emrys spec list a --all\" shows it, or write that test.\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("the ending should stop the close")
         },
       ),
       it(
-        "gives the fault \"Goals: \"<line>\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\" for a goal with no ending, and does not delete, with exit code 1",
+        "gives the fault \"Goals: \"<line>\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\" for a goal with no ending, and does not delete, with exit code 1",
         fn() {
           close([section("Goals", "- g")])
           |> should
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Goals: \"- g\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("the ending should stop the close")
         },
@@ -372,7 +372,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys feature specs <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  Decisions: \"- d\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           )
           |> or_fail_with("the ending should stop the close")
         },

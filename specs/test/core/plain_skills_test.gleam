@@ -51,7 +51,7 @@ pub fn tests() {
     "Skills that speak plainly",
     feature("plain-skills", [
       it(
-        "the eight skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover and emrys-survey: each says to run emrys help --agent before the first command of emrys, and not to guess a command or an option",
+        "the nine skills, emrys-brief, emrys-plan, emrys-specify, emrys-implement, emrys-close, emrys-fast-forward, emrys-discover, emrys-survey and emrys-recover: each says to run emrys help --agent before the first command of emrys, and not to guess a command or an option",
         fn() {
           skill_texts.all
           |> list.map(fn(skill) {
@@ -67,6 +67,7 @@ pub fn tests() {
             #("emrys-fast-forward", True),
             #("emrys-discover", True),
             #("emrys-survey", True),
+            #("emrys-recover", True),
           ])
           |> or_fail_with(
             "each skill should say to run emrys help --agent before its first command",

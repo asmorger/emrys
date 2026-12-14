@@ -25,36 +25,36 @@ pub fn tests() {
     "The edges of the work of a Product Owner",
     feature("product-owner-mode", [
       it(
-        "feature specs, feature report, brief close and brief pending, for a Product Owner: each refuses with exit code 2, says that a developer runs it, and starts no adapter",
+        "spec list, report tests, brief close and brief sync, for a Product Owner: each refuses with exit code 2, says that a developer runs it, and starts no adapter",
         fn() {
           [
-            ["feature", "specs", "f"],
-            ["feature", "specs", "f", "--all"],
-            ["feature", "report"],
-            ["feature", "report", "f"],
+            ["spec", "list", "f"],
+            ["spec", "list", "f", "--all"],
+            ["report", "tests"],
+            ["report", "tests", "f"],
             ["brief", "close", "x"],
-            ["brief", "pending", "x"],
+            ["brief", "sync", "x"],
           ]
           |> list.map(fn(words) { cli.run(words, product_owner([])) })
           |> should
           |> be_equal([
             Refusal(
-              "emrys feature specs needs the tools of the stacks: a developer runs it.",
+              "emrys spec list needs the tools of the stacks: a developer runs it.",
             ),
             Refusal(
-              "emrys feature specs needs the tools of the stacks: a developer runs it.",
+              "emrys spec list needs the tools of the stacks: a developer runs it.",
             ),
             Refusal(
-              "emrys feature report needs the tools of the stacks: a developer runs it.",
+              "emrys report tests needs the tools of the stacks: a developer runs it.",
             ),
             Refusal(
-              "emrys feature report needs the tools of the stacks: a developer runs it.",
+              "emrys report tests needs the tools of the stacks: a developer runs it.",
             ),
             Refusal(
               "emrys brief close needs the tools of the stacks: a developer runs it.",
             ),
             Refusal(
-              "emrys brief pending needs the tools of the stacks: a developer runs it.",
+              "emrys brief sync needs the tools of the stacks: a developer runs it.",
             ),
           ])
           |> or_fail_with("each one should be refused")
@@ -81,36 +81,36 @@ pub fn tests() {
           let as_files = files([#(role_file, "owner\n")])
           #(
             cli.run(["role"], as_files),
-            cli.run(["feature", "check"], as_files),
+            cli.run(["feature", "verify"], as_files),
           )
           |> should
           |> be_equal(#(
             cli.Answer(
               "role    developer, the default\nwarn  ~/.config/emrys/role holds \"owner\", which is not a role. Set it with: emrys role product-owner, or emrys role developer",
             ),
-            Refusal("Use: emrys feature check <feature>"),
+            Refusal("Use: emrys feature verify <feature>"),
           ))
           |> or_fail_with("an unknown word should be the default")
         },
       ),
       it(
-        "feature pending, for a Product Owner, when the brief of the feature keeps no page: names emrys brief pending",
+        "spec list --pending, for a Product Owner, when the brief of the feature keeps no page: names emrys brief sync",
         fn() {
           cli.run(
-            ["feature", "pending", "f"],
+            ["spec", "list", "f", "--pending"],
             product_owner([#("docs/briefs/x.md", brief_text)]),
           )
           |> should
           |> be_equal(cli.Report(
-            "FAIL  docs/briefs/x.md has no page of pending specifications. A developer runs: emrys brief pending x",
+            "FAIL  docs/briefs/x.md has no page of pending specifications. A developer runs: emrys brief sync x",
           ))
           |> or_fail_with("the fault should name the command of a developer")
         },
       ),
       it(
-        "feature pending, for a Product Owner, when no brief of the feature is in work: a fault that there is no page, with exit code 1",
+        "spec list --pending, for a Product Owner, when no brief of the feature is in work: a fault that there is no page, with exit code 1",
         fn() {
-          cli.run(["feature", "pending", "f"], product_owner([]))
+          cli.run(["spec", "list", "f", "--pending"], product_owner([]))
           |> should
           |> be_equal(cli.Report(
             "FAIL  No brief of the feature \"f\" is in work, so there is no page of pending specifications.",
@@ -119,9 +119,9 @@ pub fn tests() {
         },
       ),
       it(
-        "feature pending, for a Product Owner, of a feature that the map does not have: a fault, with exit code 1",
+        "spec list --pending, for a Product Owner, of a feature that the map does not have: a fault, with exit code 1",
         fn() {
-          cli.run(["feature", "pending", "g"], product_owner([]))
+          cli.run(["spec", "list", "g", "--pending"], product_owner([]))
           |> cli.exit_code
           |> should
           |> be_equal(1)
@@ -129,7 +129,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance --fast-forward, for a Product Owner, of a brief with no page: stops and names emrys brief pending",
+        "brief advance --fast-forward, for a Product Owner, of a brief with no page: stops and names emrys brief sync",
         fn() {
           let outcome =
             cli.run(
@@ -156,7 +156,7 @@ pub fn tests() {
             cli.exit_code(outcome),
             string.contains(
               outcome.text,
-              "docs/briefs/x.md has no page of pending specifications. A developer runs: emrys brief pending x",
+              "docs/briefs/x.md has no page of pending specifications. A developer runs: emrys brief sync x",
             ),
           )
           |> should
@@ -183,7 +183,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(cli.Answer(
-            "ok    docs/briefs/x.md (specified)\n      The Product Owner's load: 2 decision(s) to judge (1 example row(s), 1 non-goal(s), 0 open question(s)).\nwarn  docs/briefs/x.md: its page of pending specifications differs from what the adapters give now. Run: emrys brief pending x",
+            "ok    docs/briefs/x.md (specified)\n      The Product Owner's load: 2 decision(s) to judge (1 example row(s), 1 non-goal(s), 0 open question(s)).\nwarn  docs/briefs/x.md: its page of pending specifications differs from what the adapters give now. Run: emrys brief sync x",
           ))
           |> or_fail_with("an old page should be a warning")
         },
@@ -213,7 +213,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief pending, run twice: the brief has one section of the page, the last, with the newer page",
+        "brief sync, run twice: the brief has one section of the page, the last, with the newer page",
         fn() {
           let once = brief_pending.with_page(brief_text, ["# P", "", "- a"])
           let twice = brief_pending.with_page(once, ["# P", "", "- b"])
@@ -286,10 +286,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief pending x, for a brief of no feature: a fault, with exit code 1",
+        "brief sync x, for a brief of no feature: a fault, with exit code 1",
         fn() {
           cli.run(
-            ["brief", "pending", "x"],
+            ["brief", "sync", "x"],
             files([
               #("docs/feature-map.yml", map),
               #("tools/settings.env", settings),
@@ -320,7 +320,7 @@ fn product_owner(content: List(#(String, String))) -> files.Files {
   ])
 }
 
-fn adapter(words: List(String)) -> Result(String, Nil) {
+fn adapter(_: String, words: List(String)) -> Result(String, files.RunFault) {
   case words {
     ["adapter", "render", "f", "pending"] -> Ok("## Core: x\n\n- a stub\n")
     _ -> panic as { "a run of " <> string.join(words, " ") }

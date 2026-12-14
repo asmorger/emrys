@@ -4,7 +4,7 @@ Date: 2026-12-07
 Found by: Claude Code (Opus 5.5)
 During: the release v0.4.0, after brief harness-plugins
 About: test tool
-Status: open
+Status: done
 
 ## What happened
 The version commit of 0.4.0 changed `app/gleam.toml`, `cli.version` and
@@ -29,6 +29,12 @@ Reproduced the failure in a fresh clone of the public repository,
 changed the line of `emrys` in `specs/manifest.toml` to 0.4.0, as the
 version commit of 0.3.0 did, and checked that the adapter and
 `npm run site:build` pass in that clone.
+
+On 2026-12-13, on the word of Andrew Morger: the step
+`tools/precommit.d/15-specs-manifest` fails when `specs/manifest.toml`
+locks emrys at another version than `app/gleam.toml`, names both, and
+names the repair, `(cd specs && gleam deps update emrys)`. It runs before
+each build, so a cache of this computer cannot hide the old lock.
 
 ## Proposed change to the design
 A step of `tools/precommit` fails when the version of `emrys` in

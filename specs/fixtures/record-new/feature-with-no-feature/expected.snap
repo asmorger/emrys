@@ -1,2 +1,2 @@
-FAIL  A feature record needs the feature id: emrys record new feature <slug> <feature>
+FAIL  A feature record needs the feature id: emrys record new feature <id> <name>
 exit code 1

@@ -10,7 +10,44 @@ Gleam, Go, Rust, C# or anything else that has tests.
 The settings give the command of each stack's adapter, for example
 `ENGINE_ADAPTER='node tools/adapters/engine.mjs'`. emrys adds the words of
 its question to the command, and starts it from the root of the
-repository, with no shell. See [Settings](/reference/settings).
+repository, with no shell. With `<NAME>_ROOT`, it starts the command in
+that folder: for example, `gleam run` must start in the folder of its
+project. See [Settings](/reference/settings).
+
+## A template of a known stack
+
+emrys has a template for three test tools. One command adds a stack from
+a template:
+
+```sh
+emrys stack new api bobcat
+```
+
+| Template | Test tool | The adapter |
+| --- | --- | --- |
+| `bobcat` | Bobcat on xUnit v3, for .NET | `tools/adapters/<name>.cs`, a .NET file-based app |
+| `serenity-js` | Serenity/JS on Playwright Test | `tools/adapters/<name>.ts`, which Node 22.18 or later runs |
+| `dream_test` | dream_test, for Gleam on Erlang | `specs/<name>/test/emrys/adapter.gleam`, a module of the project |
+
+The command writes the settings of the stack, the adapter in the language
+of the stack, the record of the stack, one example of a pending
+specification, and a prompt, `tools/adapters/<name>.md`. Give the prompt
+to an agent: it creates the specification project, which emrys does not
+create. Then run `emrys ready`. After that, the files belong to the team,
+and emrys does not update them (engine record 0039).
+
+For another test tool, write the adapter yourself, with the questions
+below.
+
+## The tools of a stack
+
+A stack can name the command that installs its tools, in
+`<NAME>_INSTALL`, with the rules of an adapter. Each template names one.
+`emrys stack install <name>` runs it, on the word of a person. When an
+adapter fails, `emrys ready` names that command, or the setting when the
+stack has none. When the gate fails, it names the command of each stack
+that has one. emrys does not install .NET, Node or
+Gleam, and does not guess a command (engine record 0040).
 
 ## The questions
 

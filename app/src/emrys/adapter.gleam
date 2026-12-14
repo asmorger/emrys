@@ -9,7 +9,9 @@ import gleam/result
 import gleam/string
 
 pub type Adapter {
-  Adapter(stack: String, command: List(String))
+  /// The command, and the folder from the root where it starts (engine record
+  /// 0040).
+  Adapter(stack: String, command: List(String), folder: String)
   /// The settings have no command with this name.
   NoAdapter(stack: String, setting: String)
 }
@@ -20,7 +22,7 @@ pub fn all(files: Files) -> List(Adapter) {
   list.map(stacks.all(settings.read(files)), fn(stack) {
     case stack.adapter {
       [] -> NoAdapter(stack.name, stacks.setting(stack.name, "ADAPTER"))
-      command -> Adapter(stack.name, command)
+      command -> Adapter(stack.name, command, stack.root)
     }
   })
 }
@@ -43,14 +45,15 @@ pub fn missing(stack: String, setting: String) -> String {
   <> "."
 }
 
-/// What the command prints for these words, or the command that did not run.
+/// What the adapter prints for these words, or the command that did not run.
 pub fn ask(
   files: Files,
   command: List(String),
+  folder: String,
   words: List(String),
 ) -> Result(String, String) {
   let command = list.append(command, words)
-  files.run(command)
+  files.run(folder, command)
   |> result.map(string.replace(_, "\r\n", "\n"))
   |> result.replace_error(string.join(command, " ") <> " did not run.")
 }

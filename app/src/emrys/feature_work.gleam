@@ -198,7 +198,7 @@ fn accepted_entered() -> List(String) {
 
 fn specified_entered() -> List(String) {
   [
-    "This status is the decision of the Product Owner, after reading the stubs (emrys feature pending <feature>).",
+    "This status is the decision of the Product Owner, after reading the stubs (emrys spec list <feature> --pending).",
     "An agent types it only on their explicit word, and names them in the commit.",
     "Next: a person approves and merges the planning pull request. Code starts after that merge.",
   ]
@@ -232,7 +232,7 @@ fn accepted_step(name: String, _: Bool) -> NextStep {
   NextStep(
     next: [
       "Write the specifications as stubs in each stack that Part 2 names. Give the output of",
-      "\"emrys feature pending <feature>\" to the Product Owner. STOP.",
+      "\"emrys spec list <feature> --pending\" to the Product Owner. STOP.",
       "The Product Owner decides \"specified\". Then: emrys brief advance "
         <> name
         <> " --by <Product Owner>",

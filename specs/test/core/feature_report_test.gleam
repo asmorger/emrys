@@ -39,10 +39,10 @@ pub fn tests() {
     "The report of the test tool of a feature",
     feature("reports", [
       it(
-        "emrys feature report a: the engine adapter says \"feature\", a tab, \"build/reports/a.html\", a file that exists and that git ignores, so emrys says \"ok    engine: build/reports/a.html\", with exit code 0",
+        "emrys report tests a: the engine adapter says \"feature\", a tab, \"build/reports/a.html\", a file that exists and that git ignores, so emrys says \"ok    engine: build/reports/a.html\", with exit code 0",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, engine, #("build/reports/a.html", "<html>")],
               [#("e report a", Ok("feature\tbuild/reports/a.html\n"))],
@@ -57,10 +57,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report a: the client adapter says \"all\", a tab, \"build/reports/index.html\", a file that exists and that git ignores, so emrys says \"ok    client: build/reports/index.html (all features: the test tool cannot keep one feature)\", with exit code 0",
+        "emrys report tests a: the client adapter says \"all\", a tab, \"build/reports/index.html\", a file that exists and that git ignores, so emrys says \"ok    client: build/reports/index.html (all features: the test tool cannot keep one feature)\", with exit code 0",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, client, #("build/reports/index.html", "<html>")],
               [#("c report a", Ok("all\tbuild/reports/index.html\n"))],
@@ -77,10 +77,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report a: the client adapter says nothing, so emrys says \"note  client: the adapter gives no report.\", with exit code 0",
+        "emrys report tests a: the client adapter says nothing, so emrys says \"note  client: the adapter gives no report.\", with exit code 0",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository([map, client], [#("c report a", Ok(""))], []),
           )
           |> should
@@ -91,10 +91,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report a: the engine adapter says \"feature\", a tab, \"docs/a.html\", a file that exists and that git does not ignore, so emrys says \"ok    engine: docs/a.html\" and then \"warn  docs/a.html is not ignored by git. A report is not committed: add its folder to .gitignore.\", with exit code 0",
+        "emrys report tests a: the engine adapter says \"feature\", a tab, \"docs/a.html\", a file that exists and that git does not ignore, so emrys says \"ok    engine: docs/a.html\" and then \"warn  docs/a.html is not ignored by git. A report is not committed: add its folder to .gitignore.\", with exit code 0",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, engine, #("docs/a.html", "<html>")],
               [#("e report a", Ok("feature\tdocs/a.html\n"))],
@@ -111,10 +111,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report a: the engine adapter says \"feature\", a tab, \"build/reports/a.html\", a file that does not exist, so emrys says \"FAIL  engine: the adapter names build/reports/a.html, and it does not exist.\", with exit code 1",
+        "emrys report tests a: the engine adapter says \"feature\", a tab, \"build/reports/a.html\", a file that does not exist, so emrys says \"FAIL  engine: the adapter names build/reports/a.html, and it does not exist.\", with exit code 1",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, engine],
               [#("e report a", Ok("feature\tbuild/reports/a.html\n"))],
@@ -131,10 +131,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report a: the engine adapter does not run, or does not know the question \"report\", so emrys says \"FAIL  <command> engine report a did not run. An adapter with no report prints nothing for this question.\", with exit code 1",
+        "emrys report tests a: the engine adapter does not run, or does not know the question \"report\", so emrys says \"FAIL  <command> engine report a did not run. An adapter with no report prints nothing for this question.\", with exit code 1",
         fn() {
           cli.run(
-            ["feature", "report", "a"],
+            ["report", "tests", "a"],
             repository(
               [map, #("tools/settings.env", "ENGINE_ADAPTER='x engine'\n")],
               [#("x engine report a", Error(Nil))],
@@ -151,10 +151,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys feature report, with no feature: the engine adapter is asked \"report\" with no feature, and says \"all\", a tab, \"build/reports/index.html\", a file that exists and that git ignores, so emrys says \"ok    engine: build/reports/index.html (all features)\", with exit code 0",
+        "emrys report tests, with no feature: the engine adapter is asked \"report\" with no feature, and says \"all\", a tab, \"build/reports/index.html\", a file that exists and that git ignores, so emrys says \"ok    engine: build/reports/index.html (all features)\", with exit code 0",
         fn() {
           cli.run(
-            ["feature", "report"],
+            ["report", "tests"],
             repository(
               [engine, #("build/reports/index.html", "<html>")],
               [#("e report", Ok("all\tbuild/reports/index.html\n"))],

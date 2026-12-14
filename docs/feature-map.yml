@@ -142,7 +142,7 @@ features:
   - id: discovery
     name: Take a request to the map
     outcome: A person puts a request in the repository, an agent works it into candidates, and the Product Owner decides which candidates enter the map.
-    horizon: now
+    horizon: next
     area: run-a-change
     after: [notes]
   - id: foundation
@@ -187,24 +187,30 @@ features:
     horizon: next
     area: adopt
     after: [brief, discovery]
-  - id: stack-install
-    name: Install the tools of a stack
-    outcome: Each stack names its install command, emrys ready shows it, and a person runs it with one command.
-    horizon: later
-    area: set-up
-    after: [stacks, ready]
   - id: stack-templates
     name: Add a known stack from a template
-    outcome: A team adds a known stack, such as Bobcat, Serenity/JS or dream_test, from a tested adapter template that runs on each operating system.
+    outcome: A team adds a known stack, such as Bobcat, Serenity/JS or dream_test, from a tested adapter template in the language of the stack, and each stack names the command that installs its tools.
+    horizon: next
+    area: set-up
+    after: [stacks, ready, init]
+  - id: stack-languages
+    name: Offer the templates of the language of a stack
+    outcome: Each stack names its language, and emrys offers only the templates of that language, such as Bobcat for a .NET stack.
     horizon: later
     area: set-up
-    after: [stack-install, init]
+    after: [stack-templates]
   - id: existing-features
     name: Map the features that are built
     outcome: A team maps the features that are built already, as built with no specification, before its first brief.
-    horizon: later
+    horizon: shipped
     area: adopt
     after: [map, check]
+  - id: code-archaeology
+    name: Recover the features of the code, one part at a time
+    outcome: For one part of the code, such as an aggregate or a page, an agent proposes features and specification sentences from its code and tests. The approved features enter the map as built, and the approved sentences become specifications that pass on the code as it is.
+    horizon: now
+    area: adopt
+    after: [existing-features]
   - id: drift
     name: See the work done outside emrys
     outcome: A team sees the changes of the main branch that came with no brief.

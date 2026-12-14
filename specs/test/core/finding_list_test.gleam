@@ -34,7 +34,7 @@ pub fn tests() {
         |> have_exit_code(0)
         |> be_an_answer()
         |> be_equal(
-          "No findings yet. Record one with: emrys finding new <slug>",
+          "No findings yet. Record one with: emrys finding new <name>",
         )
         |> or_fail_with("the person should see how to record one")
       }),
@@ -49,7 +49,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "No findings yet. Record one with: emrys finding new <slug>",
+            "No findings yet. Record one with: emrys finding new <name>",
           )
           |> or_fail_with("the old folder should not be read")
         },

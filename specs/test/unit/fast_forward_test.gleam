@@ -86,7 +86,7 @@ pub fn tests() {
                 ..git_on_main
               ],
             ),
-            run: fn(_) { Ok("- a stub\n") },
+            run: fn(_, _) { Ok("- a stub\n") },
           )
           |> cli.run(
             ["brief", "advance", "x", "--by", "P", "--fast-forward"],
@@ -96,7 +96,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/briefs/x.md cannot be fast-forwarded, and nothing changed:\n      - \"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
+            "FAIL  docs/briefs/x.md cannot be fast-forwarded, and nothing changed:\n      - \"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <name>), so the architect decides the shape before the code.",
           )
           |> or_fail_with("the record should come before the fast-forward")
         },
@@ -116,7 +116,7 @@ pub fn tests() {
               ],
               git_on_main,
             ),
-            run: fn(_) { Error(Nil) },
+            run: fn(_, _) { Error(files.Failed) },
           )
           |> cli.run(
             ["brief", "advance", "x", "--by", "P", "--fast-forward"],

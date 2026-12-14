@@ -155,8 +155,10 @@ fn title(level: Level) -> String {
 pub fn not_a_level(files: Files, word: String) -> String {
   "\""
   <> word
-  <> "\" is not a level of the foundation here. The levels are "
-  <> level_words(files)
+  <> "\" is not a stack here. Use "
+  <> project
+  <> ", or a stack: "
+  <> or_list(feature_work.stack_levels(settings.read(files)))
   <> "."
 }
 
@@ -171,6 +173,15 @@ fn and_list(words: List(String)) -> String {
     [one] -> one
     [last, ..before] ->
       string.join(list.reverse(before), ", ") <> " and " <> last
+  }
+}
+
+fn or_list(words: List(String)) -> String {
+  case list.reverse(words) {
+    [] -> ""
+    [one] -> one
+    [last, ..before] ->
+      string.join(list.reverse(before), ", ") <> " or " <> last
   }
 }
 
@@ -270,7 +281,7 @@ pub fn list_lines(files: Files) -> List(Said) {
   case found(files) {
     [] -> [
       Text(
-        "No foundation checklist yet. Start one with: emrys foundation new <level>",
+        "No foundation checklist yet. Start one with: emrys foundation new <stack>",
       ),
     ]
     found ->

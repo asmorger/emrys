@@ -1,4 +1,4 @@
-//// `emrys cycle report`: one page of HTML for the people who do not read
+//// `emrys report cycle`: one page of HTML for the people who do not read
 //// git, for the commits since the newest report (feature cycle-report,
 //// engine record 0034). It reads what it needs, decides the page in pure
 //// functions, and writes one file.
@@ -237,7 +237,7 @@ fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
   use last_commit <- result.try(
     git.commit_of(files, "HEAD")
     |> result.replace_error(
-      "emrys cycle report needs a repository of git with a commit.",
+      "emrys report cycle needs a repository of git with a commit.",
     ),
   )
   use start <- result.try(start(files, kept))

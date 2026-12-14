@@ -1,10 +1,10 @@
 # 0001. The AGENTS.md of a new root names emrys help --agent, and holds no text of the process
 
-Status: accepted
+Status: superseded
 Date: 2026-12-10
 Level: feature
 Feature: init
-Superseded by:
+Superseded by: docs/records/features/init/0002-the-section-of-agents-md-holds-two-sentences-and-seven-rules.md
 
 ## Decision or non-goal
 The `AGENTS.md` that `emrys init` writes has two sentences: the

@@ -20,10 +20,10 @@ pub fn tests() {
     "The records of an area",
     feature("context", [
       it(
-        "emrys record new area cache-in-memory set-up creates docs/records/areas/set-up/0001-cache-in-memory.md with \"Level: area\" and \"Area: set-up\", and no line \"Feature:\"",
+        "emrys record new area set-up cache-in-memory creates docs/records/areas/set-up/0001-cache-in-memory.md with \"Level: area\" and \"Area: set-up\", and no line \"Feature:\"",
         fn() {
           cli.run(
-            ["record", "new", "area", "cache-in-memory", "set-up"],
+            ["record", "new", "area", "set-up", "cache-in-memory"],
             files_to_write(
               [map, template],
               "docs/records/areas/set-up/0001-cache-in-memory.md",
@@ -40,28 +40,30 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys record new area x ghost says \"Area \"ghost\" is not in docs/feature-map.yml.\", writes no file, with exit code 1",
+        "emrys record new area ghost x says \"Area \"ghost\" is not in docs/feature-map.yml. The id comes before the name: emrys record new area <area> <name>\", writes no file, with exit code 1",
         fn() {
           cli.run(
-            ["record", "new", "area", "x", "ghost"],
+            ["record", "new", "area", "ghost", "x"],
             files([map, template]),
           )
           |> should
           |> have_exit_code(1)
           |> be_a_report()
-          |> be_equal("FAIL  Area \"ghost\" is not in docs/feature-map.yml.")
+          |> be_equal(
+            "FAIL  Area \"ghost\" is not in docs/feature-map.yml. The id comes before the name: emrys record new area <area> <name>",
+          )
           |> or_fail_with("an area that the map does not declare")
         },
       ),
       it(
-        "emrys record new area x says \"An area record needs the area id: emrys record new area <slug> <area>\", writes no file, with exit code 1",
+        "emrys record new area x says \"An area record needs the area id: emrys record new area <area> <name>\", writes no file, with exit code 1",
         fn() {
           cli.run(["record", "new", "area", "x"], files([map, template]))
           |> should
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  An area record needs the area id: emrys record new area <slug> <area>",
+            "FAIL  An area record needs the area id: emrys record new area <area> <name>",
           )
           |> or_fail_with("an area record needs its id")
         },

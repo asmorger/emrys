@@ -3,6 +3,7 @@ import emrys/cli.{Answer, Refusal, Report}
 import emrys/feature_map
 import emrys/files.{type Files, Files}
 import emrys/root
+import gleam/bool
 import gleam/int
 import gleam/io
 import gleam/list
@@ -52,7 +53,7 @@ fn files() -> Files {
       write(root.from_current(before, path), text)
       |> result.replace_error(Nil)
     },
-    run: fn(words) { run(folder, words) },
+    run: fn(folder, words) { run(root.from_current(before, folder), words) },
     git: fn(words) {
       shellout.command(run: "git", with: words, in: folder, opt: [])
       |> result.map_error(fn(fault) { fault.1 })
@@ -73,16 +74,22 @@ fn files() -> Files {
   )
 }
 
-fn run(root: String, words: List(String)) -> Result(String, Nil) {
+/// Start a program in a folder. shellout finds the program before it starts
+/// it, on the PATH or in the folder, as here.
+fn run(folder: String, words: List(String)) -> Result(String, files.RunFault) {
   use #(program, words) <- result.try(case words {
-    [] -> Error(Nil)
+    [] -> Error(files.NotFound)
     [program, ..words] -> Ok(#(program, words))
   })
+  let found =
+    result.is_ok(shellout.which(program))
+    || result.is_ok(shellout.which(folder <> "/" <> program))
+  use <- bool.guard(!found, Error(files.NotFound))
   // The person sees the error stream of the program.
-  shellout.command(run: program, with: words, in: root, opt: [
+  shellout.command(run: program, with: words, in: folder, opt: [
     shellout.LetBeStderr,
   ])
-  |> result.replace_error(Nil)
+  |> result.replace_error(files.Failed)
 }
 
 fn today() -> String {

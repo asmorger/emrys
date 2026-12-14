@@ -39,7 +39,7 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
     False ->
       list.append(printed, [
         Line(Skipped(
-          "feature check for \""
+          "feature verify for \""
           <> id
           <> "\": no adapters in "
           <> settings.path
@@ -67,8 +67,8 @@ fn results(
       ],
       Counts(0, 0, 0),
     )
-    Adapter(stack:, command:) ->
-      case adapter.ask(files, command, ["results", id]) {
+    Adapter(stack:, command:, folder:) ->
+      case adapter.ask(files, command, folder, ["results", id]) {
         Error(fault) -> #([Fault(fault)], Counts(0, 0, 0))
         Ok(text) -> {
           let lines = string.split(text, "\n")
@@ -113,10 +113,12 @@ fn compare(
   let faults =
     [
       #(
-        feature.horizon == feature_map.Shipped && counts.failed > 0,
+        feature_map.works(feature.horizon) && counts.failed > 0,
         "Feature \""
           <> feature.id
-          <> "\" is shipped, and "
+          <> "\" is "
+          <> feature_map.horizon_text(feature.horizon)
+          <> ", and "
           <> int.to_string(counts.failed)
           <> " of its specifications fail.",
       ),

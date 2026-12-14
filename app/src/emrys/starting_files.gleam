@@ -5,8 +5,8 @@
 /// docs/feature-map.yml, with no feature.
 pub const map =
   "# The Feature Map: what we build, and in which order. Each feature has an id, a name, an
-# outcome, a horizon (now, next, later or shipped), and the ids of the features that it comes
-# after. emrys map check says what is wrong.
+# outcome, a horizon (now, next, later, shipped, built or dropped), and the ids of the
+# features that it comes after. emrys map check says what is wrong.
 features: []
 "
 
@@ -265,7 +265,7 @@ pub const report =
 </style>
 </head>
 <body>
-<!-- The frame of a cycle report. emrys cycle report puts each section in place of its
+<!-- The frame of a cycle report. emrys report cycle puts each section in place of its
      mark, \"emrys:<section>\" in a comment. Change the style as you like. Remove a section
      with its mark to leave it out. -->
 <main>
@@ -330,7 +330,12 @@ pub const settings =
 
 # The names of the stacks, separated by spaces. With no value, they are engine and client. A
 # stack <name> gives its settings with its name in capitals, \"_\" for \"-\": <NAME>_DIR,
-# <NAME>_SPEC_FILES, <NAME>_FEATURE_ID and <NAME>_ADAPTER. Its records are in
+# <NAME>_SPEC_FILES, <NAME>_FEATURE_ID and <NAME>_ADAPTER, and two that it can leave out:
+# <NAME>_INSTALL, the command that installs the tools of the stack, with the rules of an
+# adapter, and <NAME>_ROOT, the folder from the repository root where emrys starts the adapter
+# and the install command, the root with no value. \"emrys stack install <name>\" runs the install
+# command, and \"emrys ready\" names it when the adapter or the gate fails. \"emrys stack new <name>
+# <template>\" writes these settings for a known test tool. Its records are in
 # docs/records/<name>, and a brief has a Stacks line for it.
 # STACKS='engine client'
 # The stack whose adapter gives the page of the tests. With no value, the first stack.
@@ -389,6 +394,48 @@ pub const settings =
 
 /// AGENTS.md, which names the instructions that emrys prints.
 pub const agents =
+  "# Agent instructions
+
+<!-- emrys:start -->
+<!-- emrys writes this section again: run \"emrys agents sync\". Write your own text outside it. -->
+## emrys
+
+This repository uses emrys, a process where agents type and people approve.
+
+Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.
+
+- **New or changed behavior starts with a brief, not with code.** Use the skill emrys-brief. Write no code for it before its brief has the status `specified`.
+- **A defect, or a change with no new behavior, needs no brief.**
+- **To continue work, ask emrys.** Run `emrys brief next <name>`, or `emrys map next` with no name, and do what it prints.
+- **Read the skill of a step before you do the step.** Each skill ends with one question for a person. Stop there.
+- **A person decides, and you type.** Type a status, a non-goal or an approval only on the explicit word of that person, and name them.
+- **Run `emrys check` after each small step.** Do not continue with a failed check.
+- **When a command, a skill or a rule is wrong, record a finding** with `emrys finding new <name>`. Do not go around it.
+<!-- emrys:end -->
+"
+
+/// The section of AGENTS.md that emrys owns, with its two marks (engine record 0044).
+pub const agents_section =
+  "<!-- emrys:start -->
+<!-- emrys writes this section again: run \"emrys agents sync\". Write your own text outside it. -->
+## emrys
+
+This repository uses emrys, a process where agents type and people approve.
+
+Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.
+
+- **New or changed behavior starts with a brief, not with code.** Use the skill emrys-brief. Write no code for it before its brief has the status `specified`.
+- **A defect, or a change with no new behavior, needs no brief.**
+- **To continue work, ask emrys.** Run `emrys brief next <name>`, or `emrys map next` with no name, and do what it prints.
+- **Read the skill of a step before you do the step.** Each skill ends with one question for a person. Stop there.
+- **A person decides, and you type.** Type a status, a non-goal or an approval only on the explicit word of that person, and name them.
+- **Run `emrys check` after each small step.** Do not continue with a failed check.
+- **When a command, a skill or a rule is wrong, record a finding** with `emrys finding new <name>`. Do not go around it.
+<!-- emrys:end -->
+"
+
+/// The AGENTS.md that emrys init wrote before the marks existed.
+pub const agents_before_the_marks =
   "# Agent instructions
 
 This repository uses emrys, a process where agents type and people approve.

@@ -41,7 +41,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 A source with no structure, such as a page of prose, gets no survey.
 
 Write no survey for it. Tell the person that the source has no structure to survey.
-A request in prose belongs in a discovery note: run `emrys discovery new <slug>`, then use the skill emrys-discover.
+A request in prose belongs in a discovery note: run `emrys discovery new <name>`, then use the skill emrys-discover.
 
 ## Count the whole source
 
@@ -100,5 +100,5 @@ keeps it.
 ## If a step does not work
 
 The process can be wrong. If a command or this skill
-is wrong or unclear, run `emrys finding new <slug>` and write what
+is wrong or unclear, run `emrys finding new <name>` and write what
 happened.

@@ -5,10 +5,10 @@ import emrys/cli.{Answer, Refusal, Report}
 import support/files.{files}
 
 pub fn tests() {
-  describe("map render", [
+  describe("map list", [
     it("a name in quotes has no quotes", fn() {
       cli.run(
-        ["map", "render"],
+        ["map", "list"],
         files([
           #(
             "docs/feature-map.yml",
@@ -24,7 +24,7 @@ pub fn tests() {
     }),
     it("a map that is not YAML gives its fault, with no count", fn() {
       cli.run(
-        ["map", "render"],
+        ["map", "list"],
         files([
           #("docs/feature-map.yml", "features:\n  - id: a\n    name: A: b\n"),
         ]),
@@ -36,10 +36,10 @@ pub fn tests() {
       |> or_fail_with("a map that is not YAML gives its fault, with no count")
     }),
     it("an extra word is refused", fn() {
-      cli.run(["map", "render", "extra"], files([]))
+      cli.run(["map", "list", "extra"], files([]))
       |> should
       |> be_equal(Refusal(
-        "\"map render extra\" is not a command of emrys. Run \"emrys help\" to see the commands.",
+        "\"map list extra\" is not a command of emrys. Run \"emrys help\" to see the commands.",
       ))
       |> or_fail_with("an extra word is refused")
     }),
@@ -72,7 +72,7 @@ pub fn tests() {
       "an area with no feature has no table, and a feature with no area is in a last table No area",
       fn() {
         cli.run(
-          ["map", "render"],
+          ["map", "list"],
           files([
             #(
               "docs/feature-map.yml",

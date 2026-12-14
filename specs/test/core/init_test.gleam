@@ -165,7 +165,7 @@ pub fn tests() {
         },
       ),
       it(
-        "init, in an empty folder: also writes AGENTS.md, with the line \"ok    wrote AGENTS.md\". The file has the title \"Agent instructions\" and two sentences: \"This repository uses emrys, a process where agents type and people approve.\" and \"Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\"",
+        "init, in an empty folder: also writes AGENTS.md, with the line \"ok    wrote AGENTS.md\". The file has the title \"Agent instructions\", and between the lines <!-- emrys:start --> and <!-- emrys:end --> the heading \"emrys\", the two sentences \"This repository uses emrys, a process where agents type and people approve.\" and \"Before the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\", and seven rules that start with: \"New or changed behavior starts with a brief, not with code.\", \"A defect, or a change with no new behavior, needs no brief.\", \"To continue work, ask emrys.\", \"Read the skill of a step before you do the step.\", \"A person decides, and you type.\", \"Run `emrys check` after each small step.\" and \"When a command, a skill or a rule is wrong, record a finding\"",
         fn() {
           let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
           #(
@@ -178,14 +178,14 @@ pub fn tests() {
           |> be_equal(#(
             [True],
             Ok(
-              "# Agent instructions\n\nThis repository uses emrys, a process where agents type and people approve.\n\nBefore the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\n",
+              "# Agent instructions\n\n<!-- emrys:start -->\n<!-- emrys writes this section again: run \"emrys agents sync\". Write your own text outside it. -->\n## emrys\n\nThis repository uses emrys, a process where agents type and people approve.\n\nBefore the first command of emrys, run `emrys help --agent`, and read what it prints. Do not guess a command or an option.\n\n- **New or changed behavior starts with a brief, not with code.** Use the skill emrys-brief. Write no code for it before its brief has the status `specified`.\n- **A defect, or a change with no new behavior, needs no brief.**\n- **To continue work, ask emrys.** Run `emrys brief next <name>`, or `emrys map next` with no name, and do what it prints.\n- **Read the skill of a step before you do the step.** Each skill ends with one question for a person. Stop there.\n- **A person decides, and you type.** Type a status, a non-goal or an approval only on the explicit word of that person, and name them.\n- **Run `emrys check` after each small step.** Do not continue with a failed check.\n- **When a command, a skill or a rule is wrong, record a finding** with `emrys finding new <name>`. Do not go around it.\n<!-- emrys:end -->\n",
             ),
           ))
           |> or_fail_with("init should write the instructions of an agent")
         },
       ),
       it(
-        "init, in a folder with an AGENTS.md of the team and no map: says \"kept  AGENTS.md\", its text does not change, and below that line: Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\".",
+        "init, in a folder with an AGENTS.md of the team and no map: says \"kept  AGENTS.md\", its text does not change, and below that line: Run \"emrys agents sync\" to add the section of emrys to AGENTS.md.",
         fn() {
           let team = #("AGENTS.md", "# The instructions of the team\n")
           let Runs(outcomes:, files:) = in_new_folder([team], [["init"]])
@@ -197,7 +197,7 @@ pub fn tests() {
                 string.replace(
                   wrote,
                   "ok    wrote AGENTS.md",
-                  "kept  AGENTS.md\n      Add this line to AGENTS.md: Before the first command of emrys, run \"emrys help --agent\".",
+                  "kept  AGENTS.md\n      Run \"emrys agents sync\" to add the section of emrys to AGENTS.md.",
                 ),
                 0,
               ),

@@ -99,7 +99,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "No foundation checklist yet. Start one with: emrys foundation new <level>",
+            "No foundation checklist yet. Start one with: emrys foundation new <stack>",
           )
           |> or_fail_with("the person should see how to start one")
         },

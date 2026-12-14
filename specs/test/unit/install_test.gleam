@@ -8,13 +8,13 @@ import support/spec.{feature}
 
 pub fn tests() {
   describe(
-    "emrys install, its edges",
+    "emrys skills install, its edges",
     feature("skills", [
       it(
         "a file that cannot be written: FAIL for it, the next skills still, and exit code 1",
         fn() {
           cli.run(
-            ["install"],
+            ["skills", "install"],
             Files(..person(), write: fn(path, _) {
               case string.contains(path, "emrys-plan") {
                 True -> Error(Nil)
@@ -31,7 +31,8 @@ ok    wrote /home/person/.claude/skills/emrys-implement/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-close/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-fast-forward/SKILL.md
 ok    wrote /home/person/.claude/skills/emrys-discover/SKILL.md
-ok    wrote /home/person/.claude/skills/emrys-survey/SKILL.md",
+ok    wrote /home/person/.claude/skills/emrys-survey/SKILL.md
+ok    wrote /home/person/.claude/skills/emrys-recover/SKILL.md",
           ))
           |> or_fail_with(
             "a failed write should be a fault, and the rest go on",
@@ -42,7 +43,7 @@ ok    wrote /home/person/.claude/skills/emrys-survey/SKILL.md",
         "the end of input (Ctrl-D) to \"replace it? (y/N)\": the file is kept, as for no",
         fn() {
           cli.run(
-            ["install"],
+            ["skills", "install"],
             Files(
               ..person(),
               read: fn(path) {
@@ -67,7 +68,7 @@ ok    wrote /home/person/.claude/skills/emrys-survey/SKILL.md",
       ),
       it("a home folder that ends with /: one / before .claude", fn() {
         cli.run(
-          ["install"],
+          ["skills", "install"],
           Files(..person(), home: fn() { "/home/person/" }, write: fn(path, _) {
             case string.starts_with(path, "/home/person/.claude/skills/") {
               True -> Ok(Nil)

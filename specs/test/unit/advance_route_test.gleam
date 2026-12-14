@@ -249,8 +249,8 @@ pub fn tests() {
           ["no adapter"],
           [],
           [
-            "The feature \"a\" has no pending specification. Write the stubs, and read them with: emrys feature pending a",
-            "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <slug>), so the architect decides the shape before the code.",
+            "The feature \"a\" has no pending specification. Write the stubs, and read them with: emrys spec list a --pending",
+            "\"Architecture\" is yes, but the planning adds no engine or client record. Write it now (emrys record new <engine|client> <name>), so the architect decides the shape before the code.",
           ],
         ])
         |> or_fail_with("the faults of a fast-forward")

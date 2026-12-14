@@ -7,7 +7,7 @@ this same repository. Two things are true at the same time:
 1. You follow the process below when you do the work.
 2. The process can be wrong. Its commands, skills, templates, and rules
    can be wrong. When one of them is wrong, unclear, or in your way, you
-   **record a finding** (`emrys finding new <slug>`, in `docs/findings`).
+   **record a finding** (`emrys finding new <name>`, in `docs/findings`).
    You do not go around it without a record.
 
 ## This repository
@@ -68,7 +68,7 @@ the decisions, and agents do the work between the decisions.
 | Documentation site: written pages, and reference pages generated from emrys | `site/` (engine record 0022) | Permanent. The reference pages are generated when the site is built, and not committed | Architect (the frame), Product Owner (each written page) |
 | Foundation checklists: the tasks of the foundation, the standards of each stack and the layers of the project | `docs/foundation/<stack>.md` and `docs/foundation/project.md` (engine record 0033) | Permanent. Optional | Architect |
 | Cycle reports: one page of HTML for people outside git | `docs/reports/cycle/<date>.html` (engine records 0034 and 0038) | Permanent, one file for each cycle. A person reads it, then commits it | Anybody makes it |
-| Discovery notes: a request, and its candidates before they are features | `docs/discovery/<slug>.md` (engine record 0032) | Temporary. Deleted when it expires. Not a requirement. | Anybody; the Product Owner decides which candidates enter the map |
+| Discovery notes: a request, and its candidates before they are features | `docs/discovery/<name>.md` (engine record 0032) | Temporary. Deleted when it expires. Not a requirement. | Anybody; the Product Owner decides which candidates enter the map |
 
 ## The states of a brief
 
@@ -117,21 +117,21 @@ javascript)`.
 | What can start now? | `emrys map next` |
 | What comes next for this brief? | `emrys brief next <name>` |
 | Which files do I read? | `emrys context <brief name or feature id>` |
-| What will the Product Owner read before the code exists? | `emrys feature pending <feature>` |
-| What does a feature do now? | `emrys feature specs <feature>` |
-| Which tests and recorded cases does a feature have? | `emrys feature specs <feature> --all` |
+| What will the Product Owner read before the code exists? | `emrys spec list <feature> --pending` |
+| What does a feature do now? | `emrys spec list <feature>` |
+| Which tests and recorded cases does a feature have? | `emrys spec list <feature> --all` |
 | Is everything correct? | `tools/precommit` |
 | Can it merge? | `tools/premerge` |
 | How does the documentation site look? | `npm run site:dev` (a local site of `site/`) |
 | What are the parts, and how does a change flow? | `npm run architecture` (a local site of `docs/architecture/`) |
 | A person made a decision: do the bookkeeping | `emrys brief advance <name> --by "<person>"` |
-| Keep a reason | `emrys record new <level> <slug> [id]` |
+| Keep a reason | `emrys record new <level> [id] <name>` |
 | End a change | `emrys brief close <name>` |
-| A request that is not a feature of the map yet | `emrys discovery new <slug>`, then the skill emrys-discover |
+| A request that is not a feature of the map yet | `emrys discovery new <name>`, then the skill emrys-discover |
 | Which discovery notes wait? | `emrys discovery list` |
 | Which tasks of the foundation are open? | `emrys foundation list` |
-| What shipped, what is in work, what waits, for people outside git? | `emrys cycle report` |
-| Something in the process did not work | `emrys finding new <slug>` |
+| What shipped, what is in work, what waits, for people outside git? | `emrys report cycle` |
+| Something in the process did not work | `emrys finding new <name>` |
 | Is the repository ready? | `emrys ready` |
 
 Run `tools/precommit` after each small step and before you give work
@@ -140,6 +140,36 @@ a failed check. Before you ask a person to approve a merge into the main
 branch, run `tools/premerge`: it runs `tools/precommit`, then builds the
 documentation site from emrys, and fails on a dead link (engine record
 0022).
+
+## The words of the commands
+
+The glossary, `site/guide/glossary.md`, gives the one meaning of each
+word of emrys. Read it before you name a command, an option, a
+placeholder, or a word that a person sees. Feature record `usage/0002`
+and engine record 0042 give the reasons.
+
+**The principle of least surprise.** A command does what a person who
+knows the other commands expects from its name, and no more. When two
+names are possible, take the one that a person or an agent guesses
+first. When a rule below gives no answer, this principle decides.
+
+- **A group is a noun, and the word after it is a verb.** Two exceptions
+  are decided: the word after `report` is the kind of the report, and
+  the group `feature` keeps one command, `feature verify`.
+- **Take the verb of the glossary for the same act.** `list` prints,
+  `check` reads files and reports faults, `new` creates a file from a
+  template. Use a new verb only for a new act.
+- **A verb that only prints in one group does not write in another.**
+  The description of a command starts with its act: "Print", "Check",
+  "Create", "Write".
+- **A placeholder names the thing, and not its form.** Write `<name>`
+  for the file name of an artifact, and `<feature>` for an id of the
+  map. An id comes before a name.
+- **An option changes how much a command does, and not its act.**
+- **A name that changes leaves a former name.** Add it to `formers` in
+  `app/src/emrys/commands.gleam`: it refuses, and names the new form.
+- **A new word goes into the glossary in the same change.** A word with
+  a second meaning is a fault: record a finding.
 
 ## The two repositories
 
@@ -176,6 +206,7 @@ one question of that decision.
 | Fast-forward | `.agents/skills/emrys-fast-forward/SKILL.md` | A request from the Product Owner, who asks for this route | One review of Part 1, Part 2 and the pending specifications, for the Product Owner |
 | Discover | `.agents/skills/emrys-discover/SKILL.md` | A request that is not a feature of the map | The question "Which candidates enter the map?", for the Product Owner |
 | Survey | `.agents/skills/emrys-survey/SKILL.md` | An upstream source of requirements that has a structure | The question "Is this survey correct?", for the person who knows the source |
+| Recover | `.agents/skills/emrys-recover/SKILL.md` | One part of a codebase that existed before emrys, such as an aggregate or a page | The question "Which candidates enter the map, and is each sentence what the code must do?", for the Product Owner |
 
 ## From one step to the next
 
@@ -248,7 +279,7 @@ The technical foundation, defects, and engineering hygiene are outside
 the brief process. A person supplies the foundation first.
 Do not build or change the foundation unless a person in the architect
 role asks for that. A team can list the tasks of its foundation in
-`docs/foundation` (`emrys foundation new <level>`): `emrys ready` names
+`docs/foundation` (`emrys foundation new <stack>`): `emrys ready` names
 each checklist with an item that has no ending. emrys reads the ending
 of an item, and does not check that the item is true.
 

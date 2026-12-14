@@ -37,7 +37,7 @@ and each observable result. Before the code exists, it is a **stub**,
 with only its sentence. Read them while they are still cheap to change:
 
 ```sh
-emrys feature pending <feature>
+emrys spec list <feature> --pending
 ```
 
 Look for what a tester looks for: a row of the brief with no sentence,
@@ -55,7 +55,7 @@ these tests, by name, so every agreed case has a test that runs.
 To see all of them for one feature:
 
 ```sh
-emrys feature specs <feature> --all
+emrys spec list <feature> --all
 ```
 
 It gives the specifications, then the other tests of the feature. With
