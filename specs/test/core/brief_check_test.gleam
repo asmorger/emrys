@@ -2,7 +2,7 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
 import gleam/string
-import support/files.{files}
+import support/files.{files, two_stacks}
 import support/outcome.{be_a_report, be_an_answer, have_exit_code}
 import support/spec.{feature}
 
@@ -80,7 +80,18 @@ pub fn tests() {
       it(
         "gives one fault for each line of Part 2 that is not yes or no at the status accepted",
         fn() {
-          check(string.replace(brief("accepted", "no", 1), ": no", ": maybe"))
+          // The line "Contract" is needed only with contract_compare = true.
+          cli.run(
+            ["brief", "check"],
+            files([
+              map,
+              #("emrys.toml", "contract_compare = true\n\n" <> two_stacks),
+              #(
+                "docs/briefs/t.md",
+                string.replace(brief("accepted", "no", 1), ": no", ": maybe"),
+              ),
+            ]),
+          )
           |> should
           |> have_exit_code(1)
           |> be_a_report()

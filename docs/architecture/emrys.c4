@@ -85,7 +85,7 @@ model {
       description 'templates/stacks/<template>: the adapter in the language of the stack, its record, one pending specification and the prompt of bobcat, serenity-js and dream_test. tools/stack-templates writes them into a module of the core as text (engine record 0039)'
     }
     samples = container 'Samples of the templates' {
-      description 'tools/samples/<template>: the specification project that an agent creates from the prompt. The workflow samples.yml checks each template on it, on Linux, macOS and Windows, on a push to main and before a release (engine record 0039)'
+      description 'tools/samples/<template>: the specification project that an agent creates from the prompt. The workflow samples.yml checks each template on it before a release, on Linux and Windows, and tools/release-macos on a Mac (engine records 0039 and 0050)'
     }
     programs = container 'Programs of a release' {
       description 'emrys for macOS, Windows and Linux, each a single executable of Node, and the scripts install.sh and install.ps1 that put one on the path (client record 0007)'

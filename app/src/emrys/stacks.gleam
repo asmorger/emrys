@@ -24,15 +24,18 @@ pub type Stack {
   )
 }
 
-/// The names of the stacks: those of the settings, or engine and client.
+/// The names of the stacks of the settings. With no table, the repository has
+/// no stack (engine record 0051).
 pub fn names(env: Settings) -> List(String) {
-  settings.stack_names(env) |> option.unwrap(["engine", "client"])
+  settings.stack_names(env) |> option.unwrap([])
 }
 
-/// The settings list the stacks.
-pub fn listed(env: Settings) -> Bool {
-  option.is_some(settings.stack_names(env))
-}
+/// A repository with no stack, with no mark and no "." at its end.
+pub const none_named = settings.path <> " names no stack"
+
+/// The same, and how to add the first stack.
+pub const add_the_first =
+  none_named <> ". Add one: emrys stack new <name> <template>"
 
 /// The stacks, in the order of the settings.
 pub fn all(env: Settings) -> List(Stack) {
@@ -66,11 +69,11 @@ pub fn find(env: Settings, name: String) -> Result(Stack, Nil) {
 }
 
 /// The stack whose adapter gives the page of the tests: the one of the
-/// settings, or the first stack.
-pub fn tests_stack(env: Settings) -> String {
+/// settings, or the first stack, or none.
+pub fn tests_stack(env: Settings) -> Result(String, Nil) {
   case settings.tests_stack(env) {
-    Ok(name) if name != "" -> name
-    _ -> names(env) |> list.first |> result.unwrap("engine")
+    Ok(name) if name != "" -> Ok(name)
+    _ -> names(env) |> list.first
   }
 }
 

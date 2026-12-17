@@ -1,7 +1,7 @@
 //// The close of a brief: each goal, non-goal, example row, open question and
 //// decision has an ending that is true, and then the brief is deleted.
 
-import emrys/adapter.{Adapter, NoAdapter}
+import emrys/adapter.{Adapter, NoAdapter, NoStack}
 import emrys/brief.{type Brief}
 import emrys/checks
 import emrys/document
@@ -14,6 +14,7 @@ import emrys/kind
 import emrys/new_records
 import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
+import emrys/stacks
 import emrys/trackers
 import gleam/list
 import gleam/result
@@ -22,6 +23,7 @@ import gleam/string
 /// What a person reads when the brief is deleted, or the lines that stop the
 /// close.
 pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
+  use _ <- result.try(checks.can_decide(files))
   let path = checks.brief_path(files, name)
   use found <- result.try(
     brief.read(files, path)
@@ -291,6 +293,11 @@ fn test_names(files: Files, feature: String) -> Result(List(String), String) {
           }
         })
       })
+    NoStack ->
+      Error(
+        stacks.none_named
+        <> ", and the full page of the feature comes from a stack",
+      )
     NoAdapter(lacks:, ..) ->
       Error(lacks <> ", and the full page of the feature comes from it")
   }
@@ -324,8 +331,9 @@ fn new_records_fault(files: Files, text: String) -> List(String) {
     False -> []
     True ->
       case new_records.added(files, "main"), feature_work.architecture(text) {
-        [], _ | _, True -> []
-        added, False -> [
+        Error(said), _ -> [new_records.not_given(said, "")]
+        Ok([]), _ | Ok(_), True -> []
+        Ok(added), False -> [
           "This change adds a stack-level record ("
           <> string.join(added, " ")
           <> "), but the line \"- Architecture:\" in \"## Review triggers\" does not say yes. Change the line. An architect must review this change.",

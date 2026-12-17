@@ -6,9 +6,11 @@ import emrys/files.{type Files}
 import emrys/paths.{type Paths}
 import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
-import emrys/stack_templates.{type Template}
+import emrys/specification
+import emrys/stack_templates.{type New, type Template, New}
 import emrys/stacks
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -18,6 +20,13 @@ pub type Plan {
   NoTemplate(word: String)
   /// The name cannot be the name of a stack.
   BadName(name: String)
+  /// The folder of the project is not a folder of this repository.
+  NotInTheRepository(folder: String)
+  /// The folder has a quote, which ends a text of the settings or the
+  /// adapter.
+  QuoteInFolder(folder: String)
+  /// emrys reads no specification below a folder with this name.
+  NeverRead(folder: String, name: String)
   /// The settings already name the stack.
   StackExists(name: String)
   /// A file of the template is already at its place: it is the team's.
@@ -37,6 +46,7 @@ pub fn plan(
   exists: fn(String) -> Bool,
   name: String,
   word: String,
+  folder: Option(String),
   today: String,
 ) -> Plan {
   let env = settings.parse(text)
@@ -44,28 +54,50 @@ pub fn plan(
   case stack_templates.parse(word) {
     Error(Nil) -> NoTemplate(word)
     Ok(template) ->
-      case is_a_name(name), list.contains(stacks.names(env), name) {
-        False, _ -> BadName(name)
-        True, True -> StackExists(name)
-        True, False -> {
-          // A template names the folders at the root: each path and each text
-          // gets the places of this repository (engine record 0046).
-          let written =
-            stack_templates.files(template, name, today)
-            |> list.map(fn(file) {
-              #(paths.in_text(places, file.0), paths.in_text(places, file.1))
-            })
+      case
+        is_a_name(name),
+        list.contains(stacks.names(env), name),
+        project_folder(name, folder)
+      {
+        False, _, _ -> BadName(name)
+        True, True, _ -> StackExists(name)
+        True, False, Error(refused) -> refused
+        True, False, Ok(folder) -> {
+          let new = New(name, folder)
+          let written = stack_templates.files(template, new, places, today)
           case list.find(written, fn(file) { exists(file.0) }) {
             Ok(#(path, _)) -> FileExists(path)
             Error(Nil) ->
               Add(
                 written,
-                with_stack(text, name, template),
+                with_stack(text, new, template),
                 next(places, template, name),
               )
           }
         }
       }
+  }
+}
+
+/// The folder of the project: the one that the person gives, or the default.
+/// The refusal of a folder that cannot hold a project.
+fn project_folder(name: String, given: Option(String)) -> Result(String, Plan) {
+  case given {
+    None -> Ok(stack_templates.default_folder(name))
+    Some(text) -> {
+      use folder <- result.try(
+        settings.folder_of_the_repository(text)
+        |> result.replace_error(NotInTheRepository(text)),
+      )
+      case
+        list.any(["'", "\"", "`", "\n"], string.contains(folder, _)),
+        specification.left_out_name(folder)
+      {
+        True, _ -> Error(QuoteInFolder(text))
+        False, Ok(left_out) -> Error(NeverRead(text, left_out))
+        False, Error(Nil) -> Ok(folder)
+      }
+    }
   }
 }
 
@@ -92,17 +124,9 @@ fn is_digit(one: String) -> Bool {
 }
 
 /// The text of emrys.toml with the stack: the table of its template at the
-/// end. A file that lists no stack gets a table for engine and for client
-/// first, because the first table ends that default.
-pub fn with_stack(text: String, name: String, template: Template) -> String {
+/// end.
+pub fn with_stack(text: String, new: New, template: Template) -> String {
   let env = settings.parse(text)
-  let defaults = case stacks.listed(env) {
-    True -> []
-    False ->
-      list.map(stacks.names(env), fn(known) {
-        settings.stack_table(known, []) <> "\n"
-      })
-  }
   let before = case string.replace(text, "\r\n", "\n") {
     "" -> ""
     text ->
@@ -111,9 +135,8 @@ pub fn with_stack(text: String, name: String, template: Template) -> String {
         False -> text <> "\n\n"
       }
   }
-  let table =
-    paths.in_text(paths.of(env), stack_templates.settings(template, name))
-  before <> string.join(list.append(defaults, [table]), "\n")
+  let table = stack_templates.settings(template, new, paths.of(env))
+  before <> table
 }
 
 fn next(places: Paths, template: Template, name: String) -> String {
@@ -133,15 +156,36 @@ pub type Ending {
   Refused(text: String)
 }
 
-pub fn run(files: Files, name: String, word: String) -> Ending {
+pub fn run(
+  files: Files,
+  name: String,
+  word: String,
+  folder: Option(String),
+) -> Ending {
   let exists = fn(path) { result.is_ok(files.read(path)) }
   let text = files.read(settings.path) |> result.unwrap("")
-  case plan(text, exists, name, word, files.today()) {
+  case plan(text, exists, name, word, folder, files.today()) {
     NoTemplate(word) -> Refused(no_template(word))
     BadName(name) ->
       Refused(
         "A stack name has small letters, digits and \"-\", starts with a letter, and is not product, area or feature: "
         <> name
+        <> ".",
+      )
+    NotInTheRepository(folder) ->
+      Refused(
+        "The folder "
+        <> folder
+        <> " is not a folder of this repository. Give a path from the root.",
+      )
+    QuoteInFolder(folder) ->
+      Refused("The folder of a stack cannot have a quote: " <> folder <> ".")
+    NeverRead(folder:, name:) ->
+      Refused(
+        "emrys reads no specification in a folder with the name "
+        <> name
+        <> ". Choose another folder than "
+        <> folder
         <> ".",
       )
     StackExists(name) ->

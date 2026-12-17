@@ -253,7 +253,7 @@ fn moved_folders(
       case list.key_find(of_paths, name), value {
         Error(Nil), _ -> Error(UnknownName(full))
         Ok(folder), tom.String(text) ->
-          case in_the_repository(text) {
+          case folder_of_the_repository(text) {
             Ok(path) -> Ok(#(folder, path))
             Error(Nil) -> Error(NotInTheRepository(full, text))
           }
@@ -271,7 +271,9 @@ fn moved_folders(
   )
 }
 
-fn in_the_repository(text: String) -> Result(String, Nil) {
+/// A folder that a person names, as a path from the root, with "/" and with
+/// no "/" at its end. An error for a path that is not in the repository.
+pub fn folder_of_the_repository(text: String) -> Result(String, Nil) {
   let path = without_end_slashes(string.replace(string.trim(text), "\\", "/"))
   let parts = string.split(path, "/")
   case

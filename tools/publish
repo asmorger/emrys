@@ -16,6 +16,11 @@
 # the GitHub release. The version must be the one in app/gleam.toml. When
 # main has nothing new, it tags the last published commit.
 #
+# A release also needs a Mac. Before the first push, tools/release-macos builds
+# and tests the programs of macOS here (engine record 0050). This script puts
+# them into a draft release, which the public does not see. The workflow adds
+# the other files and publishes it.
+#
 # It stops when main is not the same as origin/main, or when tools/premerge
 # fails. The remote "public" has no push URL, so a plain "git push public"
 # fails: this script pushes to its fetch URL.
@@ -44,6 +49,7 @@ if [ -n "$tag" ]; then
     echo "publish: the public repository already has the tag $tag"
     exit 1
   fi
+  gh auth status > /dev/null 2>&1 || { echo "publish: a release needs the program gh, with a login: gh auth login"; exit 1; }
 fi
 
 git fetch --quiet origin "$BRANCH"
@@ -57,6 +63,10 @@ if [ "$(git rev-parse --abbrev-ref HEAD)" = "$BRANCH" ] && git diff --quiet HEAD
 else
   echo "publish: check out $BRANCH with no changes, so that tools/premerge checks what is published."
   exit 1
+fi
+
+if [ -n "$tag" ]; then
+  tools/release-macos "$tag" || { echo "publish: FAILED at tools/release-macos. Nothing was pushed."; exit 1; }
 fi
 
 tree="$(git rev-parse "$BRANCH^{tree}")"
@@ -77,6 +87,13 @@ else
 fi
 
 if [ -n "$tag" ]; then
+  # The draft comes before the tag: the workflow starts at the tag, and reads it.
+  programs=("build/release/emrys-$tag-macos-arm64.gz" "build/release/emrys-$tag-macos-x64.gz")
+  if gh release view "$tag" --repo "$url" > /dev/null 2>&1; then
+    gh release upload "$tag" "${programs[@]}" --repo "$url" --clobber
+  else
+    gh release create "$tag" "${programs[@]}" --repo "$url" --draft --title "emrys $tag" --notes "The workflow Release writes the notes."
+  fi
   git push "$url" "$commit:refs/tags/$tag"
   echo "publish: ok, the tag $tag on $(git rev-parse --short "$commit"). The workflow \"Release\" makes the GitHub release."
 fi

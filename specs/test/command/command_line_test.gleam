@@ -15,6 +15,7 @@ import gleam/option.{Some}
 import gleam/result
 import gleam/string
 import simplifile
+import support/files.{two_stacks} as _
 import support/install_script.{
   AfterNpm, NotOnThePath, OnThePath, install_sh, lines_in, system_name,
 }
@@ -91,7 +92,7 @@ pub fn tests() {
             emrys_with_files([], ["ready"])
             |> should
             |> be_equal(Terminal(
-              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  emrys.toml has no adapter for the stack engine.\ntodo  emrys.toml has no adapter for the stack client.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe stacks\ntodo  emrys.toml names no stack. Add one: emrys stack new <name> <template>\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n4 item(s) to do.\n",
               1,
             ))
             |> or_fail_with("each condition should be to do")
@@ -419,6 +420,7 @@ pub fn tests() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", "features: []\n"),
+                #("emrys.toml", two_stacks),
                 #("specs/test/core/x_test.gleam", "nothing"),
               ],
               ["spec", "check"],
@@ -515,6 +517,7 @@ pub fn tests() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", "features: []\n"),
+                #("emrys.toml", two_stacks),
                 #("specs/test/core/a_test.gleam", "x\nÉclair\n"),
               ],
               ["spec", "search", "éclair"],
@@ -860,6 +863,7 @@ pub fn tests() {
             emrys_and_file(
               [
                 #("docs/feature-map.yml", "features: []\n"),
+                #("emrys.toml", two_stacks),
                 #("templates/record.md", "# x\nDate: y\nLevel: z\nFeature: q\n"),
               ],
               ["record", "new", "engine", "one"],
@@ -1073,7 +1077,7 @@ pub fn tests() {
             |> should
             |> be_equal(source)
             |> have_output()
-            |> contain_string("todo  No specification file in")
+            |> contain_string("todo  emrys.toml names no stack.")
             |> or_fail_with(
               "the release file should check the files of that repository, as the source build does",
             )
@@ -1105,7 +1109,7 @@ pub fn tests() {
             |> should
             |> be_equal(release)
             |> have_output()
-            |> contain_string("todo  No specification file in")
+            |> contain_string("todo  emrys.toml names no stack.")
             |> or_fail_with(
               "npx should check the files of that repository, as the release file does",
             )
@@ -1619,7 +1623,8 @@ pub fn tests() {
                 [
                   #(
                     "emrys.toml",
-                    "[paths]\ndocs = \"30-specifications/33-emrys\"\n",
+                    "[paths]\ndocs = \"30-specifications/33-emrys\"\n\n"
+                      <> two_stacks,
                   ),
                   #(
                     "30-specifications/33-emrys/feature-map.yml",
@@ -1720,7 +1725,10 @@ pub fn tests() {
             let #(terminal, shown, branch) =
               emrys_in_second_worktree(
                 "plan/try",
-                [#("docs/feature-map.yml", "features: []\n")],
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("emrys.toml", two_stacks),
+                ],
                 [
                   #(
                     "docs/briefs/try.md",
@@ -1785,6 +1793,7 @@ pub fn tests() {
                     "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
                   ),
                   #("docs/briefs/y.md", "Status: specified\nFeature: a\n"),
+                  #("emrys.toml", two_stacks),
                 ],
                 [
                   #(
@@ -1871,6 +1880,7 @@ pub fn tests() {
               emrys_in_two_worktrees(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
+                  #("emrys.toml", two_stacks),
                   #("specs/all.txt", "one\ntwo\n"),
                 ],
                 NotCommitted,
@@ -2313,7 +2323,8 @@ pub fn tests() {
                   #("docs/feature-map.yml", "features: []\n"),
                   #(
                     "emrys.toml",
-                    "pull_requests = true\nplanning_ticket_state = 'Active'\n",
+                    "pull_requests = true\nplanning_ticket_state = 'Active'\n\n"
+                      <> two_stacks,
                   ),
                 ],
                 [
@@ -2705,13 +2716,13 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys help: lists \"emrys stack new <name> <template>\" and \"emrys stack install <name>\" with one line of help each, and emrys stack with no words is refused with the form of both, with exit code 2",
+          "emrys help: lists \"emrys stack new <name> <template> [--folder <folder>]\" and \"emrys stack install <name>\" with one line of help each, and emrys stack with no words is refused with the form of both, with exit code 2",
           fn() {
             let help = emrys(["help"])
             #(
               string.contains(
                 help.output,
-                "  emrys stack install <name>      Install the tools of a stack, with its install command.\n  emrys stack new <name> <template>\n                                  Add a stack from the template of its test tool.\n",
+                "  emrys stack install <name>      Install the tools of a stack, with its install command.\n  emrys stack new <name> <template> [--folder <folder>]\n                                  Add a stack from the template of its test tool.\n",
               ),
               emrys(["stack"]),
             )
@@ -2719,7 +2730,7 @@ pub fn tests() {
             |> be_equal(#(
               True,
               Terminal(
-                "Use: emrys stack install <name>\nUse: emrys stack new <name> <template>\n",
+                "Use: emrys stack install <name>\nUse: emrys stack new <name> <template> [--folder <folder>]\n",
                 2,
               ),
             ))
@@ -2809,6 +2820,30 @@ pub fn tests() {
             |> or_fail_with(
               "init should start a root in samples/demo, and map check there should read its map",
             )
+          },
+        ),
+      ]),
+      feature("advance", [
+        it(
+          "emrys brief advance: in a git repository on impl/x, for the closed brief x, with pull_requests = \"true\" in emrys.toml, has exit code 1, and git log shows no new commit on main",
+          fn() {
+            let #(terminal, shown) =
+              emrys_after_git(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("emrys.toml", "pull_requests = \"true\"\n"),
+                ],
+                [
+                  ["checkout", "-q", "-b", "impl/x"],
+                  ["commit", "-q", "--allow-empty", "-m", "the code"],
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                ["log", "--format=%s", "main"],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(1, "x\n"))
+            |> or_fail_with(terminal.output)
           },
         ),
       ]),

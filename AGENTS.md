@@ -42,6 +42,9 @@ The process names two stacks, "engine" and "client". Here they mean:
 - Before you write or change Gleam, read `.claude/skills/gleam/SKILL.md`.
   It is a skill of this repository, not of emrys, and says how the
   domain is kept in types (engine record 0028).
+- When a person asks for a review of the domain or of the tests, use
+  `.claude/skills/domain-review/SKILL.md`. It is also a skill of this
+  repository only.
 - Specifications are roughly 5 to 10 percent of the tests. This is
   guidance and not a limit. The other tests are
   in `specs/test/unit`, and the recorded cases, snapshots of what emrys
@@ -193,9 +196,12 @@ plain `git push public` fails.
 
 A release is a publish with a tag, also on the word of Andrew Morger:
 first change the version in `app/gleam.toml` on main, then run
-`tools/publish --release v<version> "<message>"`. The workflow
-`.github/workflows/release.yml` of the public repository makes the
-GitHub release, with the public commits since the last tag as its notes.
+`tools/publish --release v<version> "<message>"`. It needs a Mac: it
+builds and tests the programs of macOS there, with `tools/release-macos`,
+and puts them into a draft release (engine record 0050). The workflow
+`.github/workflows/release.yml` of the public repository adds the other
+files and makes the release public, with the public commits since the
+last tag as its notes.
 
 ## The skills
 

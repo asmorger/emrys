@@ -78,7 +78,9 @@ pub fn tests() {
 fn with_limit(limit: String) -> List(feature_map.Area) {
   let assert Ok(map) =
     feature_map.parse_map(
-      "areas:\n  - id: set-up\n    name: Set up\n    limit: " <> limit <> "\n",
+      "areas:\n  - id: set-up\n    name: Set up\n    limit: "
+      <> limit
+      <> "\nfeatures: []\n",
     )
   map.areas
 }

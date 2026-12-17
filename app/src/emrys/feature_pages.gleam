@@ -1,11 +1,12 @@
 //// The pages of a feature: its pending specifications, all of them, and the
 //// full page with its tests and recorded cases too (engine record 0014).
 
-import emrys/adapter.{Adapter, NoAdapter}
+import emrys/adapter.{Adapter, NoAdapter, NoStack}
 import emrys/feature_map
 import emrys/files.{type Files}
 import emrys/paths
 import emrys/report.{Failed, Warned}
+import emrys/stacks
 import gleam/list
 import gleam/result
 import gleam/string
@@ -53,6 +54,8 @@ fn parts(
   let asked = fn(so_far, adapter) {
     let #(warnings, texts) = so_far
     case adapter {
+      NoStack ->
+        Ok(#([report.render(Warned(stacks.add_the_first)), ..warnings], texts))
       NoAdapter(stack:, lacks:) ->
         Ok(#(
           [report.render(Warned(adapter.missing(stack, lacks))), ..warnings],
@@ -107,7 +110,7 @@ fn tests(files: Files, feature: String) -> Result(List(String), List(String)) {
           }
         Error(fault) -> Error([report.render(Failed(fault))])
       }
-    NoAdapter(..) -> Ok([])
+    NoAdapter(..) | NoStack -> Ok([])
   }
 }
 
@@ -144,7 +147,7 @@ pub fn has_pending(files: Files, feature: String) -> Result(Bool, String) {
   list.try_fold(adapter.all(files), False, fn(found, stack) {
     case found, stack {
       True, _ -> Ok(True)
-      False, NoAdapter(..) -> Ok(False)
+      False, NoAdapter(..) | False, NoStack -> Ok(False)
       False, Adapter(command:, folder:, ..) ->
         adapter.ask(files, command, folder, ["render", feature, "pending"])
         |> result.map(fn(text) { string.trim(text) != "" })

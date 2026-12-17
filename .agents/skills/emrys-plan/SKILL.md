@@ -60,8 +60,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    pass: no gate finds that. The Specify step changes the sentence and
    adds an example that fails under the old meaning.
 3. Fill "Stacks": one line for each table `[[stacks]]` of
-   `emrys.toml`, or Engine and Client when it names none
-   (engine record 0020). Each line starts with yes or no, and says which
+   `emrys.toml` (engine records 0020 and 0051). Each line starts with yes or no, and says which
    specifications of that stack change. `AGENTS.md` and the stack records
    say what each stack is here.
    - Contract: the API between the engine and the client, when the brief

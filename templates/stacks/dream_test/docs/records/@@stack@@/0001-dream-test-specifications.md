@@ -17,7 +17,7 @@ project, and the BDD report of dream_test is the report for a person.
 emrys wrote this record from its template dream_test. dream_test runs on Erlang only. The
 adapter is in Gleam, the language of the stack, so it needs no other program. It runs the
 specifications in its own process, with the runner of dream_test: `gleam run` starts it in
-the folder of the project, which `<NAME>_ROOT` names (engine record 0040 of emrys).
+the folder of the project, which the setting `root` names (engine record 0040 of emrys).
 
 ## Consequences
 A developer of @@stack@@ needs Gleam and Erlang. `emrys stack install @@stack@@` downloads

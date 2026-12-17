@@ -1,2 +1,3 @@
-ok    docs/feature-map.yml (0 features, 0 now)
-exit code 0
+FAIL  docs/feature-map.yml: the map has no list "features". Write "features:", and below it one item "- id: <id>" for each feature. A map with no feature has "features: []".
+1 fault(s). Correct them and run the command again.
+exit code 1

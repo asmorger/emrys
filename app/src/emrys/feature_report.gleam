@@ -2,12 +2,13 @@
 //// makes it and says where it is (engine record 0031). emrys checks the
 //// place, and does not read the report.
 
-import emrys/adapter.{Adapter, NoAdapter}
+import emrys/adapter.{Adapter, NoAdapter, NoStack}
 import emrys/feature_map
 import emrys/files.{type Files}
 import emrys/git
 import emrys/paths
 import emrys/report.{type Said, Done, Failed, Noted, Warned}
+import emrys/stacks
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -119,6 +120,7 @@ fn of_stack(
   feature: Option(String),
 ) -> List(Said) {
   case one {
+    NoStack -> [Warned(stacks.add_the_first)]
     NoAdapter(stack:, lacks:) -> [Warned(adapter.missing(stack, lacks))]
     Adapter(stack:, command:, folder:) -> {
       let words = case feature {

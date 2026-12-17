@@ -134,10 +134,9 @@ pub fn tests() {
         "docs/records/",
       )
       |> should
-      |> be_equal([
-        "docs/records/engine/0001-a.md",
-        "docs/records/engine/0002-b.md",
-      ])
+      |> be_equal(
+        Ok(["docs/records/engine/0001-a.md", "docs/records/engine/0002-b.md"]),
+      )
       |> or_fail_with("added paths")
     }),
   ])

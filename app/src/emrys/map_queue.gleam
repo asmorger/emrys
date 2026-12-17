@@ -9,6 +9,7 @@ import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
 import gleam/list
 import gleam/option.{type Option}
+import gleam/result
 import gleam/string
 
 /// What the command does.
@@ -72,6 +73,9 @@ pub fn run(
   let places = paths.read(files)
   let path = feature_map.path(places)
   let fail = fn(text) { Error([Failed(text)]) }
+  use _ <- result.try(
+    feature_map.read(files) |> result.map_error(fn(fault) { [Failed(fault)] }),
+  )
   case
     plan(
       files.read(path),

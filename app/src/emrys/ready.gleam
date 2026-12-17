@@ -2,10 +2,9 @@
 //// of a stack: an adapter or the gate that does not run shows it (engine
 //// record 0011).
 
-import emrys/adapter.{Adapter, NoAdapter}
+import emrys/adapter.{Adapter, NoAdapter, NoStack}
 import emrys/checks
 import emrys/feature_map
-import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/foundation
 import emrys/gh
@@ -34,20 +33,14 @@ type Condition {
 
 /// The lines, when all conditions are complete, or when some are not.
 pub fn lines(files: Files) -> Result(List(String), List(String)) {
-  let sections = [
-    #("The repository", repository(files)),
-    #("The specifications", specifications(files)),
-    #("The adapters", list.flat_map(adapter.all(files), adapter_runs(files, _))),
-    #(
-      "The records",
-      list.flat_map(feature_work.stack_levels(settings.read(files)), records(
-        files,
-        _,
-      )),
-    ),
-    #("The architecture model", [model(files)]),
-    ..list.append(tickets_section(files), foundation_section(files))
-  ]
+  let sections =
+    list.flatten([
+      [#("The repository", repository(files))],
+      of_the_stacks(files),
+      [#("The architecture model", [model(files)])],
+      tickets_section(files),
+      foundation_section(files),
+    ])
   let before = list.flat_map(sections, fn(section) { section.1 })
   let gate = case to_do(before) {
     0 -> gate(files)
@@ -78,6 +71,22 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
       )
     count ->
       Error(list.append(shown, ["", int.to_string(count) <> " item(s) to do."]))
+  }
+}
+
+/// What each stack needs. With no stack, the one thing to do is to add the
+/// first (engine record 0051).
+fn of_the_stacks(files: Files) -> List(#(String, List(Condition))) {
+  case stacks.names(settings.read(files)) {
+    [] -> [#("The stacks", [ToDo(stacks.add_the_first)])]
+    names -> [
+      #("The specifications", specifications(files)),
+      #(
+        "The adapters",
+        list.flat_map(adapter.all(files), adapter_runs(files, _)),
+      ),
+      #("The records", list.flat_map(names, records(files, _))),
+    ]
   }
 }
 
@@ -280,6 +289,7 @@ fn specifications(files: Files) -> List(Condition) {
 /// record 0040).
 fn adapter_runs(files: Files, adapter: adapter.Adapter) -> List(Condition) {
   case adapter {
+    NoStack -> [ToDo(stacks.add_the_first)]
     NoAdapter(lacks:, ..) -> [ToDo(lacks <> ".")]
     Adapter(stack:, command:, folder:) ->
       case adapter.ask(files, command, folder, ["results", "none"]) {

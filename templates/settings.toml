@@ -93,7 +93,7 @@
 # templates =
 # tools =
 
-# One table for each stack, in their order. With no table, the stacks are engine and client. The
+# One table for each stack, in their order. With no table, the repository has no stack. The
 # records of a stack are in docs/records/<name>, and a brief has a Stacks line for it. "emrys stack
 # new <name> <template>" writes the table for a known test tool.
 #

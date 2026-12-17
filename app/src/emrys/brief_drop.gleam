@@ -148,6 +148,7 @@ pub fn drop(
   by: String,
   reason: String,
 ) -> Result(List(Said), List(Said)) {
+  use _ <- result.try(checks.can_decide(files))
   let path = checks.brief_path(files, name)
   let name = brief.name_of(path)
   let env = settings.read(files)

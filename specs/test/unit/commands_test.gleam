@@ -89,7 +89,7 @@ pub fn tests() {
         "Use: emrys settings migrate",
         "Use: emrys skills sync [--place <place>] [--structure <structure>]",
         "Use: emrys spec search <word>",
-        "Use: emrys stack new <name> <template>",
+        "Use: emrys stack new <name> <template> [--folder <folder>]",
         "Use: emrys stack install <name>",
       ])
       |> or_fail_with("the forms of a refusal are the forms before the table")
@@ -192,7 +192,7 @@ pub fn tests() {
                                   only the specifications with no code.
   emrys spec search <word>        Search the specification files, case ignored.
   emrys stack install <name>      Install the tools of a stack, with its install command.
-  emrys stack new <name> <template>
+  emrys stack new <name> <template> [--folder <folder>]
                                   Add a stack from the template of its test tool.
   emrys version                   Print the version.
 

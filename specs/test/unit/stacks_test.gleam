@@ -1,13 +1,19 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
+import emrys/brief
 import emrys/cli
 import emrys/feature_work
+import emrys/kind
 import emrys/new_brief
 import emrys/settings
 import emrys/specification
 import emrys/stacks
 import gleam/list
-import support/files.{files}
+import gleam/result
+import gleam/string
+import support/brief_text
+import support/files.{files, two_stacks}
+import support/init
 import support/spec.{feature}
 
 pub fn tests() {
@@ -78,20 +84,117 @@ pub fn tests() {
       it(
         "no form in the settings: each stack has the form of this repository, the word feature, a parenthesis, and the id in quotes",
         fn() {
-          specification.places(settings.parse(""))
+          specification.places(settings.parse(two_stacks))
           |> list.map(fn(place) { place.form })
           |> should
           |> be_equal(["feature(\"{id}\"", "feature(\"{id}\""])
           |> or_fail_with("the form of this repository")
         },
       ),
+      it("no table [[stacks]]: the repository has no stack", fn() {
+        stacks.names(settings.parse(""))
+        |> should
+        |> be_equal([])
+        |> or_fail_with("no stack that the settings do not name")
+      }),
       it(
-        "no list of stacks: the stacks are engine and client, and the settings do not list them",
+        "no stack in the settings: foundation new, stack install, report tests, feature verify and the close of a brief say so, and none of them names engine",
         fn() {
-          #(stacks.names(settings.parse("")), stacks.listed(settings.parse("")))
+          let content = [
+            #(
+              "docs/feature-map.yml",
+              "features:\n  - id: a\n    name: A\n    horizon: now\n",
+            ),
+            #("emrys.toml", "now_limit = 3\n"),
+            #(
+              "docs/briefs/x.md",
+              "# Brief: x\n\nStatus: specified\nFeature: a\n\n## Goals\n- g (test: a name)\n",
+            ),
+          ]
+          [
+            ["foundation", "new", "go"],
+            ["stack", "install", "go"],
+            ["report", "tests"],
+            ["feature", "verify", "a"],
+            ["brief", "close", "x"],
+          ]
+          |> list.map(fn(words) {
+            let init.Runs(outcomes:, ..) = init.in_new_folder(content, [words])
+            let assert [outcome] = outcomes
+            #(
+              string.contains(outcome.text, "emrys.toml names no stack"),
+              string.contains(outcome.text, "engine"),
+            )
+          })
+          |> list.unique
           |> should
-          |> be_equal(#(["engine", "client"], False))
-          |> or_fail_with("the stacks of today")
+          |> be_equal([#(True, False)])
+          |> or_fail_with("each command should say that there is no stack")
+        },
+      ),
+      it(
+        "tables for engine and for client with only their names: each keeps its default folder, specs/test/core and specs/test/command",
+        fn() {
+          stacks.all(settings.parse(two_stacks))
+          |> list.map(fn(stack) { #(stack.name, stack.folder) })
+          |> should
+          |> be_equal([
+            #("engine", "specs/test/core"),
+            #("client", "specs/test/command"),
+          ])
+          |> or_fail_with("the default folder of the two names")
+        },
+      ),
+      it(
+        "stack new api bobcat, with tables for engine and for client in the settings: the two tables stay, and api is the third",
+        fn() {
+          let init.Runs(files: written, ..) =
+            init.in_new_folder(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("emrys.toml", two_stacks),
+              ],
+              [["stack", "new", "api", "bobcat"]],
+            )
+          list.key_find(written, "emrys.toml")
+          |> result.map(fn(text) { stacks.names(settings.parse(text)) })
+          |> should
+          |> be_equal(Ok(["engine", "client", "api"]))
+          |> or_fail_with("emrys should delete no table")
+        },
+      ),
+      it(
+        "settings migrate, with no STACKS line: a setting of engine gives a table for engine and for client, and no setting of them gives no stack",
+        fn() {
+          ["ENGINE_ADAPTER='node x.mjs'\n", "NOW_LIMIT=2\n"]
+          |> list.map(fn(old) {
+            settings.to_toml(old)
+            |> result.map(fn(text) { stacks.names(settings.parse(text)) })
+          })
+          |> should
+          |> be_equal([Ok(["engine", "client"]), Ok([])])
+          |> or_fail_with("the stacks that the old file used")
+        },
+      ),
+      it(
+        "an accepted brief with no line Contract: no fault with no contract_compare, and one fault with contract_compare = true",
+        fn() {
+          let text =
+            brief_text.written()
+            |> brief_text.at("accepted")
+            |> brief_text.text
+            |> string.replace("- Contract: no\n", "")
+          ["", "contract_compare = true\n\n"]
+          |> list.map(fn(start) {
+            feature_work.kind(["a"], settings.parse(start <> two_stacks))
+            |> kind.faults(brief.parse("docs/briefs/x.md", text))
+          })
+          |> should
+          |> be_equal([
+            Ok([]),
+            Ok([feature_work.NotYesOrNo("Contract", "Stacks")]),
+          ])
+          |> or_fail_with("the Contract line only when contracts are compared")
         },
       ),
       it(
@@ -106,7 +209,7 @@ pub fn tests() {
         },
       ),
       it(
-        "no tests_stack: the page of the tests comes from the first stack, engine here",
+        "no tests_stack: the page of the tests comes from the first stack, and from none with no stack",
         fn() {
           #(
             stacks.tests_stack(settings.parse("")),
@@ -115,7 +218,7 @@ pub fn tests() {
             )),
           )
           |> should
-          |> be_equal(#("engine", "b"))
+          |> be_equal(#(Error(Nil), Ok("b")))
           |> or_fail_with("the first stack")
         },
       ),
@@ -132,7 +235,7 @@ pub fn tests() {
         fn() {
           feature_work.stacks(
             "- engine: yes\n- Client: no\n",
-            settings.parse(""),
+            settings.parse(two_stacks),
           )
           |> should
           |> be_equal(["engine"])

@@ -43,13 +43,13 @@ pub fn tests() {
         },
       ),
       it(
-        "the starting file that emrys init wrote before, which has no value: an empty emrys.toml, with the stacks engine and client as before",
+        "the starting file that emrys init wrote before, which has no value: an empty emrys.toml, with no stack",
         fn() {
           let start =
             "# The settings of emrys.\n# NOW_LIMIT=\n# STACKS='engine client'\n# ENGINE_ADAPTER=\nGATE=\n"
           #(settings.to_toml(start), stacks.names(migrated(start)))
           |> should
-          |> be_equal(#(Ok(""), ["engine", "client"]))
+          |> be_equal(#(Ok(""), []))
           |> or_fail_with("the starting file should migrate to no setting")
         },
       ),

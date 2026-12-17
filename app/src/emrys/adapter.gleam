@@ -15,26 +15,38 @@ pub type Adapter {
   /// The settings have no command of the adapter. `lacks` says so in the
   /// words of the file of the settings: "<file> has no <setting>".
   NoAdapter(stack: String, lacks: String)
+  /// The settings name no stack, so there is no adapter to ask.
+  NoStack
 }
 
 /// The adapters of the stacks, in the order of the settings (engine record
-/// 0020).
+/// 0020). With no stack, the one value NoStack: each caller says so.
 pub fn all(files: Files) -> List(Adapter) {
-  let env = settings.read(files)
-  list.map(stacks.all(env), fn(stack) {
-    case stack.adapter {
-      [] -> NoAdapter(stack.name, lacks(stack.name))
-      command -> Adapter(stack.name, command, stack.root)
-    }
-  })
+  case stacks.all(settings.read(files)) {
+    [] -> [NoStack]
+    all ->
+      list.map(all, fn(stack) {
+        case stack.adapter {
+          [] -> NoAdapter(stack.name, lacks(stack.name))
+          command -> Adapter(stack.name, command, stack.root)
+        }
+      })
+  }
 }
 
 /// The adapter of the stack that gives the page of the tests.
 pub fn of_tests(files: Files) -> Adapter {
-  let env = settings.read(files)
-  let name = stacks.tests_stack(env)
-  list.find(all(files), fn(one) { one.stack == name })
-  |> result.unwrap(NoAdapter(name, lacks(name)))
+  case stacks.tests_stack(settings.read(files)) {
+    Error(Nil) -> NoStack
+    Ok(name) ->
+      list.find(all(files), fn(one) {
+        case one {
+          Adapter(stack:, ..) | NoAdapter(stack:, ..) -> stack == name
+          NoStack -> False
+        }
+      })
+      |> result.unwrap(NoAdapter(name, lacks(name)))
+  }
 }
 
 /// The warning for a stack with no command, with no mark.

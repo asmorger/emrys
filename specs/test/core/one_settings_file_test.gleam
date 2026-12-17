@@ -5,6 +5,7 @@ import dream_test/unit.{describe, it}
 import emrys/cli.{Report}
 import emrys/files.{Files} as _
 import emrys/init
+import emrys/paths
 import emrys/settings
 import emrys/skill_texts
 import emrys/stack_templates
@@ -121,7 +122,7 @@ pub fn tests() {
         },
       ),
       it(
-        "stack new api bobcat, in a root with no settings file: writes emrys.toml with a table [[stacks]] for engine, for client and for api, says \"ok    added the stack api to emrys.toml\", and writes no tools/settings.env",
+        "stack new api bobcat, in a root with no settings file: writes emrys.toml with a table [[stacks]] for api, says \"ok    added the stack api to emrys.toml\", and writes no tools/settings.env",
         fn() {
           let Runs(outcomes:, files:) =
             in_new_folder([#("docs/feature-map.yml", "features: []\n")], [
@@ -143,12 +144,7 @@ pub fn tests() {
             list.key_find(files, old_path),
           )
           |> should
-          |> be_equal(#(
-            [True],
-            Some(["engine", "client", "api"]),
-            [],
-            Error(Nil),
-          ))
+          |> be_equal(#([True], Some(["api"]), [], Error(Nil)))
           |> or_fail_with("stack new should write emrys.toml")
         },
       ),
@@ -195,9 +191,18 @@ pub fn tests() {
             skill_texts.all,
             init.all,
             list.flat_map(stack_templates.all, fn(template) {
+              let api = stack_templates.New("api", "specs/api")
               [
-                #("settings", stack_templates.settings(template, "api")),
-                ..stack_templates.files(template, "api", "2026-12-17")
+                #(
+                  "settings",
+                  stack_templates.settings(template, api, paths.at_root()),
+                ),
+                ..stack_templates.files(
+                  template,
+                  api,
+                  paths.at_root(),
+                  "2026-12-17",
+                )
               ]
             }),
           ])

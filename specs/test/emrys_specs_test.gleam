@@ -25,7 +25,10 @@ pub fn main() {
   ])
   |> runner.filter_tests(person_report.runs(asked))
   |> runner.results_reporters(person_report.reporters(asked))
-  |> runner.max_concurrency(8)
+  // With 8, the tests that start emrys and git slow each other down, and the
+  // slowest comes near the limit of 5 seconds. With 4, it takes about half of
+  // that, and the gate takes 2 seconds more (measured 2026-12-17).
+  |> runner.max_concurrency(4)
   |> runner.exit_on_failure()
   |> runner.run()
 }

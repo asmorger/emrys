@@ -11,7 +11,7 @@ import emrys/kind
 import emrys/long_sentences
 import emrys/paths.{type Paths}
 import emrys/record
-import emrys/report.{type Said, Done, Text, Warned}
+import emrys/report.{type Said, Done, Failed, Text, Warned}
 import emrys/settings
 import emrys/specification
 import emrys/ticket_words
@@ -48,6 +48,9 @@ fn combine(
   files: Files,
   soften: fn(List(Printed)) -> List(Printed),
 ) -> List(Printed) {
+  // With a map that does not read, each other check would blame its file for
+  // a feature that the map can have.
+  use _ <- or_fault_of_map(files, of_settings(files))
   let before =
     list.flatten([
       of_settings(files),
@@ -79,6 +82,42 @@ pub fn of_settings(files: Files) -> List(Printed) {
       ticket_system(settings.read(files)),
     ),
   )
+}
+
+/// A decision needs settings with no fault, and a map that reads. A wrong
+/// value reads as the default, and the default can merge into main. The
+/// faults are the ones that `emrys check` gives.
+pub fn can_decide(files: Files) -> Result(Nil, List(Said)) {
+  use _ <- result.try(settings_for_a_decision(files))
+  feature_map.read(files)
+  |> result.replace(Nil)
+  |> result.map_error(fn(fault) {
+    [
+      Failed(fault),
+      Failed("Nothing changed. Correct the map, then run this command again."),
+    ]
+  })
+}
+
+fn settings_for_a_decision(files: Files) -> Result(Nil, List(Said)) {
+  let faults =
+    list.filter_map(of_settings(files), fn(printed) {
+      case printed {
+        Fault(text:) | FileFault(text:, ..) -> Ok(Failed(text))
+        Line(_) -> Error(Nil)
+      }
+    })
+  case faults {
+    [] -> Ok(Nil)
+    _ ->
+      Error(
+        list.append(faults, [
+          Failed(
+            "Nothing changed. Correct the settings, then run this command again.",
+          ),
+        ]),
+      )
+  }
 }
 
 /// The fault of a ticket system that emrys does not know (feature
@@ -192,16 +231,25 @@ pub fn the_map(files: Files) -> Result(feature_map.Map, String) {
   feature_map.parse_map_at(paths, text)
 }
 
-fn feature_ids(files: Files) -> List(String) {
-  feature_map.read(files)
-  |> result.unwrap([])
-  |> list.map(fn(feature) { feature.id })
+/// What a check says with the ids of the features of the map. With a map that
+/// does not read, it says these lines and the fault of the map, and nothing
+/// else. No map is a map with no feature.
+fn or_fault_of_map(
+  files: Files,
+  before: List(Printed),
+  check: fn(List(String)) -> List(Printed),
+) -> List(Printed) {
+  case feature_map.read(files) {
+    Error(fault) -> list.append(before, [Fault(fault)])
+    Ok(features) -> check(list.map(features, fn(feature) { feature.id }))
+  }
 }
 
 // The records
 
 /// The named records, or all records.
 pub fn records(files: Files, paths: List(String)) -> List(Printed) {
+  use ids <- or_fault_of_map(files, [])
   let places = paths.read(files)
   let paths = case paths {
     [] ->
@@ -210,7 +258,6 @@ pub fn records(files: Files, paths: List(String)) -> List(Printed) {
       |> list.sort(string.compare)
     _ -> list.map(paths, with_slashes)
   }
-  let ids = feature_ids(files)
   let area_ids =
     the_map(files)
     |> result.map(fn(map) { list.map(map.areas, fn(area) { area.id.text }) })
@@ -265,23 +312,28 @@ pub fn record_count(files: Files, feature: String) -> Int {
 
 // The specification files
 
+/// A file that carries no feature id of the map is a fault. While the map
+/// has no feature, the example of a template is expected: no id can make it
+/// correct.
 pub fn specifications(files: Files) -> List(Printed) {
-  let ids = feature_ids(files)
+  use ids <- or_fault_of_map(files, [])
+  let no_feature = case the_map(files) {
+    Ok(map) -> map.features == []
+    Error(_) -> False
+  }
   let paths = specification_paths(files)
   let places = specification_places(files)
   let of_emrys = paths.read(files)
   list.append(
     list.flat_map(paths, fn(path) {
-      files.read(path)
-      |> result.unwrap("")
-      |> specification.faults(
-        of_emrys,
-        path,
-        _,
-        specification.form_of(places, path),
-        ids,
-      )
-      |> list.map(FileFault(path, _))
+      let text = files.read(path) |> result.unwrap("")
+      let form = specification.form_of(places, path)
+      case no_feature && specification.is_example(text, form) {
+        True -> [Line(Warned(specification.waiting_example(of_emrys, path)))]
+        False ->
+          specification.faults(of_emrys, path, text, form, ids)
+          |> list.map(FileFault(path, _))
+      }
     }),
     [
       Line(Done(
@@ -319,7 +371,7 @@ pub fn notes(files: Files) -> List(Printed) {
   case discovery.notes(files) {
     [] -> []
     notes -> {
-      let ids = feature_ids(files)
+      use ids <- or_fault_of_map(files, [])
       let paths = paths.read(files)
       list.append(
         list.flat_map(notes, fn(note) {
@@ -360,11 +412,12 @@ fn brief_folder(files: Files) -> String {
 
 /// The named briefs, or all briefs.
 pub fn briefs(files: Files, names: List(String)) -> List(Printed) {
+  use ids <- or_fault_of_map(files, [])
   let paths = case names {
     [] -> all_briefs(files)
     _ -> list.map(names, brief_path(files, _))
   }
-  let work = feature_work.kind(feature_ids(files), settings.read(files))
+  let work = feature_work.kind(ids, settings.read(files))
   let places = paths.read(files)
   let above_limit = case names {
     [] -> above_limit(files, paths)

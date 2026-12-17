@@ -14,6 +14,7 @@ import emrys/trackers
 import gleam/list
 import gleam/string
 import support/brief_text
+import support/files
 
 pub fn tests() {
   describe("the rules of the kind \"feature\"", [
@@ -99,7 +100,7 @@ fn faults(env: String, found: brief_text.BriefText) {
 }
 
 fn faults_of_text(env: String, text: String) {
-  feature_work.kind(["a"], settings.parse(env))
+  feature_work.kind(["a"], settings.parse(files.settings_with_two_stacks(env)))
   |> kind.faults(brief.parse("docs/briefs/x.md", text))
 }
 

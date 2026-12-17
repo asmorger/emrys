@@ -8,6 +8,7 @@ import emrys/paths
 import emrys/settings.{Docs, NotAText, NotInTheRepository, Templates, Tools}
 import emrys/stack_add
 import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
 import simplifile
@@ -163,7 +164,14 @@ pub fn tests() {
           ["bobcat", "serenity-js", "dream_test"]
           |> list.map(fn(word) {
             let assert stack_add.Add(files:, settings:, next:) =
-              stack_add.plan(toml, fn(_) { False }, "api", word, "2026-12-02")
+              stack_add.plan(
+                toml,
+                fn(_) { False },
+                "api",
+                word,
+                option.None,
+                "2026-12-02",
+              )
             #(
               list.filter(files, fn(file) { at_root(file.0) || at_root(file.1) })
                 |> list.map(fn(file) { file.0 }),

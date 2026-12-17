@@ -180,11 +180,13 @@ pub fn tests() {
       )
       |> or_fail_with("a null value is empty")
     }),
-    it("an item with no id is not a feature", fn() {
+    it("an item with no id: a fault with its number", fn() {
       feature_map.parse("features:\n  - name: A\n")
       |> should
-      |> be_equal(Ok([]))
-      |> or_fail_with("an item with no id is not a feature")
+      |> be_equal(Error(
+        "docs/feature-map.yml: number 1 of the list \"features\" has no id. Write its line \"id: <id>\".",
+      ))
+      |> or_fail_with("an item with no id: a fault with its number")
     }),
     it("a comment after a value is dropped", fn() {
       feature_map.parse("features:\n  - id: a # x\n")
@@ -206,17 +208,23 @@ pub fn tests() {
       )
       |> or_fail_with("a comment after a value is dropped")
     }),
-    it("an empty text has no feature", fn() {
+    it("an empty text: the map has no list of features", fn() {
       feature_map.parse("")
       |> should
-      |> be_equal(Ok([]))
-      |> or_fail_with("an empty text has no feature")
+      |> be_equal(Error(
+        "docs/feature-map.yml: the map has no list \"features\". Write \"features:\", and below it one item \"- id: <id>\" for each feature. A map with no feature has \"features: []\".",
+      ))
+      |> or_fail_with("an empty text: the map has no list of features")
     }),
-    it("a text with only a comment has no feature", fn() {
+    it("a text with only a comment: the map has no list of features", fn() {
       feature_map.parse("# x\n")
       |> should
-      |> be_equal(Ok([]))
-      |> or_fail_with("a text with only a comment has no feature")
+      |> be_equal(Error(
+        "docs/feature-map.yml: the map has no list \"features\". Write \"features:\", and below it one item \"- id: <id>\" for each feature. A map with no feature has \"features: []\".",
+      ))
+      |> or_fail_with(
+        "a text with only a comment: the map has no list of features",
+      )
     }),
     it("an empty list has no feature", fn() {
       feature_map.parse("features: []\n")
@@ -224,17 +232,23 @@ pub fn tests() {
       |> be_equal(Ok([]))
       |> or_fail_with("an empty list has no feature")
     }),
-    it("no list has no feature", fn() {
+    it("a number in place of the list: the map has no list of features", fn() {
       feature_map.parse("features: 5\n")
       |> should
-      |> be_equal(Ok([]))
-      |> or_fail_with("no list has no feature")
+      |> be_equal(Error(
+        "docs/feature-map.yml: the map has no list \"features\". Write \"features:\", and below it one item \"- id: <id>\" for each feature. A map with no feature has \"features: []\".",
+      ))
+      |> or_fail_with(
+        "a number in place of the list: the map has no list of features",
+      )
     }),
-    it("items that are not maps are no features", fn() {
+    it("items that are not maps: a fault for the first one", fn() {
       feature_map.parse("features: [a, b]\n")
       |> should
-      |> be_equal(Ok([]))
-      |> or_fail_with("items that are not maps are no features")
+      |> be_equal(Error(
+        "docs/feature-map.yml: number 1 of the list \"features\" has no id. Write its line \"id: <id>\".",
+      ))
+      |> or_fail_with("items that are not maps: a fault for the first one")
     }),
     it("Windows line endings", fn() {
       feature_map.parse(

@@ -5,11 +5,13 @@
 # install.ps1 that install one (client record 0007). It also publishes the
 # release file to npm, as the package emrys (client record 0004). It builds the
 # file, the package and the programs, runs them on their systems with no Gleam
-# and no source of emrys, checks the templates of a stack on their samples
-# (workflow samples.yml), then publishes to npm, and only then makes the
-# release: a failed step makes no release, and the tag stays. A run again skips
-# what is already done. The notes list the public commits since the last tag.
-# It runs only in the public repository.
+# and no source of emrys, and checks the templates of a stack on their samples
+# (workflow samples.yml). No job needs macOS: tools/publish --release builds
+# and tests the programs of macOS on a Mac, and puts them into a draft release
+# before it pushes the tag (engine record 0050). npm and the release wait for
+# each job: a failed step publishes nothing, and the tag stays. A run again
+# skips what is already done. The notes list the public commits since the last
+# tag. It runs only in the public repository.
 #
 # npm publishes with trusted publishing: npmjs.com names this file,
 # release.yml, and the repository asmorger/emrys, and no token is kept.
@@ -50,12 +52,11 @@ jobs:
             build/release/install.ps1
           if-no-files-found: error
 
-  # The programs of client record 0007, on macOS: the macOS programs need
-  # codesign. tools/programs downloads the Node 24 of each system from
+  # The programs of client record 0007 for Linux and Windows. tools/programs downloads the Node 24 of each system from
   # nodejs.org, and checks it with SHASUMS256.txt.
   programs:
     needs: build
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -67,7 +68,7 @@ jobs:
         with:
           name: release-file
           path: build/release
-      - run: node tools/programs "$GITHUB_REF_NAME"
+      - run: node tools/programs "$GITHUB_REF_NAME" linux-x64 windows-x64
       - uses: actions/upload-artifact@v7
         with:
           name: programs
@@ -75,6 +76,41 @@ jobs:
             build/release/emrys-${{ github.ref_name }}-*.gz
             build/release/emrys-${{ github.ref_name }}-*.zip
           if-no-files-found: error
+
+  # The programs of macOS, from the draft release. Each one must hold the bundle
+  # of this tag, byte for byte: a program of another commit stops the release.
+  macos-programs:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-file
+          path: release
+      - name: Download them from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for system in macos-arm64 macos-x64; do
+            gh release download "$GITHUB_REF_NAME" --pattern "emrys-$GITHUB_REF_NAME-$system.gz" --dir macos || {
+              echo "The release $GITHUB_REF_NAME has no program for $system. tools/publish --release puts it there, from a Mac."
+              exit 1
+            }
+          done
+      - name: Each one holds the bundle of this tag
+        run: |
+          node -e '
+            const { readFileSync } = require("node:fs");
+            const { gunzipSync } = require("node:zlib");
+            const tag = process.argv[1];
+            const bundle = readFileSync(`release/emrys-${tag}.cjs`);
+            for (const system of ["macos-arm64", "macos-x64"]) {
+              const holds = gunzipSync(readFileSync(`macos/emrys-${tag}-${system}.gz`)).includes(bundle);
+              console.log(`${system}: ${holds ? "ok" : "holds another bundle"}`);
+              if (!holds) process.exitCode = 1;
+            }
+          ' "$GITHUB_REF_NAME"
 
   # The release file and the package alone, with no checkout: no Gleam and no
   # source of emrys.
@@ -114,7 +150,7 @@ jobs:
           node "$file" ready > out.txt 2>&1 || status=$?
           cat out.txt
           [ "$status" = 1 ]
-          grep -q "No specification file in" out.txt
+          grep -q "emrys.toml names no stack" out.txt
       # The blocking read of client record 0005 is not tested with a person:
       # this checks the refusal with no terminal, on each system.
       - name: emrys skills install with no terminal
@@ -141,29 +177,19 @@ jobs:
           npx --yes --package "$package" emrys ready > out.txt 2>&1 || status=$?
           cat out.txt
           [ "$status" = 1 ]
-          grep -q "No specification file in" out.txt
+          grep -q "emrys.toml names no stack" out.txt
 
-  # Each program on its system, installed with its script, with no Node set up
-  # and no checkout. The Intel program of macOS runs under Rosetta.
+  # The Linux program, installed with its script, with no Node set up and no
+  # checkout. tools/release-macos does the same for macOS.
   test-programs:
     needs: programs
-    strategy:
-      matrix:
-        include:
-          # A Terminal window of macOS starts a login zsh; a terminal of Linux
-          # starts an interactive bash.
-          - os: macos-latest
-            shell: /bin/zsh
-            new_shell: zsh -l -i -c
-          - os: ubuntu-24.04
-            shell: /bin/bash
-            new_shell: bash -i -c
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash
     env:
-      NEW_SHELL: ${{ matrix.new_shell }}
+      # A terminal of Linux starts an interactive bash.
+      NEW_SHELL: bash -i -c
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -177,7 +203,7 @@ jobs:
       # has ~/.local/bin already, and install.sh then writes no start file.
       - name: install.sh, with the shell and the path of a person
         run: |
-          env -i HOME="$HOME" PATH=/usr/bin:/bin SHELL=${{ matrix.shell }} EMRYS_DOWNLOAD="file://$PWD/release" sh release/install.sh | tee out.txt
+          env -i HOME="$HOME" PATH=/usr/bin:/bin SHELL=/bin/bash EMRYS_DOWNLOAD="file://$PWD/release" sh release/install.sh | tee out.txt
           grep -q "installed emrys ${GITHUB_REF_NAME#v}" out.txt
       - name: In a new shell, the list of commands and the version
         run: |
@@ -194,7 +220,7 @@ jobs:
           "$HOME/.local/bin/emrys" ready > out.txt 2>&1 || status=$?
           cat out.txt
           [ "$status" = 1 ]
-          grep -q "No specification file in" out.txt
+          grep -q "emrys.toml names no stack" out.txt
       - name: emrys skills install with no terminal
         run: |
           status=0
@@ -202,13 +228,6 @@ jobs:
           cat out.txt
           [ "$status" = 2 ]
           grep -q "needs a terminal" out.txt
-      - name: The Intel program of macOS, under Rosetta
-        if: runner.os == 'macOS'
-        run: |
-          gunzip -c "release/emrys-$GITHUB_REF_NAME-macos-x64.gz" > emrys-x64
-          chmod +x emrys-x64
-          [ "$(arch -x86_64 ./emrys-x64 --version)" = "emrys ${GITHUB_REF_NAME#v}" ]
-          arch -x86_64 ./emrys-x64 | grep -q "emrys brief advance <name> --by <person>"
 
   # The Windows program, installed with install.ps1 as "irm | iex" runs it, in
   # Windows PowerShell 5.1.
@@ -246,7 +265,7 @@ jobs:
           git init -q -b main
           Set-Content -Path docs\feature-map.yml -Value "features:`n  - id: alpha`n    name: Alpha`n    outcome: A person does a thing.`n    horizon: now"
           $ready = cmd /c "emrys ready 2>&1" | Out-String
-          if ($LASTEXITCODE -ne 1 -or $ready -notmatch 'No specification file in') { throw "ready: $LASTEXITCODE $ready" }
+          if ($LASTEXITCODE -ne 1 -or $ready -notmatch 'emrys.toml names no stack') { throw "ready: $LASTEXITCODE $ready" }
           $install = '' | cmd /c "emrys skills install 2>&1" | Out-String
           if ($LASTEXITCODE -ne 2 -or $install -notmatch 'needs a terminal') { throw "install: $LASTEXITCODE $install" }
           # The exit code 2 of emrys skills install is expected: with no exit 0, it
@@ -259,7 +278,7 @@ jobs:
     uses: ./.github/workflows/samples.yml
 
   npm:
-    needs: [test, test-programs, test-windows-program, samples]
+    needs: [test, samples, macos-programs, test-programs, test-windows-program]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -336,16 +355,18 @@ jobs:
             git log --format='- %s' ${previous:+"$previous.."}"$GITHUB_REF_NAME"
           } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-      # With an asset, gh makes a draft, uploads the asset, then publishes:
-      # a failed upload leaves a draft, which the public does not see.
+      # The draft has the programs of macOS. A failed upload leaves a draft, which
+      # the public does not see.
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME exists already: nothing to make."
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false ]; then
+            echo "The release $GITHUB_REF_NAME is public already: nothing to make."
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+            gh release upload "$GITHUB_REF_NAME" --clobber \
               "release/emrys-$GITHUB_REF_NAME.mjs" release/install.sh release/install.ps1 \
               release/emrys-"$GITHUB_REF_NAME"-*.gz release/emrys-"$GITHUB_REF_NAME"-*.zip
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest --verify-tag \
+              --title "emrys $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
           fi

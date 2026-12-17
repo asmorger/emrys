@@ -115,13 +115,10 @@ pub fn commits_not_in(files: Files, branch: String) -> Result(Int, String) {
 }
 
 /// The number of commits of a branch that the current place does not have.
-/// 0 when git gives no number.
-pub fn commits_behind(files: Files, branch: String) -> Int {
-  files.git(["rev-list", "--count", "HEAD.." <> branch])
-  |> result.try(fn(text) {
-    int.parse(string.trim(text)) |> result.replace_error(text)
-  })
-  |> result.unwrap(0)
+/// An error when git gives no number: 0 would mean that there is none.
+pub fn commits_behind(files: Files, branch: String) -> Result(Int, String) {
+  use text <- result.try(files.git(["rev-list", "--count", "HEAD.." <> branch]))
+  int.parse(string.trim(text)) |> result.replace_error(text)
 }
 
 /// The files where a merge of these two branches collides, with no change
@@ -153,14 +150,18 @@ fn is_id(text: String) -> Bool {
   |> list.all(string.contains("0123456789abcdef", _))
 }
 
-/// The paths that differ from a revision, from the root.
-pub fn paths_not_as(files: Files, revision: String) -> List(String) {
-  files.git([
-    "-c", "core.quotepath=off", "diff", "--name-only", "--relative", revision,
-  ])
-  |> result.unwrap("")
-  |> document.lines
-  |> list.filter(fn(line) { line != "" })
+/// The paths that differ from a revision, from the root. An error when git
+/// does not give them: an empty list would mean that no path differs.
+pub fn paths_not_as(
+  files: Files,
+  revision: String,
+) -> Result(List(String), String) {
+  use text <- result.map(
+    files.git([
+      "-c", "core.quotepath=off", "diff", "--name-only", "--relative", revision,
+    ]),
+  )
+  document.lines(text) |> list.filter(fn(line) { line != "" })
 }
 
 /// The number of paths that the last commit changed.
@@ -268,27 +269,26 @@ pub fn remove(files: Files, path: String) -> Result(Nil, String) {
 
 /// The paths in these folders that are new since this revision, and the
 /// paths that git does not have yet. Only lines under the prefix count: a
-/// warning of git is not a path.
+/// warning of git is not a path. An error when git does not give them.
 pub fn added_paths(
   files: Files,
   since: String,
   folders: List(String),
   prefix: String,
-) -> List(String) {
-  list.append(
-    paths(
-      files,
-      ["diff", "--name-only", "--relative", "--diff-filter=A", since],
-      folders,
-      prefix,
-    ),
-    paths(
-      files,
-      ["ls-files", "--others", "--exclude-standard"],
-      folders,
-      prefix,
-    ),
-  )
+) -> Result(List(String), String) {
+  use added <- result.try(paths(
+    files,
+    ["diff", "--name-only", "--relative", "--diff-filter=A", since],
+    folders,
+    prefix,
+  ))
+  use others <- result.map(paths(
+    files,
+    ["ls-files", "--others", "--exclude-standard"],
+    folders,
+    prefix,
+  ))
+  list.append(added, others)
 }
 
 /// The paths in these folders that differ from this revision (added, edited
@@ -300,13 +300,15 @@ pub fn changed_paths(
   prefix: String,
 ) -> List(String) {
   list.append(
-    paths(files, ["diff", "--name-only", "--relative", since], folders, prefix),
+    paths(files, ["diff", "--name-only", "--relative", since], folders, prefix)
+      |> result.unwrap([]),
     paths(
       files,
       ["ls-files", "--others", "--exclude-standard"],
       folders,
       prefix,
-    ),
+    )
+      |> result.unwrap([]),
   )
 }
 
@@ -470,13 +472,13 @@ fn paths(
   words: List(String),
   folders: List(String),
   prefix: String,
-) -> List(String) {
-  files.git(
-    list.flatten([["-c", "core.quotepath=off"], words, ["--"], folders]),
+) -> Result(List(String), String) {
+  use text <- result.map(
+    files.git(
+      list.flatten([["-c", "core.quotepath=off"], words, ["--"], folders]),
+    ),
   )
-  |> result.unwrap("")
-  |> document.lines
-  |> list.filter(string.starts_with(_, prefix))
+  document.lines(text) |> list.filter(string.starts_with(_, prefix))
 }
 
 fn succeeds(files: Files, words: List(String)) -> Bool {

@@ -103,7 +103,7 @@ pub fn tests() {
         },
       ),
       it(
-        "init, then ready: no line asks for the map, the templates or the settings file, and the todo lines name git when the folder is not a git repository, the specifications, the adapters, the records and the architecture model, and the gate is not run",
+        "init, then ready: no line asks for the map, the templates or the settings file, and the todo lines name git when the folder is not a git repository, the stacks and the architecture model, and the gate is not run",
         fn() {
           let Runs(outcomes:, ..) = in_new_folder([], [["init"], ["ready"]])
           list.map(outcomes, result)
@@ -111,7 +111,7 @@ pub fn tests() {
           |> should
           |> be_equal([
             #(
-              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  emrys.toml has no adapter for the stack engine.\ntodo  emrys.toml has no adapter for the stack client.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.",
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe stacks\ntodo  emrys.toml names no stack. Add one: emrys stack new <name> <template>\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n4 item(s) to do.",
               1,
             ),
           ])

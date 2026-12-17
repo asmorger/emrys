@@ -55,6 +55,7 @@ export default defineConfig({
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
             { text: "Tickets and boards", link: "/guide/tickets" },
+            { text: "GitHub and GitHub Issues", link: "/guide/github" },
           ],
         },
         {

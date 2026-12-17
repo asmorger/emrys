@@ -24,6 +24,14 @@ const left_out = [
   "node_modules", "bin", "obj", "reports", "test-results", "dist",
 ]
 
+/// The name in a path of a folder that emrys does not read, if it has one.
+pub fn left_out_name(folder: String) -> Result(String, Nil) {
+  string.split(folder, "/") |> list.find(list.contains(left_out, _))
+}
+
+/// The feature id of the example that a template of a stack writes.
+const example_id = "example"
+
 /// The places of the stacks of the settings, in their order (engine record
 /// 0020).
 pub fn places(env: Settings) -> List(Place) {
@@ -102,6 +110,20 @@ pub fn carries(text: String, form: String, id: String) -> Bool {
     Error(Nil) -> form <> id
   }
   string.contains(text, wanted)
+}
+
+/// The file is the example of a template: it carries the id "example".
+pub fn is_example(text: String, form: String) -> Bool {
+  carries(text, form, example_id)
+}
+
+/// What the check says of the example of a template, while the map has no
+/// feature whose id the example can carry.
+pub fn waiting_example(paths: Paths, path: String) -> String {
+  path
+  <> " is the example of a template. It waits for the first feature of "
+  <> feature_map.path(paths)
+  <> ": then give it the id of a feature, or delete it."
 }
 
 /// The fault of a file that carries no feature id of the map.

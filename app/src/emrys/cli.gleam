@@ -48,7 +48,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.12.1"
+pub const version = "0.13.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -417,11 +417,10 @@ fn for_anybody(
     commands.SpecCheck, [] -> Ok(outcome(checks.specifications(files)))
     commands.SpecSearch, [word] if word != "" -> Ok(spec_search(files, word))
     commands.StackNew, [name, template] ->
-      Ok(case stack_add.run(files, name, template) {
-        stack_add.Added(lines) -> Answer(report.text(lines))
-        stack_add.NotAdded(lines) -> Report(report.text(lines))
-        stack_add.Refused(text) -> Refusal(text)
-      })
+      Ok(stack_new(files, name, template, None))
+    commands.StackNew, [name, template, "--folder", folder]
+    | commands.StackNew, ["--folder", folder, name, template]
+    -> Ok(stack_new(files, name, template, Some(folder)))
     commands.StackInstall, [name] ->
       Ok(case stack_install.run(files, name) {
         Ok(lines) -> Answer(report.text(lines))
@@ -632,7 +631,12 @@ fn brief_next(files: Files, name: String) -> Outcome {
           failed("Use: emrys brief next <name>. " <> path <> " does not exist.")
       }
     Ok(found) ->
-      case brief_next.lines(files, found) {
+      // The queue of the feature is in the map.
+      case
+        feature_map.read(files)
+        |> result.map_error(fn(fault) { [report.render(report.Failed(fault))] })
+        |> result.try(fn(_) { brief_next.lines(files, found) })
+      {
         Ok(lines) ->
           Answer(string.join(
             list.append(
@@ -742,5 +746,18 @@ fn create(
             |> string.join("\n"),
           )
       }
+  }
+}
+
+fn stack_new(
+  files: Files,
+  name: String,
+  template: String,
+  folder: Option(String),
+) -> Outcome {
+  case stack_add.run(files, name, template, folder) {
+    stack_add.Added(lines) -> Answer(report.text(lines))
+    stack_add.NotAdded(lines) -> Report(report.text(lines))
+    stack_add.Refused(text) -> Refusal(text)
   }
 }

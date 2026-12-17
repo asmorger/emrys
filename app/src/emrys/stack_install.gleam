@@ -39,9 +39,11 @@ pub fn run(files: Files, name: String) -> Result(List(Said), List(Said)) {
         Failed(
           "The stack "
           <> name
-          <> " does not exist. The stacks are: "
-          <> string.join(known, ", ")
-          <> ".",
+          <> " does not exist. "
+          <> case known {
+            [] -> stacks.add_the_first
+            _ -> "The stacks are: " <> string.join(known, ", ") <> "."
+          },
         ),
       ])
     NoCommand(stack:) -> Error([Failed(line(stack))])

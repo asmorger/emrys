@@ -49,9 +49,7 @@ Opened: <YYYY-MM-DD>
 |------|--------------------|--------|
 
 ## Stacks
-- Engine: <yes or no. Which specifications change.>
-- Contract: <yes or no. Which endpoints or types change.>
-- Client: <yes or no. Which specifications change.>
+- <stack>: <yes or no. Which specifications change.>
 
 ## Review triggers
 <A yes calls the architect into the review. `emrys brief check` compares these lines with the table and the records.>
@@ -402,7 +400,7 @@ pub const settings =
 # templates =
 # tools =
 
-# One table for each stack, in their order. With no table, the stacks are engine and client. The
+# One table for each stack, in their order. With no table, the repository has no stack. The
 # records of a stack are in docs/records/<name>, and a brief has a Stacks line for it. \"emrys stack
 # new <name> <template>\" writes the table for a known test tool.
 #

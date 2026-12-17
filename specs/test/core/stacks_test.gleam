@@ -399,7 +399,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief new x greet in the go repository: the brief of the template, with a Stacks section of the one line \"- go: <yes or no. Which specifications change.>\", and no line for Engine, Contract or Client, with exit code 0; with no list of stacks, the template stays as today",
+        "brief new x greet in the go repository: the brief of the template, with a Stacks section of the one line \"- go: <yes or no. Which specifications change.>\", and no line for Engine, Contract or Client, with exit code 0",
         fn() {
           let written =
             new_brief.new(
@@ -417,29 +417,11 @@ pub fn tests() {
               "x",
               "greet",
             )
-          let today =
-            new_brief.new(
-              files([
-                #(
-                  "templates/brief.md",
-                  "# Brief: x\n\n## Stacks\n- Engine: e\n- Contract: c\n- Client: l\n",
-                ),
-              ]),
-              "x",
-              "",
-            )
-          #(
-            written |> result.map(fn(found) { found.1 }),
-            today |> result.map(fn(found) { found.1 }),
-          )
+          written
+          |> result.map(fn(found) { found.1 })
           |> should
-          |> be_equal(#(
-            Ok(
-              "# Brief: x\n\nStatus: draft\nFeature: greet\n\n## Stacks\n- go: <yes or no. Which specifications change.>\n\n## Review triggers\n",
-            ),
-            Ok(
-              "# Brief: x\n\n## Stacks\n- Engine: e\n- Contract: c\n- Client: l\n",
-            ),
+          |> be_equal(Ok(
+            "# Brief: x\n\nStatus: draft\nFeature: greet\n\n## Stacks\n- go: <yes or no. Which specifications change.>\n\n## Review triggers\n",
           ))
           |> or_fail_with("the Stacks lines of the settings")
         },

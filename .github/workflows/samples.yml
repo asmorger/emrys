@@ -1,15 +1,15 @@
-# Checks each template of a stack on its sample project, on Linux, macOS and
-# Windows (engine record 0039): tools/samples/check.mjs runs emrys init,
-# emrys stack new, emrys stack install and emrys ready, then asks the adapter
-# for its results and makes its report. The specifications of emrys cannot do
-# it: the gate of tools/precommit needs no .NET and no Playwright. It runs on a
-# push to main, and the workflow Release calls it before it publishes. It runs
-# only in the public repository: tools/publish copies main there.
+# Checks each template of a stack on its sample project, on Linux and Windows
+# (engine record 0039): tools/samples/check.mjs runs emrys init, emrys stack
+# new, emrys stack install and emrys ready, then asks the adapter for its
+# results and makes its report. The specifications of emrys cannot do it: the
+# gate of tools/precommit needs no .NET and no Playwright. The
+# workflow Release calls it before it publishes, and a person can start it by
+# hand. A push to main does not run it: a release would run it two times. On macOS,
+# tools/release-macos runs the same check at a release (engine record 0050). It
+# runs only in the public repository: tools/publish copies main there.
 name: Samples of the templates
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   workflow_call:
 
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         template: [bobcat, serenity-js, dream_test]
     runs-on: ${{ matrix.os }}
     defaults:
@@ -34,14 +34,10 @@ jobs:
         with:
           node-version: 24
       # emrys is built with Gleam, and the template dream_test runs on Erlang.
-      # setup-beam has no macOS: Homebrew installs Gleam and Erlang there.
       - uses: erlef/setup-beam@v1
-        if: runner.os != 'macOS'
         with:
           otp-version: "29"
           gleam-version: "1.19.2"
-      - if: runner.os == 'macOS'
-        run: brew install gleam erlang
       # A .NET file-based app, the adapter of bobcat, needs the .NET 10 SDK.
       - uses: actions/setup-dotnet@v5
         if: matrix.template == 'bobcat'

@@ -13,6 +13,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 import simplifile
+import support/files.{with_two_stacks} as _
 import support/status_move
 
 /// Two tests for each case of a check: "map", "record", "spec",
@@ -160,9 +161,9 @@ fn shown_files(root: String) -> String {
 
 fn files_in(root: String) -> files.Files {
   Files(
-    read: fn(path) {
+    read: with_two_stacks(_, fn(path) {
       simplifile.read(root <> "/" <> path) |> result.replace_error(Nil)
-    },
+    }),
     list: fn(folder) {
       simplifile.get_files(root <> "/" <> folder)
       |> result.unwrap([])

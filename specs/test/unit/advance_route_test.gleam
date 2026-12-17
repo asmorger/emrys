@@ -122,20 +122,22 @@ pub fn tests() {
       |> or_fail_with("the actions toward the implementation")
     }),
     it("Architecture: yes and no record of a stack", fn() {
-      brief_advance.acceptance(True, areas(), fn() { [] }, fn() { [] })
+      brief_advance.acceptance(True, areas(), fn() { Ok([]) }, fn() { Ok([]) })
       |> should
-      |> be_equal(NoStackRecord)
+      |> be_equal(Ok(NoStackRecord))
       |> or_fail_with("no record of a stack")
     }),
     it("a proposed record of a stack waits for the architect first", fn() {
       brief_advance.acceptance(
         True,
         areas(),
-        fn() { [Added(engine, False), Added("docs/records/engine/2.md", True)] },
-        fn() { [Added(of_run, True)] },
+        fn() {
+          Ok([Added(engine, False), Added("docs/records/engine/2.md", True)])
+        },
+        fn() { Ok([Added(of_run, True)]) },
       )
       |> should
-      |> be_equal(Awaits("docs/records/engine/2.md", Architect))
+      |> be_equal(Ok(Awaits("docs/records/engine/2.md", Architect)))
       |> or_fail_with("the architect first")
     }),
     it(
@@ -145,22 +147,24 @@ pub fn tests() {
           brief_advance.acceptance(
             False,
             areas(),
-            fn() { [Added(engine, True)] },
-            fn() { [Added(of_run, True)] },
+            fn() { Ok([Added(engine, True)]) },
+            fn() { Ok([Added(of_run, True)]) },
           ),
           brief_advance.acceptance(
             False,
             areas(),
-            fn() { [Added(engine, False)] },
-            fn() { [Added(of_run, True)] },
+            fn() { Ok([Added(engine, False)]) },
+            fn() { Ok([Added(of_run, True)]) },
           ),
-          brief_advance.acceptance(False, areas(), fn() { [] }, fn() { [] }),
+          brief_advance.acceptance(False, areas(), fn() { Ok([]) }, fn() {
+            Ok([])
+          }),
         ]
         |> should
         |> be_equal([
-          Awaits(engine, Architect),
-          Awaits(of_run, AreaOwner(Some("Ann Lee"), "Run")),
-          NoneWaits,
+          Ok(Awaits(engine, Architect)),
+          Ok(Awaits(of_run, AreaOwner(Some("Ann Lee"), "Run"))),
+          Ok(NoneWaits),
         ])
         |> or_fail_with("the line decides only that a record exists")
       },
@@ -171,11 +175,11 @@ pub fn tests() {
         brief_advance.acceptance(
           True,
           areas(),
-          fn() { [Added(engine, False)] },
-          fn() { [Added(of_run, True)] },
+          fn() { Ok([Added(engine, False)]) },
+          fn() { Ok([Added(of_run, True)]) },
         )
         |> should
-        |> be_equal(Awaits(of_run, AreaOwner(Some("Ann Lee"), "Run")))
+        |> be_equal(Ok(Awaits(of_run, AreaOwner(Some("Ann Lee"), "Run"))))
         |> or_fail_with("the owner of the area")
       },
     ),
@@ -183,11 +187,11 @@ pub fn tests() {
       "a proposed record of an area with no owner waits for the Product Owner",
       fn() {
         let of_set_up = "docs/records/areas/set-up/0001-x.md"
-        brief_advance.acceptance(False, areas(), fn() { [] }, fn() {
-          [Added(of_set_up, True)]
+        brief_advance.acceptance(False, areas(), fn() { Ok([]) }, fn() {
+          Ok([Added(of_set_up, True)])
         })
         |> should
-        |> be_equal(Awaits(of_set_up, AreaOwner(None, "Set up")))
+        |> be_equal(Ok(Awaits(of_set_up, AreaOwner(None, "Set up"))))
         |> or_fail_with("the Product Owner")
       },
     ),
@@ -198,15 +202,15 @@ pub fn tests() {
           brief_advance.acceptance(
             True,
             areas(),
-            fn() { [Added(engine, False)] },
-            fn() { [Added(of_run, False)] },
+            fn() { Ok([Added(engine, False)]) },
+            fn() { Ok([Added(of_run, False)]) },
           ),
-          brief_advance.acceptance(False, [], fn() { [] }, fn() {
-            [Added(of_run, True)]
+          brief_advance.acceptance(False, [], fn() { Ok([]) }, fn() {
+            Ok([Added(of_run, True)])
           }),
         )
         |> should
-        |> be_equal(#(NoneWaits, NoneWaits))
+        |> be_equal(#(Ok(NoneWaits), Ok(NoneWaits)))
         |> or_fail_with("no record waits")
       },
     ),
@@ -253,7 +257,7 @@ pub fn tests() {
     it(
       "the faults of a fast-forward: the rules, the pending specifications, and the record of Architecture: yes",
       fn() {
-        let none = fn() { [] }
+        let none = fn() { Ok([]) }
         [
           brief_advance.forward_faults([], "a", Ok(True), False, none),
           brief_advance.forward_faults(["a rule"], "a", Ok(True), False, none),
@@ -265,7 +269,7 @@ pub fn tests() {
             none,
           ),
           brief_advance.forward_faults([], "a", Ok(True), True, fn() {
-            [engine]
+            Ok([engine])
           }),
           brief_advance.forward_faults([], "a", Ok(False), True, none),
         ]

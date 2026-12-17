@@ -28,7 +28,7 @@ emrys stack new api bobcat
 | --- | --- | --- |
 | `bobcat` | Bobcat on xUnit v3, for .NET | `tools/adapters/<name>.cs`, a .NET file-based app |
 | `serenity-js` | Serenity/JS on Playwright Test | `tools/adapters/<name>.ts`, which Node 22.18 or later runs |
-| `dream_test` | dream_test, for Gleam on Erlang | `specs/<name>/test/emrys/adapter.gleam`, a module of the project |
+| `dream_test` | dream_test, for Gleam on Erlang | `test/emrys/adapter.gleam`, a module of the specification project |
 
 The command writes the settings of the stack, the adapter in the language
 of the stack, the record of the stack, one example of a pending
@@ -37,13 +37,29 @@ to an agent: it creates the specification project, which emrys does not
 create. Then run `emrys ready`. After that, the files belong to the team,
 and emrys does not update them (engine record 0039).
 
+The specification project is in `specs/<name>`. When the project keeps its
+tests in another place, give that folder, from the root:
+
+```sh
+emrys stack new api bobcat --folder backend/tests/specs/Project.Specs
+```
+
+The settings, the adapter, the record and the prompt then name it. The
+prompt also tells the agent to look for the conventions of the project, and
+to follow them.
+
+In a new repository, the map has no feature yet, and no id can make the
+example correct. `emrys check` then warns that the example waits for the
+first feature, and passes. With the first feature, give the example its id,
+or delete the file: after that, the check fails for it.
+
 For another test tool, write the adapter yourself, with the questions
 below.
 
 ## The tools of a stack
 
-A stack can name the command that installs its tools, in
-`<NAME>_INSTALL`, with the rules of an adapter. Each template names one.
+A stack can name the command that installs its tools, in the line
+`install` of its table, with the rules of an adapter. Each template names one.
 `emrys stack install <name>` runs it, on the word of a person. When an
 adapter fails, `emrys ready` names that command, or the setting when the
 stack has none. When the gate fails, it names the command of each stack

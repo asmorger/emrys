@@ -5,6 +5,7 @@ import emrys/feature_work
 import emrys/settings
 import emrys/specification
 import support/files.{files}
+import support/files.{two_stacks} as _
 
 pub fn tests() {
   describe("context", [
@@ -46,7 +47,7 @@ pub fn tests() {
       |> or_fail_with("a path with backslashes")
     }),
     it("the two stacks with no text", fn() {
-      feature_work.stacks("", settings.parse(""))
+      feature_work.stacks("", settings.parse(two_stacks))
       |> should
       |> be_equal(["engine", "client"])
       |> or_fail_with("the two stacks with no text")

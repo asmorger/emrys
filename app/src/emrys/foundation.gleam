@@ -10,6 +10,7 @@ import emrys/paths.{type Paths}
 import emrys/record
 import emrys/report.{type Said, Text, ToDo, Warned}
 import emrys/settings
+import emrys/stacks
 import gleam/int
 import gleam/list
 import gleam/result
@@ -157,13 +158,11 @@ fn title(level: Level) -> String {
 /// The refusal of a word that is not a level, with the levels of this
 /// repository.
 pub fn not_a_level(files: Files, word: String) -> String {
-  "\""
-  <> word
-  <> "\" is not a stack here. Use "
-  <> project
-  <> ", or a stack: "
-  <> or_list(feature_work.stack_levels(settings.read(files)))
-  <> "."
+  let stacks = case feature_work.stack_levels(settings.read(files)) {
+    [] -> ". " <> stacks.none_named <> "."
+    names -> ", or a stack: " <> or_list(names) <> "."
+  }
+  "\"" <> word <> "\" is not a stack here. Use " <> project <> stacks
 }
 
 /// The levels as a person reads them: the project first, then the stacks.

@@ -4,11 +4,42 @@ import emrys/files.{type Files, type RunFault, Files}
 import gleam/list
 import gleam/string
 
+/// The stacks engine and client, with no adapter. emrys has no such default (engine record 0051): the tests that
+/// name no stack are about these two.
+pub const two_stacks =
+  "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\n"
+
+/// What a test reads at a path. Settings that name no stack, and no settings
+/// at all, get the two stacks above. A test about a repository with no stack
+/// uses support/init, which reads the files as they are.
+pub fn with_two_stacks(
+  path: String,
+  read: fn(String) -> Result(String, Nil),
+) -> Result(String, Nil) {
+  case path, read(path) {
+    "emrys.toml", Ok(text) -> Ok(settings_with_two_stacks(text))
+    "emrys.toml", Error(Nil) ->
+      case read("tools/settings.env") {
+        Error(Nil) -> Ok(settings_with_two_stacks(""))
+        Ok(_) -> Error(Nil)
+      }
+    _, found -> found
+  }
+}
+
+/// The text of these settings, with the two stacks when it names none.
+pub fn settings_with_two_stacks(text: String) -> String {
+  case string.contains(text, "[[stacks]]") {
+    True -> text
+    False -> text <> "\n\n" <> two_stacks
+  }
+}
+
 /// With no git, on 2026-12-02. A test that writes,
 /// deletes or starts a program fails.
 pub fn files(content: List(#(String, String))) -> Files {
   Files(
-    read: fn(path) { list.key_find(content, path) },
+    read: with_two_stacks(_, list.key_find(content, _)),
     list: fn(folder) {
       list.map(content, fn(file) { file.0 })
       |> list.filter(string.starts_with(_, folder <> "/"))

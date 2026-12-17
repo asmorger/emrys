@@ -504,9 +504,9 @@ fn part_one() -> List(Rule) {
 
 fn part_two(env: Settings) -> List(Rule) {
   let names = named_stacks.names(env)
-  let contract = case named_stacks.listed(env), settings.contract_compare(env) {
-    False, _ | _, True -> [yes_or_no("Contract", "Stacks")]
-    True, False -> []
+  let contract = case settings.contract_compare(env) {
+    True -> [yes_or_no("Contract", "Stacks")]
+    False -> []
   }
   list.flatten([
     [facts],

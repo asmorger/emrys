@@ -40,9 +40,8 @@ Opened: 2026-12-02
 |------|--------------------|--------|
 
 ## Stacks
-- Engine: <yes or no. Which specifications change.>
-- Contract: <yes or no. Which endpoints or types change.>
-- Client: <yes or no. Which specifications change.>
+- engine: <yes or no. Which specifications change.>
+- client: <yes or no. Which specifications change.>
 
 ## Review triggers
 <A yes calls the architect into the review. `tools/flow brief check` compares these lines with the table and the records.>

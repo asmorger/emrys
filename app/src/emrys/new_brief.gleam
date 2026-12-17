@@ -123,39 +123,34 @@ fn with_trackers(text: String, env: Settings) -> String {
   }
 }
 
-/// When the settings list the stacks, the section "## Stacks" has one line
-/// for each, and the Contract line only when contracts are compared (engine
-/// record 0020). With no list, the template stays as it is.
+/// The section "## Stacks" has one line for each stack of the settings, and
+/// the Contract line only when contracts are compared (engine record 0051).
+/// With no stack, it has no line.
 fn with_stacks(text: String, env: Settings) -> String {
-  case stacks.listed(env) {
-    False -> text
-    True -> {
-      let contract = case settings.contract_compare(env) {
-        True -> ["- Contract: <yes or no. Which endpoints or types change.>"]
-        False -> []
-      }
-      let wanted =
-        list.append(
-          list.map(stacks.names(env), fn(name) {
-            "- " <> name <> ": <yes or no. Which specifications change.>"
-          }),
-          contract,
-        )
-      let #(_, lines) =
-        string.split(text, "\n")
-        |> list.fold(#(False, []), fn(state, line) {
-          let #(inside, kept) = state
-          case line {
-            "## Stacks" <> _ -> #(
-              True,
-              list.append(list.reverse(wanted), [line, ..kept]),
-            )
-            "## " <> _ -> #(False, [line, ..kept])
-            "- " <> _ if inside -> #(inside, kept)
-            _ -> #(inside, [line, ..kept])
-          }
-        })
-      lines |> list.reverse |> string.join("\n")
-    }
+  let contract = case settings.contract_compare(env) {
+    True -> ["- Contract: <yes or no. Which endpoints or types change.>"]
+    False -> []
   }
+  let wanted =
+    list.append(
+      list.map(stacks.names(env), fn(name) {
+        "- " <> name <> ": <yes or no. Which specifications change.>"
+      }),
+      contract,
+    )
+  let #(_, lines) =
+    string.split(text, "\n")
+    |> list.fold(#(False, []), fn(state, line) {
+      let #(inside, kept) = state
+      case line {
+        "## Stacks" <> _ -> #(
+          True,
+          list.append(list.reverse(wanted), [line, ..kept]),
+        )
+        "## " <> _ -> #(False, [line, ..kept])
+        "- " <> _ if inside -> #(inside, kept)
+        _ -> #(inside, [line, ..kept])
+      }
+    })
+  lines |> list.reverse |> string.join("\n")
 }

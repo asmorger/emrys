@@ -693,7 +693,14 @@ pub fn all() -> List(Command) {
           "The template of its test tool: bobcat, serenity-js or dream_test.",
         ),
       ],
-      [],
+      [
+        Flag(
+          "--folder",
+          Some("folder"),
+          False,
+          "The folder of the new specification project, from the root. With no folder, it is specs/<name>.",
+        ),
+      ],
       ["Add a stack from the template of its test tool."],
       "emrys stack new api bobcat",
       ShowForm,

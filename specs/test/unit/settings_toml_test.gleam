@@ -4,6 +4,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
+import emrys/files.{Files}
 import emrys/settings.{
   NoName, NotANumber, NotAText, NotTables, NotToml, NotTrueOrFalse, UnknownName,
 }
@@ -67,7 +68,7 @@ pub fn tests() {
           trackers.all(env),
         )
         |> should
-        |> be_equal(#(3, False, None, ["engine", "client"], []))
+        |> be_equal(#(3, False, None, [], []))
         |> or_fail_with("no setting should be the default")
       }),
       it("false is the same as no value", fn() {
@@ -261,7 +262,7 @@ pub fn tests() {
             let in_toml =
               settings.parse(stack_add.with_stack(
                 "now_limit = 3\n",
-                "web-app",
+                stack_templates.New("web-app", "specs/web-app"),
                 template,
               ))
             #(
@@ -278,7 +279,7 @@ pub fn tests() {
           })
           |> list.unique
           |> should
-          |> be_equal([#([], ["engine", "client", "web-app"], Ok(True), 3)])
+          |> be_equal([#([], ["web-app"], Ok(True), 3)])
           |> or_fail_with("the table of a template should be correct TOML")
         },
       ),
@@ -286,7 +287,12 @@ pub fn tests() {
         "stack new, when emrys.toml lists its stacks: only the new table is added, after one empty line",
         fn() {
           let before = "[[stacks]]\nname = \"go\"\n"
-          let after = stack_add.with_stack(before, "api", Bobcat)
+          let after =
+            stack_add.with_stack(
+              before,
+              stack_templates.New("api", "specs/api"),
+              Bobcat,
+            )
           #(
             string.starts_with(after, before <> "\n#"),
             stacks.names(settings.parse(after)),
@@ -312,10 +318,10 @@ pub fn tests() {
           let assert cli.Report(text) =
             cli.run(
               ["ready"],
-              with_programs(
+              Files(..with_programs([], []), read: list.key_find(
                 [#("/home/person/.config/emrys/role", "product-owner\n")],
-                [],
-              ),
+                _,
+              )),
             )
           string.contains(
             text,

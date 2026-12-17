@@ -1,7 +1,7 @@
 //// Compares the results of a feature's specifications with the map, and with
 //// the brief of the feature.
 
-import emrys/adapter.{type Adapter, Adapter, NoAdapter}
+import emrys/adapter.{type Adapter, Adapter, NoAdapter, NoStack}
 import emrys/brief
 import emrys/checks.{type Printed, Fault, Line}
 import emrys/feature_map.{type Feature}
@@ -9,6 +9,7 @@ import emrys/files.{type Files}
 import emrys/paths
 import emrys/report.{Done, Skipped, Text, Warned}
 import emrys/settings
+import emrys/stacks
 import gleam/int
 import gleam/list
 import gleam/result
@@ -31,7 +32,7 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
     list.any(adapters, fn(adapter) {
       case adapter {
         Adapter(..) -> True
-        NoAdapter(..) -> False
+        NoAdapter(..) | NoStack -> False
       }
     })
   let results = list.map(adapters, results(files, _, id))
@@ -57,6 +58,7 @@ fn results(
   id: String,
 ) -> #(List(Printed), Counts) {
   case adapter {
+    NoStack -> #([Line(Warned(stacks.add_the_first))], Counts(0, 0, 0))
     NoAdapter(stack:, lacks:) -> #(
       [
         Line(Warned(

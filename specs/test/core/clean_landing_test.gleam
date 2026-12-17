@@ -19,6 +19,7 @@ pub fn tests() {
           // git has no answer for a merge: a merge stops this test.
           advance("accepted", "", [], [
             behind(1),
+            differs("docs/briefs/y.md\n"),
             #(
               "merge-tree --write-tree --name-only main plan/y",
               Error(

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# release-macos: the work of a release that needs macOS, on a Mac of the team
+# and not on a runner of GitHub (engine record 0050).
+#
+# Usage: tools/release-macos v<version>
+#
+# It builds the two programs of macOS into build/release, installs the one of
+# this Mac with install.sh into an empty home, and runs it as a person does.
+# The Intel program runs under Rosetta. Then it checks the template of each
+# stack on its sample. It stops at the first fault. It publishes nothing:
+# tools/publish --release runs it before its first push.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tag="${1:-}"
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release-macos: give the version: tools/release-macos v<version>"; exit 2; }
+stop() { echo "release-macos: FAILED: $1"; exit 1; }
+[ "$(uname -sm)" = "Darwin arm64" ] || stop "run it on a Mac with Apple silicon"
+arch -x86_64 /usr/bin/true 2> /dev/null || stop "the Intel program needs Rosetta: softwareupdate --install-rosetta"
+
+echo "[1] the programs"
+node tools/bundle "$tag"
+node tools/programs "$tag" macos-arm64 macos-x64
+
+echo "[2] the install and the programs"
+release="$PWD/build/release"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/home" "$work/other/docs"
+# A person has no Node and no emrys on the path, and starts a new login shell.
+clean() { env -i HOME="$work/home" PATH=/usr/bin:/bin TERM=dumb "$@"; }
+command="emrys brief advance <name> --by <person>"
+clean SHELL=/bin/zsh EMRYS_DOWNLOAD="file://$release" sh "$release/install.sh" > "$work/out.txt" || stop "install.sh: $(cat "$work/out.txt")"
+grep -q "installed emrys ${tag#v}" "$work/out.txt" || stop "install.sh does not say the version: $(cat "$work/out.txt")"
+clean zsh -l -i -c emrys > "$work/out.txt"
+grep -q "$command" "$work/out.txt" || stop "a new shell does not show the list of commands"
+[ "$(clean zsh -l -i -c 'emrys --version')" = "emrys ${tag#v}" ] || stop "a new shell shows another version"
+emrys="$work/home/.local/bin/emrys"
+(
+  cd "$work/other"
+  git init -q -b main
+  printf 'features:\n  - id: alpha\n    name: Alpha\n    outcome: A person does a thing.\n    horizon: now\n' > docs/feature-map.yml
+)
+status=0
+(cd "$work/other" && clean "$emrys" ready) > "$work/out.txt" 2>&1 || status=$?
+{ [ "$status" = 1 ] && grep -q "emrys.toml names no stack" "$work/out.txt"; } || stop "emrys ready: exit code $status, $(cat "$work/out.txt")"
+status=0
+(cd "$work/other" && clean "$emrys" skills install) < /dev/null > "$work/out.txt" 2>&1 || status=$?
+{ [ "$status" = 2 ] && grep -q "needs a terminal" "$work/out.txt"; } || stop "emrys skills install: exit code $status, $(cat "$work/out.txt")"
+gunzip -c "$release/emrys-$tag-macos-x64.gz" > "$work/emrys-x64"
+chmod +x "$work/emrys-x64"
+[ "$(arch -x86_64 "$work/emrys-x64" --version)" = "emrys ${tag#v}" ] || stop "the Intel program shows another version"
+arch -x86_64 "$work/emrys-x64" > "$work/out.txt"
+grep -q "$command" "$work/out.txt" || stop "the Intel program does not show the list of commands"
+
+echo "[3] the templates on their samples"
+(cd app && gleam build --target javascript > /dev/null)
+for template in bobcat serenity-js dream_test; do
+  node tools/samples/check.mjs "$template" > "$work/$template.log" 2>&1 || { cat "$work/$template.log"; stop "the sample of $template"; }
+  echo "ok    $template"
+done
+echo "release-macos: ok, $tag"

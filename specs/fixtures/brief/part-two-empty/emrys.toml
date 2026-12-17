@@ -1,0 +1,7 @@
+contract_compare = true
+
+[[stacks]]
+name = 'engine'
+
+[[stacks]]
+name = 'client'

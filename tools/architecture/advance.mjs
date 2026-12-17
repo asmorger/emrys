@@ -32,7 +32,7 @@ export async function actions(built, decision, pullRequests) {
   let head = s.head;
   const files = new Map([
     ["docs/feature-map.yml", map],
-    ["emrys.toml", `pull_requests = ${pullRequests}\n`],
+    ["emrys.toml", `pull_requests = ${pullRequests}\n\n[[stacks]]\nname = "engine"\n\n[[stacks]]\nname = "client"\n`],
   ]);
   if (s.status) files.set("docs/briefs/x.md", brief(s.status));
   const git = (words) => {
@@ -50,6 +50,7 @@ export async function actions(built, decision, pullRequests) {
       head = b >= 0 ? w[b + 1] : w.at(-1);
       return new Ok("");
     }
+    if (w[0] === "rev-list") return new Ok("0\n");
     if (w[0] === "show") return new Ok("docs/briefs/x.md\n");
     return new Ok("");
   };

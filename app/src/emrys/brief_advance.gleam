@@ -242,6 +242,7 @@ fn with_trailers(work: Work, subject: String, event: trailers.Event) -> String {
 }
 
 fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
+  use _ <- result.try(checks.can_decide(files))
   let path = checks.brief_path(files, name)
   let name = brief.name_of(path)
   let found = brief.read(files, path) |> option.from_result
@@ -474,11 +475,12 @@ fn plan(
   new: String,
   is_last: Bool,
 ) -> Steps {
-  use lines <- result.try(on_plan_branch(work, branch))
-  use _ <- result.try(case is_last {
-    True -> records_accepted(work, found, lines)
-    False -> Ok(lines)
+  use waits <- result.try(case is_last {
+    True -> answers_of_git(work, branch, found)
+    False -> Ok(NoneWaits)
   })
+  use lines <- result.try(on_plan_branch(work, branch))
+  use _ <- result.try(records_accepted(waits, lines))
   use #(lines, changed) <- result.try(step(work, found, new, lines))
   with_next(work, changed, lines)
 }
@@ -610,6 +612,7 @@ fn forward(
   later: List(String),
 ) -> Steps {
   use _ <- result.try(fast_forward_faults(work, found))
+  use _ <- result.try(answers_of_git(work, branch, found))
   use lines <- result.try(on_plan_branch(work, branch))
   forward_each(work, found, later, lines)
 }
@@ -787,7 +790,7 @@ pub fn forward_faults(
   feature: String,
   pending: Result(Bool, String),
   architecture: Bool,
-  records_added: fn() -> List(String),
+  records_added: fn() -> Result(List(String), String),
 ) -> List(String) {
   list.flatten([
     rules,
@@ -802,9 +805,14 @@ pub fn forward_faults(
       ]
       Error(fault) -> [fault]
     },
-    case architecture && records_added() == [] {
-      True -> [no_stack_record]
+    case architecture {
       False -> []
+      True ->
+        case records_added() {
+          Ok([]) -> [no_stack_record]
+          Ok(_) -> []
+          Error(said) -> [new_records.not_given(said, "")]
+        }
     },
   ])
 }
@@ -826,11 +834,12 @@ fn forward_each(
       let waits = case later {
         [] ->
           case acceptance_of(work, found) {
-            NoStackRecord -> acceptance_of_areas(work)
+            Ok(NoStackRecord) -> acceptance_of_areas(work)
             asked -> asked
           }
-        _ -> NoneWaits
+        _ -> Ok(NoneWaits)
       }
+      use waits <- result.try(or_no_records(waits, lines))
       case waits {
         Awaits(path:, by:) -> Ok(stop_for_record(work, found, path, by, lines))
         NoStackRecord | NoneWaits -> {
@@ -873,17 +882,18 @@ pub type Acceptance {
 pub fn acceptance(
   architecture: Bool,
   areas: List(feature_map.Area),
-  stack_records: fn() -> List(Added),
-  area_records: fn() -> List(Added),
-) -> Acceptance {
+  stack_records: fn() -> Result(List(Added), String),
+  area_records: fn() -> Result(List(Added), String),
+) -> Result(Acceptance, String) {
   // The architect accepts a record of a stack before the code is built on
   // it, whatever the line "Architecture" says. The line decides only that a
   // planning with "yes" has such a record.
-  case stack_records(), architecture {
-    [], True -> NoStackRecord
-    added, _ ->
+  use added <- result.try(stack_records())
+  case added, architecture {
+    [], True -> Ok(NoStackRecord)
+    _, _ ->
       case list.find(added, fn(each) { each.proposed }) {
-        Ok(Added(path:, ..)) -> Awaits(path, Architect)
+        Ok(Added(path:, ..)) -> Ok(Awaits(path, Architect))
         Error(Nil) -> area_acceptance(areas, area_records)
       }
   }
@@ -891,13 +901,13 @@ pub fn acceptance(
 
 fn area_acceptance(
   areas: List(feature_map.Area),
-  records: fn() -> List(Added),
-) -> Acceptance {
-  let proposed = case areas {
-    [] -> Error(Nil)
-    _ -> list.find(records(), fn(each) { each.proposed })
-  }
-  case proposed {
+  records: fn() -> Result(List(Added), String),
+) -> Result(Acceptance, String) {
+  use records <- result.map(case areas {
+    [] -> Ok([])
+    _ -> records()
+  })
+  case list.find(records, fn(each) { each.proposed }) {
     Error(Nil) -> NoneWaits
     Ok(Added(path:, ..)) -> {
       // <the records>/areas/<id>/<record>: the id is the folder of the
@@ -919,7 +929,7 @@ fn area_acceptance(
 
 /// What the records of the planning of this brief ask, read from the files
 /// and from git.
-fn acceptance_of(work: Work, found: Brief) -> Acceptance {
+fn acceptance_of(work: Work, found: Brief) -> Result(Acceptance, String) {
   acceptance(
     feature_work.architecture(brief.text(found)),
     map_areas(work),
@@ -929,8 +939,8 @@ fn acceptance_of(work: Work, found: Brief) -> Acceptance {
 }
 
 /// What the records of the areas ask, read from the files and from git.
-fn acceptance_of_areas(work: Work) -> Acceptance {
-  acceptance(False, map_areas(work), fn() { [] }, fn() {
+fn acceptance_of_areas(work: Work) -> Result(Acceptance, String) {
+  acceptance(False, map_areas(work), fn() { Ok([]) }, fn() {
     added(work, new_records.added_to_areas(work.files, "main...HEAD"))
   })
 }
@@ -942,7 +952,11 @@ fn map_areas(work: Work) -> List(feature_map.Area) {
   }
 }
 
-fn added(work: Work, paths: List(String)) -> List(Added) {
+fn added(
+  work: Work,
+  paths: Result(List(String), String),
+) -> Result(List(Added), String) {
+  use paths <- result.map(paths)
   list.map(paths, fn(path) {
     Added(
       path,
@@ -1139,10 +1153,108 @@ fn on_plan_branch(work: Work, branch: String) -> Steps {
   }
 }
 
+/// What the records ask, or the fault that git did not give them.
+fn or_no_records(
+  asked: Result(Acceptance, String),
+  lines: List(Said),
+) -> Result(Acceptance, List(Said)) {
+  result.try_recover(asked, fn(said) {
+    fail(lines, new_records.not_given(said, unchanged(lines, "planning")))
+  })
+}
+
+/// What a stop says about the changes of this run: with no line before it,
+/// nothing changed.
+fn unchanged(lines: List(Said), side: String) -> String {
+  case lines {
+    [] -> " Nothing changed."
+    _ -> " The " <> side <> " was not merged, and main did not change."
+  }
+}
+
+/// Each answer of git that the last status of a planning needs, asked before
+/// the first change: with no answer, the decision changes nothing. The
+/// landing asks again, when the status is committed. Gives what the records
+/// of the planning ask.
+fn answers_of_git(
+  work: Work,
+  branch: String,
+  found: Brief,
+) -> Result(Acceptance, List(Said)) {
+  let exists = git.branch_exists(work.files, work.plan)
+  case plan_branch(branch, work.plan, exists, work.prefix) {
+    // The refusal of the branch comes next.
+    WrongBranch | PlanExists -> Ok(NoneWaits)
+    OnPlan | CreatePlan | CreatePlanFrom(_) -> {
+      use waits <- result.try(or_no_records(acceptance_of(work, found), []))
+      // git is asked about the landing only when no record waits.
+      let lands = fn() {
+        implementation_actions(
+          on_implementation: False,
+          implementation_exists: git.branch_exists(work.files, work.impl),
+          planning_on_main: git.has_path(work.files, "main", work.path),
+          pull_requests: work.pull_requests,
+        )
+        |> list.contains(MergePlan)
+      }
+      case waits == NoneWaits && lands() {
+        True ->
+          behind_main(work, work.plan, [], "planning") |> result.replace(waits)
+        False -> Ok(waits)
+      }
+    }
+  }
+}
+
+/// The number of the commits of main that the current branch does not have.
+/// A join also needs the files that differ from main: they are asked here,
+/// before the merge of main into the branch.
+fn behind_main(
+  work: Work,
+  branch: String,
+  lines: List(Said),
+  side: String,
+) -> Result(Int, List(Said)) {
+  use count <- result.try(
+    git.commits_behind(work.files, "main")
+    |> result.try_recover(fn(said) {
+      fail(
+        lines,
+        "git did not give the number of the commits of main that "
+          <> branch
+          <> " does not have."
+          <> unchanged(lines, side)
+          <> files.said(said),
+      )
+    }),
+  )
+  case count {
+    0 -> Ok(0)
+    _ -> differing(work, lines, side) |> result.replace(count)
+  }
+}
+
+/// The files of the branch that differ from main.
+fn differing(
+  work: Work,
+  lines: List(Said),
+  side: String,
+) -> Result(List(String), List(Said)) {
+  git.paths_not_as(work.files, "main")
+  |> result.try_recover(fn(said) {
+    fail(
+      lines,
+      "git did not give the files that differ from main."
+        <> unchanged(lines, side)
+        <> files.said(said),
+    )
+  })
+}
+
 /// The code is built on the records of the stacks, so the architect accepts
 /// them before the last status; then the owner of an area accepts its records.
-fn records_accepted(work: Work, found: Brief, lines: List(Said)) -> Steps {
-  case acceptance_of(work, found) {
+fn records_accepted(waits: Acceptance, lines: List(Said)) -> Steps {
+  case waits {
     NoStackRecord -> fail(lines, no_stack_record)
     Awaits(path:, by:) -> fail(lines, accepts(by, path, "\"specified\""))
     NoneWaits -> Ok(lines)
@@ -1581,21 +1693,24 @@ fn joined(work: Work, lines: List(Said), checked: Checked) -> Steps {
     " The planning was not merged, and main did not change. Correct the faults on this branch, and commit. Then run this command again."
   case git.current_branch(work.files) == work.plan {
     False -> Ok(lines)
-    True ->
+    True -> {
+      use behind <- result.try(behind_main(work, work.plan, lines, "planning"))
       case
         join(
-          git.commits_behind(work.files, "main"),
+          behind,
           fn() { git.collision(work.files, "main", work.plan) },
           checked == CheckedNow,
         )
       {
         NoJoin -> Ok(lines)
-        CheckOnly ->
+        CheckOnly -> {
+          use changed <- result.try(differing(work, lines, "planning"))
           checked_against_main(
-            against_main(work.files),
+            Files(..work.files, changed: fn() { Ok(changed) }),
             lines,
             "The checks fail." <> correct,
           )
+        }
         Collides(files) ->
           fail(
             lines,
@@ -1615,7 +1730,12 @@ fn joined(work: Work, lines: List(Said), checked: Checked) -> Steps {
               list.append(_, [Done("merged main into " <> work.plan)]),
             ),
           )
-          use #(lines, files) <- result.try(renumbered(work, work.plan, lines))
+          use #(lines, files) <- result.try(renumbered(
+            work,
+            work.plan,
+            lines,
+            "planning",
+          ))
           checked_against_main(
             files,
             lines,
@@ -1623,6 +1743,7 @@ fn joined(work: Work, lines: List(Said), checked: Checked) -> Steps {
           )
         }
       }
+    }
   }
 }
 
@@ -1635,12 +1756,9 @@ fn gated(work: Work) -> Steps {
     " Then ask for the approval again: emrys brief advance "
     <> work.name
     <> " --by <the architect or the lead developer>"
+  use behind <- result.try(behind_main(work, work.impl, [], "implementation"))
   case
-    join(
-      git.commits_behind(work.files, "main"),
-      fn() { git.collision(work.files, "main", work.impl) },
-      True,
-    )
+    join(behind, fn() { git.collision(work.files, "main", work.impl) }, True)
   {
     NoJoin | CheckOnly -> Ok([])
     Collides(files) ->
@@ -1661,7 +1779,12 @@ fn gated(work: Work) -> Steps {
         )
         |> result.map(fn(_) { [Done("merged main into " <> work.impl)] }),
       )
-      use #(lines, files) <- result.try(renumbered(work, work.impl, lines))
+      use #(lines, files) <- result.try(renumbered(
+        work,
+        work.impl,
+        lines,
+        "implementation",
+      ))
       let stopped =
         " The implementation was not merged, and main did not change. Correct it on this branch, run the gate, and commit."
         <> again
@@ -1703,13 +1826,6 @@ fn gated(work: Work) -> Steps {
   }
 }
 
-/// The checks, where a changed file is a file that differs from main: the
-/// files of the planning. A fault of another file stays a warning.
-/// The files of the branch that differ from main, as the changed files.
-fn against_main(files: Files) -> Files {
-  Files(..files, changed: fn() { Ok(git.paths_not_as(files, "main")) })
-}
-
 /// After a join: each new record of the branch whose number a record of
 /// main has gets the next number of its folder, in one commit. Gives the
 /// lines, and the files as they are after it, for the checks.
@@ -1717,10 +1833,11 @@ fn renumbered(
   work: Work,
   branch: String,
   lines: List(Said),
+  side: String,
 ) -> Result(#(List(Said), Files), List(Said)) {
   let files = work.files
   let folder = record.folder(paths.read(files)) <> "/"
-  let changed = git.paths_not_as(files, "main")
+  use changed <- result.try(differing(work, lines, side))
   // A record of the branch is new when main does not have it. git is asked
   // only for a record whose number another record of its folder has.
   let added =
@@ -1841,6 +1958,8 @@ fn renumbered(
   }
 }
 
+/// The checks, where a changed file is a file that differs from main: the
+/// files of the branch. A fault of another file stays a warning.
 fn checked_against_main(
   files: Files,
   lines: List(Said),

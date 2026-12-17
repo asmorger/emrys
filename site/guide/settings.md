@@ -49,7 +49,12 @@ command = "node tools/trackers/beads.mjs"
 
 The stacks are in the order of the file. The first stack gives the
 page of the tests, when `tests_stack` names no other. With no table
-`[[stacks]]`, the stacks are engine and client.
+`[[stacks]]`, the repository has no stack: `emrys ready` says how to add
+the first one (engine record 0051).
+
+emrys 0.12.1 and earlier wrote a table for engine and for client before the
+first stack of a template. When your project does not have these stacks,
+delete the two tables.
 
 ## The settings that go together
 
@@ -68,7 +73,8 @@ Some settings do nothing alone:
 
 `emrys check` gives a fault for `create_tickets = true` with another
 ticket system, and for a first status with no create.
-[Tickets and boards](/guide/tickets) shows a change with these settings.
+[GitHub and GitHub Issues](/guide/github) shows a change with these
+settings.
 
 ## Each setting
 
@@ -163,4 +169,14 @@ until you delete the old one.
   `docs = "../other"`. `emrys check` gives the fault, and the folder
   stays at the root.
 
-Engine records 0045 and 0048 give the reasons.
+A decision does not use a default in place of a wrong value. With any of
+these faults, `emrys brief advance`, `emrys brief close` and
+`emrys brief drop` change nothing, and name each fault. With a wrong
+`pull_requests`, a decision would merge into main. A command that only
+prints continues.
+
+A name that a later emrys added is also a fault for an earlier emrys.
+Each person of a team then needs the later version before a decision.
+
+Engine records 0045 and 0048, and feature record `advance/0011`, give
+the reasons.

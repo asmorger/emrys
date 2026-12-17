@@ -176,7 +176,7 @@ developer. See [Work as a Product Owner](/reference/features/product-owner-mode)
 When your team lets emrys create the issues of GitHub, you also need
 `gh`, the command line of GitHub, signed in: `gh auth login`. `emrys
 ready` tells you when it is missing. See
-[Tickets and boards](/guide/tickets#what-each-person-needs).
+[GitHub and GitHub Issues](/guide/github#set-it-up).
 
 ## The first change
 

@@ -171,22 +171,27 @@ pub fn tests() {
       ))
       |> or_fail_with("an absent named record is a fault and is not counted")
     }),
-    it("a map that is not YAML gives no feature ids", fn() {
-      cli.run(
-        ["record", "check"],
-        files([
-          #("docs/feature-map.yml", "a: [b"),
-          #(
-            "docs/records/features/a/1.md",
-            "Status: accepted\n## Decision or non-goal\nx\n## Reason\ny\n",
-          ),
-        ]),
-      )
-      |> should
-      |> be_equal(Report(
-        "FAIL  docs/records/features/a/1.md: The folder \"a\" is not a feature id in docs/feature-map.yml.\nok    checked 1 records\n1 fault(s). Correct them and run the command again.",
-      ))
-      |> or_fail_with("a map that is not YAML gives no feature ids")
-    }),
+    it(
+      "record check, with a map that is not YAML: only the fault of the map",
+      fn() {
+        cli.run(
+          ["record", "check"],
+          files([
+            #("docs/feature-map.yml", "a: [b"),
+            #(
+              "docs/records/features/a/1.md",
+              "Status: accepted\n## Decision or non-goal\nx\n## Reason\ny\n",
+            ),
+          ]),
+        )
+        |> should
+        |> be_equal(Report(
+          "FAIL  docs/feature-map.yml: yaml parse error at line 1, column 1: unterminated flow sequence: expected ']'\n1 fault(s). Correct them and run the command again.",
+        ))
+        |> or_fail_with(
+          "record check, with a map that is not YAML: only the fault of the map",
+        )
+      },
+    ),
   ])
 }

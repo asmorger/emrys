@@ -188,27 +188,57 @@ pub fn parse_map(text: String) -> Result(Map, String) {
 /// The same, for a map at its place in this repository: a fault names its
 /// path.
 pub fn parse_map_at(paths: Paths, text: String) -> Result(Map, String) {
-  case exact.parse(text) {
-    Ok(tree) -> Ok(Map(areas(tree), features(tree)))
-    Error(reason) -> Error(path(paths) <> ": " <> describe(reason))
-  }
+  map_of(text)
+  |> result.map_error(fn(reason) { path(paths) <> ": " <> describe(reason) })
 }
 
-fn areas(tree: ExactNode) -> List(Area) {
-  case value(tree, "areas") {
-    ExactList(items) ->
-      items
-      |> list.map(fn(item) {
-        Area(
-          id: AreaId(scalar(value(item, "id"))),
-          name: scalar(value(item, "name")),
-          limit: to_limit(scalar(value(item, "limit"))),
-          owner: optional(scalar(value(item, "owner"))),
-        )
-      })
-      |> list.filter(fn(area) { area.id != AreaId("") })
-    _ -> []
-  }
+/// Why the text is not a map. With one of these, a feature could disappear
+/// with no fault, so no command reads such a map.
+type Unreadable {
+  NotYaml(reason: yamleam.YamlError)
+  /// The map has no list "features": no such key, or another form.
+  NoFeatureList
+  /// The map has the key "areas", and it is not a list.
+  AreasNotAList
+  /// An item of one of the two lists has no id. The first item is 1.
+  NoId(list: String, number: Int)
+}
+
+fn map_of(text: String) -> Result(Map, Unreadable) {
+  use tree <- result.try(exact.parse(text) |> result.map_error(NotYaml))
+  use areas <- result.try(case value(tree, "areas") {
+    ExactNull -> Ok([])
+    ExactList(items) -> with_ids("areas", items)
+    _ -> Error(AreasNotAList)
+  })
+  use features <- result.map(case value(tree, "features") {
+    ExactList(items) -> with_ids("features", items)
+    _ -> Error(NoFeatureList)
+  })
+  Map(list.map(areas, to_area), list.map(features, to_feature))
+}
+
+/// The items, when each one has an id.
+fn with_ids(
+  name: String,
+  items: List(ExactNode),
+) -> Result(List(ExactNode), Unreadable) {
+  list.index_map(items, fn(item, index) {
+    case scalar(value(item, "id")) {
+      "" -> Error(NoId(name, index + 1))
+      _ -> Ok(item)
+    }
+  })
+  |> result.all
+}
+
+fn to_area(item: ExactNode) -> Area {
+  Area(
+    id: AreaId(scalar(value(item, "id"))),
+    name: scalar(value(item, "name")),
+    limit: to_limit(scalar(value(item, "limit"))),
+    owner: optional(scalar(value(item, "owner"))),
+  )
 }
 
 /// The owner of an area, or none when it has none or the map does not
@@ -228,17 +258,19 @@ pub fn area_name(areas: List(Area), id: AreaId) -> String {
   }
 }
 
-fn describe(reason: yamleam.YamlError) -> String {
-  error.to_string(reason)
-}
-
-fn features(tree: ExactNode) -> List(Feature) {
-  case value(tree, "features") {
-    ExactList(items) ->
-      items
-      |> list.map(to_feature)
-      |> list.filter(fn(feature) { feature.id != "" })
-    _ -> []
+fn describe(reason: Unreadable) -> String {
+  case reason {
+    NotYaml(reason:) -> error.to_string(reason)
+    NoFeatureList ->
+      "the map has no list \"features\". Write \"features:\", and below it one item \"- id: <id>\" for each feature. A map with no feature has \"features: []\"."
+    AreasNotAList ->
+      "\"areas\" is not a list. Write \"areas:\", and below it one item \"- id: <id>\" for each area."
+    NoId(list:, number:) ->
+      "number "
+      <> int.to_string(number)
+      <> " of the list \""
+      <> list
+      <> "\" has no id. Write its line \"id: <id>\"."
   }
 }
 

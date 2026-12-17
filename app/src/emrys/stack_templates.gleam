@@ -2,6 +2,7 @@
 //// `emrys stack new` writes, and the block of its settings. Only the files of
 //// a template know its test tool: the core knows its name.
 
+import emrys/paths.{type Paths}
 import emrys/template_texts
 import gleam/list
 import gleam/string
@@ -47,27 +48,39 @@ pub fn prompt(stack: String) -> String {
   "tools/adapters/" <> stack <> ".md"
 }
 
+/// A new stack: its name, and the folder of its specification project, from
+/// the root.
+pub type New {
+  New(stack: String, folder: String)
+}
+
+/// The folder of the project of a stack, when a person gives none.
+pub fn default_folder(stack: String) -> String {
+  "specs/" <> stack
+}
+
 /// The files of the template for a stack, by their path from the root, in
 /// the order of their paths. "@@date@@" is the date of today.
 pub fn files(
   template: Template,
-  stack: String,
+  new: New,
+  places: Paths,
   today: String,
 ) -> List(#(String, String)) {
   texts(template)
   |> list.filter(fn(file) { file.0 != settings_file })
   |> list.map(fn(file) {
     #(
-      for_stack(file.0, stack),
-      for_stack(file.1, stack) |> string.replace("@@date@@", today),
+      for_stack(file.0, new, places),
+      for_stack(file.1, new, places) |> string.replace("@@date@@", today),
     )
   })
 }
 
 /// The table of the stack in the settings, below its notes.
-pub fn settings(template: Template, stack: String) -> String {
+pub fn settings(template: Template, new: New, places: Paths) -> String {
   case list.key_find(texts(template), settings_file) {
-    Ok(text) -> for_stack(text, stack)
+    Ok(text) -> for_stack(text, new, places)
     Error(Nil) -> ""
   }
 }
@@ -80,10 +93,14 @@ fn texts(template: Template) -> List(#(String, String)) {
   }
 }
 
-/// A text of a template for a stack: its name, and its
-/// name as a Gleam module.
-fn for_stack(text: String, stack: String) -> String {
-  text
+/// A text of a template for a stack: the folders of emrys (engine record
+/// 0046), the name of the stack, its name as a Gleam module, and the folder
+/// of its project. That folder comes last: it stays as the person gave it.
+fn for_stack(text: String, new: New, places: Paths) -> String {
+  let New(stack:, folder:) = new
+  paths.in_text(places, text)
+  |> string.replace(default_folder("@@stack@@"), "@@folder@@")
   |> string.replace("@@module@@", string.replace(stack, "-", "_"))
   |> string.replace("@@stack@@", stack)
+  |> string.replace("@@folder@@", folder)
 }

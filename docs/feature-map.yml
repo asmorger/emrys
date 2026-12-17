@@ -37,6 +37,7 @@ features:
     horizon: shipped
     area: keep-the-record
     after: [usage]
+    ticket: "#19"
   - id: map
     name: See what can start
     outcome: A person sees which work can start now, and the map as a readable table.
@@ -87,6 +88,7 @@ features:
     horizon: shipped
     area: set-up
     after: [ready]
+    ticket: "#17"
   - id: contract
     name: Compare the API contract
     outcome: A person sees how the code changes the API, and if it agrees with the brief.
@@ -202,6 +204,7 @@ features:
     horizon: shipped
     area: set-up
     after: [stacks, ready, init]
+    ticket: "#15"
   - id: stack-languages
     name: Offer the templates of the language of a stack
     outcome: Each stack names its language, and emrys offers only the templates of that language, such as Bobcat for a .NET stack.

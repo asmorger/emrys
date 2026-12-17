@@ -36,9 +36,7 @@ Opened: <YYYY-MM-DD>
 |------|--------------------|--------|
 
 ## Stacks
-- Engine: <yes or no. Which specifications change.>
-- Contract: <yes or no. Which endpoints or types change.>
-- Client: <yes or no. Which specifications change.>
+- <stack>: <yes or no. Which specifications change.>
 
 ## Review triggers
 <A yes calls the architect into the review. `emrys brief check` compares these lines with the table and the records.>

@@ -3,10 +3,12 @@
 // emrys init, emrys stack new sample <template>, copies the files of tools/samples/<template> that
 // an agent creates from the prompt, then runs emrys stack install sample and emrys ready, asks the
 // adapter for the results of the feature "advance", and makes the report of a person. It fails at
-// the first answer that is not the expected one. The workflow samples.yml runs it on Linux, macOS
-// and Windows; the specifications of emrys cannot, because they need no .NET and no Playwright.
+// the first answer that is not the expected one. The workflow samples.yml runs it on Linux and
+// Windows, and tools/release-macos on a Mac (engine record 0050); the specifications of emrys
+// cannot, because they need no .NET and no Playwright.
 //
-// Usage: node tools/samples/check.mjs <bobcat|serenity-js|dream_test>
+// Usage: node tools/samples/check.mjs <bobcat|serenity-js|dream_test> [folder]
+// With a folder, the specification project is there: emrys stack new ... --folder <folder>.
 // It needs the Node build of emrys: (cd app && gleam build --target javascript).
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,7 +28,7 @@ const expected = {
   dream_test: common,
 };
 
-const template = process.argv[2];
+const [template, folder = "specs/sample"] = process.argv.slice(2);
 if (!expected[template]) stop(`Use: node tools/samples/check.mjs <${Object.keys(expected).join("|")}>`);
 
 const root = mkdtempSync(join(tmpdir(), `emrys-sample-${template}-`));
@@ -36,7 +38,7 @@ run("git", ["init", "-q", "-b", "main"]);
 run("git", ["config", "user.name", "emrys sample"]);
 run("git", ["config", "user.email", "sample@example.com"]);
 expect(emrysRun(["init"]), 0, "Next: emrys ready");
-const added = emrysRun(["stack", "new", "sample", template]);
+const added = emrysRun(["stack", "new", "sample", template, ...(process.argv[3] ? ["--folder", folder] : [])]);
 expect(added, 0, "Next: give tools/adapters/sample.md to an agent");
 
 // The migration writes a file directly in the root. Windows refuses to create the folder "/"
@@ -49,7 +51,10 @@ writeFileSync(join(old, "tools", "settings.env"), "NOW_LIMIT=2\n");
 expect(emrysRun(["settings", "migrate"], old), 0, "ok    deleted tools/settings.env");
 
 // What an agent creates from the prompt.
-cpSync(join(repository, "tools", "samples", template), root, { recursive: true });
+expect(emrysRun(["check"]), 0, "is the example of a template. It waits for the first feature");
+const sample = join(repository, "tools", "samples", template);
+cpSync(join(sample, "specs", "sample"), join(root, folder), { recursive: true });
+cpSync(sample, root, { recursive: true, filter: (path) => path !== join(sample, "specs") });
 
 // The sample has one stack, a map with its features, a model and a gate that passes.
 // In TOML, a setting of the repository is above the first table. The default stacks, engine and

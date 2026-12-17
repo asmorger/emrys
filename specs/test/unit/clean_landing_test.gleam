@@ -86,7 +86,7 @@ pub fn tests() {
         },
       ),
       it(
-        "the count of the commits of main that the folder does not have: the number of git, and 0 when git gives a fault or no number",
+        "the count of the commits of main that the folder does not have: the number of git, and the words of git when it gives a fault or no number",
         fn() {
           [Ok("3\n"), Ok("x"), Error("fatal: bad")]
           |> list.map(fn(answer) {
@@ -96,12 +96,12 @@ pub fn tests() {
             )
           })
           |> should
-          |> be_equal([3, 0, 0])
+          |> be_equal([Ok(3), Error("x"), Error("fatal: bad")])
           |> or_fail_with("the commits of main that the folder does not have")
         },
       ),
       it(
-        "the paths that differ from main: each line of git, and none when git gives a fault",
+        "the paths that differ from main: each line of git, and the words of git when it gives a fault",
         fn() {
           [Ok("docs/briefs/y.md\ndocs/a b.md\n"), Error("fatal: bad")]
           |> list.map(fn(answer) {
@@ -116,7 +116,10 @@ pub fn tests() {
             )
           })
           |> should
-          |> be_equal([["docs/briefs/y.md", "docs/a b.md"], []])
+          |> be_equal([
+            Ok(["docs/briefs/y.md", "docs/a b.md"]),
+            Error("fatal: bad"),
+          ])
           |> or_fail_with("the files of the planning")
         },
       ),
