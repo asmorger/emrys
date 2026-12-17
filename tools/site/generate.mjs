@@ -81,9 +81,11 @@ for (const line of readFileSync(`${root}docs/feature-map.yml`, "utf8").split(/\r
 for (const g of areas) for (const f of g.items) f.outcome = outcomes.get(f.id) ?? "";
 
 // A page of a feature: its sentences, as the Product Owner reads them.
-const featurePage = ({ name, id, horizon }) => {
+const featurePage = ({ name, id, horizon, outcome }) => {
   const body = emrys("spec", "list", id).split("\n").slice(1).join("\n").trim();
   return [
+    // The description of the page, which a shared link shows.
+    ...(outcome ? ["---", `description: ${JSON.stringify(outcome)}`, "---", ""] : []),
     `# ${text(name)}`,
     "",
     `Feature \`${id}\`, horizon **${horizon}**. Each line is the sentence of a specification.`,

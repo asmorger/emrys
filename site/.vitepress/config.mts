@@ -16,12 +16,60 @@ const featureItem = (f: Feature) => ({
   link: `/reference/features/${f.id}`,
 });
 
+// For GitHub Pages, the build sets SITE_BASE to "/<repository>/".
+const base = process.env.SITE_BASE ?? "/";
+// The preview of a shared link needs full addresses.
+const site = `https://asmorger.github.io${base}`;
+const description = "Commands for a development process where agents type and people approve";
+
+// The first paragraph of a page, as plain text: the description of its link.
+const firstParagraph = (markdown: string): string | undefined => {
+  const text = markdown
+    .replace(/^---\n[\s\S]*?\n---\n/, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^:::[\s\S]*?^:::$/gm, "")
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .find((block) => /^[\p{L}*_`[]/u.test(block))
+    ?.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]*)`|<[^>]*>|\*/g, (_, code) => code ?? "")
+    .replace(/\s+/g, " ");
+  if (!text || text.length <= 200) return text;
+  return `${text.slice(0, 200).replace(/\s+\S*$/, "")}…`;
+};
+
 export default defineConfig({
   title: "emrys",
-  description: "Commands for a development process where agents type and people approve",
-  // For GitHub Pages, the build sets SITE_BASE to "/<repository>/".
-  base: process.env.SITE_BASE ?? "/",
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${process.env.SITE_BASE ?? "/"}logo.svg` }]],
+  description,
+  base,
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
+    ["link", { rel: "icon", type: "image/png", sizes: "192x192", href: `${base}icon.png` }],
+    ["meta", { property: "og:site_name", content: "emrys" }],
+    ["meta", { property: "og:type", content: "website" }],
+    ["meta", { property: "og:image", content: `${site}social-card.png` }],
+    ["meta", { property: "og:image:type", content: "image/png" }],
+    ["meta", { property: "og:image:width", content: "1200" }],
+    ["meta", { property: "og:image:height", content: "630" }],
+    ["meta", { property: "og:image:alt", content: "emrys. Agents type. People approve." }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+  ],
+  // The title and the description that a program shows for a shared link, such
+  // as Microsoft Teams. A page can give its own with "description".
+  transformPageData(page, { siteConfig }) {
+    const home = page.frontmatter.layout === "home";
+    if (!page.description && !home) {
+      const file = `${siteConfig.srcDir}/${page.filePath}`;
+      page.description = (existsSync(file) && firstParagraph(readFileSync(file, "utf8"))) || "";
+    }
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+    page.frontmatter.head = [
+      ...(page.frontmatter.head ?? []),
+      ["meta", { property: "og:title", content: home ? "emrys: agents type, people approve" : page.title }],
+      ["meta", { property: "og:description", content: page.description || description }],
+      ["meta", { property: "og:url", content: `${site}${path}` }],
+    ];
+  },
   // The views of the architecture model are a web component, not Vue.
   vue: { template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("likec4-") } } },
   cleanUrls: true,

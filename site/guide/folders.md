@@ -1,3 +1,7 @@
+---
+description: "emrys keeps its files in three folders: docs, templates and tools. This page says what each one holds, and how to put them in another place."
+---
+
 # The folders of emrys
 
 emrys keeps its files in three folders. Usually they are at the root,

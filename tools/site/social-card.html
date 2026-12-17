@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- The image of a shared link, such as in Microsoft Teams or Slack:
+     site/public/social-card.png, 1200 by 630. Those programs do not read an
+     SVG, so the PNG is committed. After a change of this file or of the logo,
+     write the PNG again with a Chrome that has no window:
+     chrome-headless-shell --allow-file-access-from-files -window-size=1200,630
+       -screenshot=site/public/social-card.png tools/site/social-card.html
+     (each option has two hyphens). -->
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: Fraunces;
+    font-weight: 100 900;
+    src: url("../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2");
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1200px; height: 630px; padding: 0 90px; overflow: hidden;
+    display: flex; align-items: center; gap: 70px;
+    background: linear-gradient(120deg, #ffffff 35%, #ece8fb 80%, #f8ecd2);
+    font-family: Fraunces, Georgia, serif; color: #2b2740;
+  }
+  img { width: 290px; height: 290px; }
+  h1 { font-size: 132px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; color: #5b4bb7; }
+  i { display: block; width: 96px; height: 7px; margin: 30px 0 32px; border-radius: 4px; background: #d9a441; }
+  p { font-size: 56px; font-weight: 600; line-height: 1.2; }
+</style>
+<img src="../../site/public/logo.svg" alt="">
+<div><h1>emrys</h1><i></i><p>Agents type.<br>People approve.</p></div>
