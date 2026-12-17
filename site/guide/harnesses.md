@@ -4,8 +4,7 @@
 the install for each harness. This page says what comes after it: how to
 update the skills, share them with a team, and remove them.
 
-There are two ways to give an agent the skills. Use one, not both: with
-both, the harness loads each skill two times.
+There are two ways to give an agent the skills. Use one, not both.
 
 | Way | For | Who updates it |
 | --- | --- | --- |
@@ -14,6 +13,16 @@ both, the harness loads each skill two times.
 
 Both hold the same nine skills ([the list](./agents#the-skills)). Neither
 holds the command `emrys`, which the skills run: install it first.
+
+**One copy for each person.** A team can keep the skills in the repository,
+or each person installs them. Decide it one time, and tell each person. With
+both copies:
+
+| Harness | What happens |
+| --- | --- |
+| Claude Code | With files, [your copy wins](https://code.claude.com/docs/en/skills) over the one of the repository, also when it is older |
+| Codex | [Both can appear](https://learn.chatgpt.com/docs/build-skills) in the list of skills |
+| Pi | It warns about the two copies |
 
 To change from files to the plugin, run `emrys skills remove`, then
 install the plugin.

@@ -1,5 +1,11 @@
 # Getting started
 
+::: tip Are you a Product Owner, or new to a command line?
+Follow [Set up your computer, step by step](./setup-product-owner). It
+starts from nothing, explains each step, and installs no tool of a
+developer. This page is the short version, for a developer.
+:::
+
 The setup has two parts. Each person does the first part one time, on
 their computer. One person does the second part one time, for the
 repository.
@@ -14,7 +20,7 @@ part, then run `emrys map next`.
 
 ## Your computer
 
-You need git. You do not need Node.
+You need [git](https://git-scm.com/downloads). You do not need Node.
 
 ### 1. Install emrys
 
@@ -42,8 +48,9 @@ commands.
 
 ### 2. Give your agent the skills
 
-An agent follows one skill for each step of the process. Choose your
-harness:
+An agent follows one skill for each step of the process. Does your
+repository hold the skills already? Then skip this step: two copies
+[get in the way of each other](./harnesses). If not, choose your harness:
 
 <Tabs :labels="['Claude Code', 'Codex', 'Pi', 'Another agent']">
 <template #tab-0>
@@ -82,23 +89,6 @@ It asks where to write the skills, and in which folder structure.
 
 [Install in your harness](./harnesses) says how to update the skills,
 remove them, or share them with a team.
-
-### 3. Say your role, if you are a Product Owner
-
-```sh
-emrys role product-owner
-```
-
-You decide what the team builds, and you read sentences, not code. So your
-computer needs git, emrys and your agent, and **none of the tools of a
-developer**: no compiler, no test tool, no database.
-
-With this role, emrys skips them too. `emrys ready` does not run the tests
-or the gate, so it never asks you to install something that only a developer
-needs. You still write briefs, read the specifications before the code
-exists, and make each decision ([For Product Owners](/roles/product-owner)).
-
-Developers skip this step: with no role, you are a developer.
 
 ## Your repository
 

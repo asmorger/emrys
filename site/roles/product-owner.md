@@ -12,13 +12,13 @@ records your decision.
 
 ## Set up your computer
 
-Follow [Your computer](/guide/getting-started#your-computer): it has three
-steps, and the third one is for you. `emrys role product-owner` says your
-role one time. emrys keeps it in `~/.config/emrys/role`, and no file of the
-repository changes. From then on, `emrys ready` checks only what your steps
-need: git, the feature map, the templates, the settings and your skills.
-A command that needs a tool of a developer says so. The exact rules are on
-the page of the feature
+[Set up your computer, step by step](/guide/setup-product-owner) takes you
+from a new computer to your first brief. You need no tool of a developer.
+
+On that page you tell emrys your role, one time. emrys keeps it in
+`~/.config/emrys/role`, and no file of the repository changes. From then on,
+`emrys ready` checks only what your steps need. The exact rules are on the
+page of the feature
 [Work as a Product Owner](/reference/features/product-owner-mode).
 
 ## The feature map: what, and in which order

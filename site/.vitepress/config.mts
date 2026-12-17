@@ -41,6 +41,7 @@ export default defineConfig({
           items: [
             { text: "Why emrys", link: "/guide/" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Setup for a Product Owner", link: "/guide/setup-product-owner" },
             { text: "Install in your harness", link: "/guide/harnesses" },
             { text: "Starting a new project", link: "/guide/new-project" },
             { text: "Philosophy", link: "/guide/philosophy" },

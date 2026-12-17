@@ -80,3 +80,14 @@
   color: var(--vp-c-text-2);
   background-color: var(--vp-c-default-soft);
 }
+
+/* A key of the keyboard, such as Enter, in the setup for a Product Owner. */
+.vp-doc kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+  font-family: inherit;
+  font-size: 0.85em;
+}
