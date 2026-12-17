@@ -5,7 +5,8 @@ import support/files.{files_and_programs} as _
 
 pub const good = "Status: accepted\n\nA Feature ID. A stub is PENDING.\n"
 
-pub const settings = "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\nGATE='g all'\n"
+pub const settings =
+  "gate = 'g all'\n\n[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n"
 
 /// The answers of git, and of the two adapters and the gate. A program that is
 /// not here is wrong.
@@ -32,7 +33,7 @@ pub fn content(engine: String, settings: String) -> List(#(String, String)) {
     #("specs/test/core/a_test.gleam", "feature"),
     #("docs/records/engine/1.md", engine),
     #("docs/records/client/1.md", good),
-    #("tools/settings.env", settings),
+    #("emrys.toml", settings),
     #("docs/architecture/model.c4", "model {}"),
   ]
 }

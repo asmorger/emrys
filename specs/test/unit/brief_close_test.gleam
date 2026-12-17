@@ -364,7 +364,7 @@ pub fn tests() {
         |> or_fail_with("no branch main")
       }),
       it(
-        "CONTRACT_COMPARE is yes: the brief stays, and the command says to use \"flow brief close\", exit code 1",
+        "contract_compare is true: the brief stays, and the command says to use \"flow brief close\", exit code 1",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -373,18 +373,18 @@ pub fn tests() {
                 "docs/briefs/x.md",
                 "Status: specified\nFeature: a\n\n## Non-goals\n- n (expires)\n\n## Decisions\n\n\n## Review triggers\n- Architecture: no\n",
               ),
-              #("tools/settings.env", "CONTRACT_COMPARE=yes\n"),
+              #("emrys.toml", "contract_compare = true\n"),
             ]),
           )
           |> should
           |> be_equal(Report(
-            "FAIL  CONTRACT_COMPARE is yes, and emrys does not compare contracts yet (feature contract). Compare the table \"Contract changes\" with the code by hand, and set CONTRACT_COMPARE to no to close.\nThe brief stays. Correct the lines above and run the command again.",
+            "FAIL  contract_compare is true, and emrys does not compare contracts yet (feature contract). Compare the table \"Contract changes\" with the code by hand, and set contract_compare to false to close.\nThe brief stays. Correct the lines above and run the command again.",
           ))
-          |> or_fail_with("CONTRACT_COMPARE is yes")
+          |> or_fail_with("contract_compare is true")
         },
       ),
       it(
-        "CONTRACT_COMPARE is yes, and an item has no ending: only the fault of the item, and the brief stays, exit code 1",
+        "contract_compare is true, and an item has no ending: only the fault of the item, and the brief stays, exit code 1",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -393,14 +393,14 @@ pub fn tests() {
                 "docs/briefs/x.md",
                 "Status: specified\nFeature: a\n\n## Non-goals\n- n\n\n## Decisions\n\n\n## Review triggers\n- Architecture: no\n",
               ),
-              #("tools/settings.env", "CONTRACT_COMPARE=yes\n"),
+              #("emrys.toml", "contract_compare = true\n"),
             ]),
           )
           |> should
           |> be_equal(Report(
             "FAIL  Non-goals: \"- n\" has no ending. End it with (spec: <name of the specification that states it>), (test: <name of the test, as \"emrys spec list <feature> --all\" shows it>), (record: <path>), or (expires).\nThe brief stays. Correct the lines above and run the command again.",
           ))
-          |> or_fail_with("CONTRACT_COMPARE is yes, and an item has no ending")
+          |> or_fail_with("contract_compare is true, and an item has no ending")
         },
       ),
       it("a path with backslashes", fn() {

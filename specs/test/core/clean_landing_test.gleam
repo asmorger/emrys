@@ -162,12 +162,12 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance y --by P, with PULL_REQUESTS=yes, for the accepted brief y on plan/y: names the planning pull request and asks git for no join, as today",
+        "brief advance y --by P, with pull_requests = true, for the accepted brief y on plan/y: names the planning pull request and asks git for no join, as today",
         fn() {
           // git has no answer for the count of the commits of main: the
           // question stops this test.
           let assert Answer(text) =
-            advance("accepted", "PULL_REQUESTS=yes\n", [], specified())
+            advance("accepted", "pull_requests = true\n", [], specified())
           text
           |> should
           |> contain_string(
@@ -195,7 +195,7 @@ fn advance(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
           #(
             "docs/briefs/y.md",
             brief_text.written() |> brief_text.at(status) |> brief_text.text,

@@ -12,8 +12,8 @@ const map = #(
 )
 
 const settings = #(
-  "tools/settings.env",
-  "ENGINE_ADAPTER='e engine'\nCLIENT_ADAPTER='c client'\n",
+  "emrys.toml",
+  "[[stacks]]\nname = 'engine'\nadapter = 'e engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'c client'\n",
 )
 
 pub fn tests() {
@@ -76,12 +76,18 @@ pub fn tests() {
         },
       ),
       it(
-        "warns that tools/settings.env has no CLIENT_ADAPTER, and gives the page of the engine",
+        "warns that emrys.toml has no adapter for the stack client, and gives the page of the engine",
         fn() {
           cli.run(
             ["spec", "list", "a", "--pending"],
             files_and_programs(
-              [map, #("tools/settings.env", "ENGINE_ADAPTER='e engine'\n")],
+              [
+                map,
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'e engine'\n\n[[stacks]]\nname = 'client'\n",
+                ),
+              ],
               [#("e engine render a pending", Ok("## Core: G\n\n- one\n\n"))],
             ),
           )
@@ -89,7 +95,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.\n# Pending specifications of \"a\"\n\nThese specifications are written and the code is not. Read each sentence and each row.\nThe Product Owner changes Part 1 of the brief if one is wrong.\n\n## Core: G\n\n- one\n",
+            "warn  No adapter for the client: emrys.toml has no adapter for the stack client.\n# Pending specifications of \"a\"\n\nThese specifications are written and the code is not. Read each sentence and each row.\nThe Product Owner changes Part 1 of the brief if one is wrong.\n\n## Core: G\n\n- one\n",
           )
           |> or_fail_with("the client should have a warning")
         },

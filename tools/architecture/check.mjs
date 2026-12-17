@@ -18,7 +18,7 @@
 //      ("creates <branch>", "commits", "merges <branch>", "does not merge"), as the Node build
 //      prints it on a repository in memory (advance.mjs). A view may leave an action out. After a
 //      person merges, the next advance is the one after the merge. A view whose title has
-//      "PULL_REQUESTS=yes" runs with that setting.
+//      "pull_requests = true" runs with that setting.
 //    - each "emrys <words>" in the label of a step or of a relation fits a form that `emrys help`
 //      prints (commands.mjs).
 // The model and the core state the rules. This file has no list of its own.
@@ -144,7 +144,7 @@ async function viewFaults() {
   for (const view of Object.values(model.views).filter((v) => v._type === "dynamic")) {
     let before = null;
     let decision = null;
-    const pullRequests = (view.title ?? "").includes("PULL_REQUESTS=yes");
+    const pullRequests = (view.title ?? "").includes("pull_requests = true");
     for (const id of view.flow ?? view.edges.map((e) => e.id)) {
       const step = view.edges.find((e) => e.id === id);
       if (step && step.source === "emrys.command" && step.target === "git") {

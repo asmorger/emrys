@@ -12,16 +12,16 @@ pub fn tests() {
     "The issue of a brief closes at the merge of its implementation",
     feature("ticket-status", [
       it(
-        "brief advance z --by A, with TICKET_SYSTEM=github-issues and PULL_REQUESTS=no, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: #12\": the message of the merge is \"Merge the implementation of z (approved by A)\", an empty line, \"Closes #12\", an empty line, and the trailers",
+        "brief advance z --by A, with ticket_system = \"github-issues\" and pull_requests = false, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: #12\": the message of the merge is \"Merge the implementation of z (approved by A)\", an empty line, \"Closes #12\", an empty line, and the trailers",
         fn() {
-          approve("TICKET_SYSTEM=github-issues\n", "#12", "Closes #12")
+          approve("ticket_system = 'github-issues'\n", "#12", "Closes #12")
           |> should
           |> be_equal(True)
           |> or_fail_with("the merge of an implementation closes the issue")
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and PULL_REQUESTS=no, for the accepted brief x on plan/x with the line \"Ticket: #12\": the commit of the status and the merge of the planning each have \"Refs #12\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and pull_requests = false, for the accepted brief x on plan/x with the line \"Ticket: #12\": the commit of the status and the merge of the planning each have \"Refs #12\"",
         fn() {
           let assert Answer(shown) =
             cli.run(
@@ -30,7 +30,7 @@ pub fn tests() {
                 ..files_and_git(
                   [
                     #("docs/feature-map.yml", "features: []\n"),
-                    #("tools/settings.env", "TICKET_SYSTEM=github-issues\n"),
+                    #("emrys.toml", "ticket_system = 'github-issues'\n"),
                     #(
                       "docs/briefs/x.md",
                       brief_text.written()
@@ -93,7 +93,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=no and no TICKET_SYSTEM, on impl/z where the brief of main has the line \"Ticket: AB#12\": the message of the merge has the paragraph \"AB#12\"",
+        "brief advance z --by A, with pull_requests = false and no ticket_system, on impl/z where the brief of main has the line \"Ticket: AB#12\": the message of the merge has the paragraph \"AB#12\"",
         fn() {
           approve("", "AB#12", "AB#12")
           |> should
@@ -115,7 +115,7 @@ fn approve(settings: String, ticket: String, paragraph: String) -> Bool {
       files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
         ],
         [
           #("rev-parse --is-inside-work-tree", Ok("true\n")),

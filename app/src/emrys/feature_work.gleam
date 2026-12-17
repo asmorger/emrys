@@ -146,7 +146,7 @@ pub fn kind(ids: List(String), env: Settings) -> Kind {
     first: Status(
       name: first_status,
       rules: [title, feature_is_known(_, ids)],
-      notes: [draft_load(_, settings.po_load_limit(env), settings.file(env))],
+      notes: [draft_load(_, settings.po_load_limit(env), settings.path)],
       step: draft_step,
       entered: fn() { [] },
     ),
@@ -514,7 +514,7 @@ fn part_two(env: Settings) -> List(Rule) {
     list.map(list.take(names, 1), stack_line),
     contract,
     list.map(list.drop(names, 1), stack_line),
-    [only_stacks(_, names, settings.file(env))],
+    [only_stacks(_, names, settings.path)],
     list.map(["Architecture", "Breaking"], yes_or_no(_, "Review triggers")),
     [breaking],
   ])

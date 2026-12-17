@@ -2,7 +2,7 @@
 
 You are an agent. emrys wrote the adapter of the stack @@stack@@, its record and one example
 specification. Create the specification project that they need. Do not change the files in
-`specs/@@stack@@/test`, and do not change the settings of @@stack@@ in `tools/settings.env`.
+`specs/@@stack@@/test`, and do not change the settings of @@stack@@ in `emrys.toml`.
 
 Read `docs/records/@@stack@@/0001-dream-test-specifications.md` first. It says how a
 specification carries its feature id, and how a pending specification is written.

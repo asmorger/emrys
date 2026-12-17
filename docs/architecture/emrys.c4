@@ -37,7 +37,7 @@ model {
     description 'Types the work between the decisions of the people. Decides nothing'
   }
   person = actor 'A person' {
-    description 'Whoever the team lets merge a pull request, when PULL_REQUESTS=yes'
+    description 'Whoever the team lets merge a pull request, when pull_requests = true'
   }
 
   emrys = system 'emrys' {
@@ -125,7 +125,7 @@ model {
   }
   gh = system 'gh' {
     #external
-    description 'The command line of GitHub. emrys starts it only with CREATE_TICKETS=yes (engine record 0047).'
+    description 'The command line of GitHub. emrys starts it only with create_tickets = true (engine record 0047).'
     style {
       color gray
     }
@@ -146,15 +146,15 @@ model {
 
   edge -> repository 'reads and writes, writes the starting files of a root on emrys init, and its section of AGENTS.md on emrys agents sync'
   edge -> git 'starts'
-  edge -> gh 'starts, to create the issue of a brief at a decision, and to check the sign-in on emrys ready, only with CREATE_TICKETS=yes'
+  edge -> gh 'starts, to create the issue of a brief at a decision, and to check the sign-in on emrys ready, only with create_tickets = true'
   edge -> skills 'writes on emrys skills install, writes again on emrys skills sync, removes on emrys skills remove'
   agent -> skills 'reads'
   gate -> package 'builds with tools/bundle'
   harness -> package 'installs as a plugin, and reads its skills'
   productOwner -> programs 'installs with install.sh or install.ps1, with no Node'
   agent -> harness 'runs in'
-  edge -> adapter 'starts the command of the settings, in the folder of <NAME>_ROOT or at the root'
-  edge -> stackTools 'starts the install command of a stack on emrys stack install <name>, in the folder of <NAME>_ROOT or at the root'
+  edge -> adapter 'starts the command of the settings, in the folder of its setting root or at the root'
+  edge -> stackTools 'starts the install command of a stack on emrys stack install <name>, in the folder of its setting root or at the root'
   edge -> repository 'writes the files and the settings of a template on emrys stack new <name> <template>'
   specs -> tools 'run on'
   adapter -> tools 'runs gleam'
@@ -205,7 +205,7 @@ views {
   }
 
   dynamic view changeWithPullRequests {
-    title 'A change, with PULL_REQUESTS=yes'
+    title 'A change, with pull_requests = true'
     description 'The same change, where a person merges each pull request and emrys does not merge'
     variant sequence
     include productOwner, agent, command, git, architect, person

@@ -111,7 +111,7 @@ pub fn tests() {
           |> have_exit_code(0)
           |> be_an_answer()
           |> be_equal(
-            "ok    docs/briefs/t.md (proposed)\n      The Product Owner's load: 22 decision(s) to judge (21 example row(s), 1 non-goal(s), 0 open question(s)).\nwarn  The load is above the limit of 20 (tools/settings.env). Propose a split to the Product Owner.",
+            "ok    docs/briefs/t.md (proposed)\n      The Product Owner's load: 22 decision(s) to judge (21 example row(s), 1 non-goal(s), 0 open question(s)).\nwarn  The load is above the limit of 20 (emrys.toml). Propose a split to the Product Owner.",
           )
           |> or_fail_with("the person should see the state of the brief")
         },

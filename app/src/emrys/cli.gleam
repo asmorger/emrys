@@ -48,7 +48,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.11.0"
+pub const version = "0.12.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -73,11 +73,18 @@ pub fn run(arguments: List(String), files: Files) -> Outcome {
   case commands.former(asked) {
     Ok(former) -> Refusal(commands.former_text(former))
     Error(Nil) ->
-      case asks_for_help(arguments) || settings.is_known(settings.read(files)) {
-        True -> run_a_command(arguments, files)
+      case
+        needs_no_settings(arguments),
+        settings.is_old(files) && !is_migration(arguments),
+        settings.is_known(settings.read(files))
+      {
+        True, _, _ | False, False, True -> run_a_command(arguments, files)
+        // The old file is not read, and the defaults are not the settings of
+        // the team (engine record 0048).
+        False, True, _ -> failed(settings.old_fault)
         // The settings of a broken emrys.toml are not known, so no command
         // runs with them (engine record 0045).
-        False -> failed(settings.describe_fault(settings.NotToml))
+        False, False, False -> failed(settings.describe_fault(settings.NotToml))
       }
   }
 }
@@ -102,11 +109,20 @@ fn moved_folders(files: Files) -> String {
   }
 }
 
-/// The words ask only for the help of emrys, which reads no settings.
-fn asks_for_help(arguments: List(String)) -> Bool {
+/// The words ask only for the help or the version of emrys, which read no
+/// settings.
+fn needs_no_settings(arguments: List(String)) -> Bool {
   case arguments {
-    [] | ["help", ..] -> True
+    [] | ["help", ..] | ["version"] | ["--version"] -> True
     words -> list.any(words, list.contains(commands.help_flags, _))
+  }
+}
+
+/// The one command that reads the old file of the settings.
+fn is_migration(arguments: List(String)) -> Bool {
+  case commands.named(arguments) {
+    Ok(#(command, _)) -> command.id == commands.SettingsMigrate
+    Error(Nil) -> False
   }
 }
 

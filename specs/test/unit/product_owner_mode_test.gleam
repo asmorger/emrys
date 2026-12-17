@@ -18,7 +18,8 @@ import support/spec.{feature}
 
 const map = "features:\n  - id: f\n    name: F\n    horizon: next\n"
 
-const settings = "ENGINE_ADAPTER=adapter\n"
+const settings =
+  "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n"
 
 pub fn tests() {
   describe(
@@ -138,7 +139,7 @@ pub fn tests() {
                 [
                   #(role_file, "product-owner\n"),
                   #("docs/feature-map.yml", map),
-                  #("tools/settings.env", settings),
+                  #("emrys.toml", settings),
                   #(
                     "docs/briefs/x.md",
                     string.replace(brief_text, "specified", "draft"),
@@ -172,7 +173,7 @@ pub fn tests() {
             Files(
               ..files([
                 #("docs/feature-map.yml", map),
-                #("tools/settings.env", settings),
+                #("emrys.toml", settings),
                 #(
                   "docs/briefs/x.md",
                   brief_text <> "\n" <> kept_page("- an older stub"),
@@ -196,7 +197,7 @@ pub fn tests() {
             Files(
               ..files([
                 #("docs/feature-map.yml", map),
-                #("tools/settings.env", settings),
+                #("emrys.toml", settings),
                 #(
                   "docs/briefs/x.md",
                   brief_text <> "\n" <> kept_page("- a stub"),
@@ -292,7 +293,7 @@ pub fn tests() {
             ["brief", "sync", "x"],
             files([
               #("docs/feature-map.yml", map),
-              #("tools/settings.env", settings),
+              #("emrys.toml", settings),
               #(
                 "docs/briefs/x.md",
                 string.replace(brief_text, "Feature: f", "Feature: none"),
@@ -315,7 +316,7 @@ fn product_owner(content: List(#(String, String))) -> files.Files {
   files([
     #(role_file, "product-owner\n"),
     #("docs/feature-map.yml", map),
-    #("tools/settings.env", settings),
+    #("emrys.toml", settings),
     ..content
   ])
 }

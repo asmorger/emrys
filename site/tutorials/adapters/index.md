@@ -17,7 +17,7 @@ explains the idea. These tutorials make one, for four stacks.
 3. **Write the adapter.** It answers the five questions below. Most
    adapters run the tests once, read a report of the test tool, and
    print lines.
-4. **Name it in the settings.** `tools/settings.env` gives the folder of
+4. **Name it in the settings.** A table of `emrys.toml` gives the folder of
    the stack, the pattern of its file names, the form of the feature
    id, and the command of the adapter.
 5. **Check it with emrys.** `emrys ready`, `emrys spec check`, `emrys

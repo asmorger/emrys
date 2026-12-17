@@ -42,7 +42,7 @@ features:
 When the map has areas, each feature names one, and `emrys map check`
 gives a fault for a feature with no area, or with an area that the map
 does not declare. The limit of an area sits beside the limit of the
-whole map, `NOW_LIMIT` in [the settings](/reference/settings): a team
+whole map, `now_limit` in [the settings](/reference/settings): a team
 keeps its own work small, and the product stays small as a whole. Engine
 record 0026 gives the reasons for this form.
 

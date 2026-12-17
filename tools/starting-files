@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // starting-files: write app/src/emrys/starting_files.gleam, the texts that
 // `emrys init` writes into a new root (engine record 0030), from the files of
-// this repository: the templates of templates/, and tools/settings.env
-// with each setting written with no value, and with no line "##", a note of
-// this repository. The package of npm is one file. Run it after each change
+// this repository: the templates of templates/. templates/settings.toml
+// explains each setting and gives it no value: emrys knows no value of a
+// team. Its name is not emrys.toml, because a folder with that file is a root.
+// The settings of this repository are in emrys.toml. The package of
+// npm is one file. Run it after each change
 // of a template or of the settings. A unit test fails when the module and the
 // files differ.
 //
@@ -55,20 +57,11 @@ const agents = `${agentsTitle}\n${agentsSection}`;
 // The whole file that emrys init wrote before the marks existed.
 const agentsBeforeTheMarks = `${agentsTitle}\n${agentsSentences}`;
 
-// Each line "NAME=value" becomes "# NAME=": emrys knows no value of a team.
-const settings = (text) =>
-  text
-    .split("\n")
-    .filter((line) => !line.startsWith("##"))
-    .map((line) => line.replace(/^([A-Z][A-Z0-9_]*)=.*$/, "# $1="))
-    .join("\n");
-
 const quoted = (text) => `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
 const constant = (name, comment, text) => `/// ${comment}\npub const ${name} = ${quoted(text)}\n`;
 
 const text = `//// The texts that emrys init writes into a new root. Written by node
-//// tools/starting-files from templates/ and tools/settings.env (engine record
-//// 0030): do not change this file, change the files and run the tool.
+//// tools/starting-files from templates/ (engine record 0030): do not change this file, change the files and run the tool.
 
 ${[
   constant("map", "docs/feature-map.yml, with no feature.", map),
@@ -79,7 +72,7 @@ ${[
   constant("foundation_stack", "templates/foundation-stack.md", read("templates/foundation-stack.md")),
   constant("foundation_project", "templates/foundation-project.md", read("templates/foundation-project.md")),
   constant("report", "templates/report.html", read("templates/report.html")),
-  constant("settings", "tools/settings.env, with each setting and no value.", settings(read("tools/settings.env"))),
+  constant("settings", "emrys.toml, with each setting and no value.", read("templates/settings.toml")),
   constant("agents", "AGENTS.md, which names the instructions that emrys prints.", agents),
   constant("agents_section", "The section of AGENTS.md that emrys owns, with its two marks (engine record 0044).", agentsSection),
   constant("agents_before_the_marks", "The AGENTS.md that emrys init wrote before the marks existed.", agentsBeforeTheMarks),

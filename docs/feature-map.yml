@@ -135,6 +135,13 @@ features:
     horizon: shipped
     area: set-up
     after: [ready, stacks]
+  - id: settings-file
+    name: Keep the settings in one file
+    outcome: A team keeps its settings in emrys.toml, the one settings file of emrys, and each text of emrys uses the names of that file.
+    horizon: now
+    area: set-up
+    after: [init, stack-templates]
+    ticket: "#12"
   - id: reports
     name: Open the report of a test tool
     outcome: A person opens the readable report of a stack's test tool for a feature, made fresh by emrys, or the whole report when the tool cannot filter.

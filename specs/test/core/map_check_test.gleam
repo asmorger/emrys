@@ -57,7 +57,7 @@ pub fn tests() {
           |> should
           |> be_a_report()
           |> be_equal(one_fault(
-            "4 features have the horizon \"now\". The limit is 3 (tools/settings.env). Move a feature to \"next\".",
+            "4 features have the horizon \"now\". The limit is 3 (emrys.toml). Move a feature to \"next\".",
           ))
           |> or_fail_with("the limit should be 3 with no settings")
         },

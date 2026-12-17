@@ -21,7 +21,7 @@ pub const all = [
   #("templates/foundation-stack.md", starting_files.foundation_stack),
   #("templates/foundation-project.md", starting_files.foundation_project),
   #("templates/report.html", starting_files.report),
-  #("tools/settings.env", starting_files.settings),
+  #("emrys.toml", starting_files.settings),
   #("docs/briefs/.gitkeep", ""),
   #("docs/findings/.gitkeep", ""),
   #("docs/discovery/.gitkeep", ""),

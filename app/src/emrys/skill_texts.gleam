@@ -225,14 +225,14 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    line of its stack. A sentence can go wrong while its rows still
    pass: no gate finds that. The Specify step changes the sentence and
    adds an example that fails under the old meaning.
-3. Fill \"Stacks\": one line for each stack that `STACKS` in
-   `tools/settings.env` names, or Engine and Client when it names none
+3. Fill \"Stacks\": one line for each table `[[stacks]]` of
+   `emrys.toml`, or Engine and Client when it names none
    (engine record 0020). Each line starts with yes or no, and says which
    specifications of that stack change. `AGENTS.md` and the stack records
    say what each stack is here.
    - Contract: the API between the engine and the client, when the brief
-     has this line. Write \"no\" when `CONTRACT_COMPARE` in
-     `tools/settings.env` is \"no\".
+     has this line. Write \"no\" when `contract_compare` in
+     `emrys.toml` is not `true`.
 4. If \"Contract\" is yes, fill \"Contract changes\": one row for each
    change that you expect to the API. The architect owns this table.
 
@@ -260,7 +260,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    Product Owner must judge.
    - Architecture: yes when the change needs a new record in
      `docs/records/engine` or `docs/records/client`, or changes the
-     architecture model (`MODEL_DIR` in `tools/settings.env`, by
+     architecture model (`model_folder` in `emrys.toml`, by
      default `docs/architecture/`). A change of the model needs a
      record too, with the reason of the change: the record is where
      the architect says yes. With yes, write that record now, in the
@@ -415,9 +415,9 @@ stubs.
 
 On their explicit word, run
 `emrys brief advance <name> --by \"<their name>\"`. It sets
-\"specified\" and commits with their name. Then, with `PULL_REQUESTS=no`
-in `tools/settings.env`, it merges the planning into the main branch and
-creates the branch `impl/<name>`. With `PULL_REQUESTS=yes`, it names the
+\"specified\" and commits with their name. Then, with `pull_requests = false`
+in `emrys.toml`, or with no value, it merges the planning into the main branch and
+creates the branch `impl/<name>`. With `pull_requests = true`, it names the
 pull request to open, and a person merges it.
 
 The command prints the next step, its skill, and who does it. If the
@@ -672,8 +672,8 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 Stop and ask one question: \"Does the architect or the lead developer
 approve this implementation?\" On their word, run
 `emrys brief advance <name> --by \"<their name>\"`. With
-`PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
-`PULL_REQUESTS=yes`, it records the approval in a commit on
+`pull_requests = false` or no value, it merges `impl/<name>` into the main branch. With
+`pull_requests = true`, it records the approval in a commit on
 `impl/<name>`, and names the pull request to open. That commit must be
 on the host before a person merges. Push the branch when the command
 says so.
@@ -1161,8 +1161,8 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    the code does now, in the words of the domain, with its values.
 6. Give each sentence its evidence: the test that checks it now, or
    \"no test\". Name the file and the line of the code.
-7. If the note has more sentences than `PO_LOAD_LIMIT` in
-   `tools/settings.env`, propose a smaller part to the person.
+7. If the note has more sentences than `po_load_limit` in
+   `emrys.toml`, propose a smaller part to the person.
 8. Run `emrys check`. Correct each fault of the note.
 
 ## Stop

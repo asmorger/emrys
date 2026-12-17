@@ -73,14 +73,14 @@ pub fn tests() {
         },
       ),
       it(
-        "MODEL_DIR=design and a brief with Architecture: yes: the section lists design/model.c4, and nothing of docs/architecture",
+        "model_folder = \"design\" and a brief with Architecture: yes: the section lists design/model.c4, and nothing of docs/architecture",
         fn() {
           lines(
             [
               map,
               model,
               #("design/model.c4", "model {}"),
-              #("tools/settings.env", "MODEL_DIR=design\n"),
+              #("emrys.toml", "model_folder = 'design'\n"),
               brief("- Architecture: yes\n"),
             ],
             "x",

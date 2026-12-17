@@ -9,9 +9,10 @@ import support/files.{files, files_and_git} as _
 import support/ready as ready_files
 import support/spec.{feature}
 
-const on = "TICKET_SYSTEM=github-issues\nCREATE_TICKETS=yes\nPULL_REQUESTS=yes\n"
+const on =
+  "ticket_system = 'github-issues'\ncreate_tickets = true\npull_requests = true\n"
 
-const off = "TICKET_SYSTEM=github-issues\nPULL_REQUESTS=yes\n"
+const off = "ticket_system = 'github-issues'\npull_requests = true\n"
 
 const created = Ok("https://github.com/o/r/issues/12\n")
 
@@ -26,7 +27,7 @@ pub fn tests() {
     "The issue of a brief, created by emrys",
     feature("ticket-create", [
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, for the draft x with the title \"Late fees\" and no line \"Ticket\", when gh prints \"https://github.com/o/r/issues/12\": starts gh issue create with the title \"Late fees\", says \"ok    created the ticket #12: https://github.com/o/r/issues/12\", writes the line \"Ticket: #12\" after the line \"Feature\", and the message of the commit has \"Refs #12\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true, for the draft x with the title \"Late fees\" and no line \"Ticket\", when gh prints \"https://github.com/o/r/issues/12\": starts gh issue create with the title \"Late fees\", says \"ok    created the ticket #12: https://github.com/o/r/issues/12\", writes the line \"Ticket: #12\" after the line \"Feature\", and the message of the commit has \"Refs #12\"",
         fn() {
           let run =
             decide(
@@ -60,7 +61,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes: the text that gh gets for the issue is the text of \"Why\", an empty line, \"Done when: \" and the text of \"Done when\", an empty line, and \"Brief: docs/briefs/x.md\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true: the text that gh gets for the issue is the text of \"Why\", an empty line, \"Done when: \" and the text of \"Done when\", an empty line, and \"Brief: docs/briefs/x.md\"",
         fn() {
           decide(
             [],
@@ -81,7 +82,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, for the draft x with the line \"Ticket: #7\": emrys does not start gh, and the answer is the answer of today",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true, for the draft x with the line \"Ticket: #7\": emrys does not start gh, and the answer is the answer of today",
         fn() {
           let today = commits("proposed", "", "Refs #7")
           let with = decide([], "draft", "Ticket: #7\n", on, created, today)
@@ -93,7 +94,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, when gh ends with a fault: \"warn  gh did not create a ticket for x. The decision stays. Run \"gh auth status\", and correct what it says: the next decision tries again.\", and the brief gets the status \"proposed\" with no line \"Ticket\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true, when gh ends with a fault: \"warn  gh did not create a ticket for x. The decision stays. Run \"gh auth status\", and correct what it says: the next decision tries again.\", and the brief gets the status \"proposed\" with no line \"Ticket\"",
         fn() {
           let run =
             decide(
@@ -117,7 +118,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, when gh is not a program of the computer: \"warn  gh is not on the PATH: no ticket was created for x. The decision stays. Install gh from https://cli.github.com: the next decision tries again.\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true, when gh is not a program of the computer: \"warn  gh is not on the PATH: no ticket was created for x. The decision stays. Install gh from https://cli.github.com: the next decision tries again.\"",
         fn() {
           decide(
             [],
@@ -136,7 +137,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, for the proposed brief x on plan/x with no line \"Ticket\": says \"ok    created the ticket #12: https://github.com/o/r/issues/12\", and the commit \"Brief x: accepted (decided by P)\" has \"Refs #12\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and create_tickets = true, for the proposed brief x on plan/x with no line \"Ticket\": says \"ok    created the ticket #12: https://github.com/o/r/issues/12\", and the commit \"Brief x: accepted (decided by P)\" has \"Refs #12\"",
         fn() {
           let run =
             decide(
@@ -165,14 +166,15 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P --fast-forward, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, for the draft x: emrys starts gh one time, before the first commit, and each of the three commits has \"Refs #12\"",
+        "brief advance x --by P --fast-forward, with ticket_system = \"github-issues\" and create_tickets = true, for the draft x: emrys starts gh one time, before the first commit, and each of the three commits has \"Refs #12\"",
         fn() {
           let run =
             decide(
               ["--fast-forward"],
               "draft",
               "",
-              "ENGINE_ADAPTER=adapter\n" <> on,
+              on
+                <> "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
               created,
               list.flat_map(["proposed", "accepted", "specified"], commits(
                 _,
@@ -196,19 +198,19 @@ pub fn tests() {
         },
       ),
       it(
-        "check, with CREATE_TICKETS=yes and no TICKET_SYSTEM: \"FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.\"",
+        "check, with create_tickets = true and no ticket_system: \"FAIL  emrys.toml: create_tickets is true, but emrys creates a ticket only with ticket_system = \"github-issues\".\"",
         fn() {
           let assert Report(shown) =
             cli.run(
               ["check"],
               files([
                 #("docs/feature-map.yml", "features: []\n"),
-                #("tools/settings.env", "CREATE_TICKETS=yes\n"),
+                #("emrys.toml", "create_tickets = true\n"),
               ]),
             )
           string.contains(
             shown,
-            "FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.\n",
+            "FAIL  emrys.toml: create_tickets is true, but emrys creates a ticket only with ticket_system = \"github-issues\".\n",
           )
           |> should
           |> be_equal(True)
@@ -216,7 +218,7 @@ pub fn tests() {
         },
       ),
       it(
-        "ready, with TICKET_SYSTEM=github-issues and CREATE_TICKETS=yes, for a developer and for a Product Owner: a section \"The tickets\" with \"ok    gh is installed\" and \"ok    gh is signed in\", and \"todo  gh is not signed in. Run: gh auth login\" when gh auth status ends with a fault",
+        "ready, with ticket_system = \"github-issues\" and create_tickets = true, for a developer and for a Product Owner: a section \"The tickets\" with \"ok    gh is installed\" and \"ok    gh is signed in\", and \"todo  gh is not signed in. Run: gh auth login\" when gh auth status ends with a fault",
         fn() {
           let section =
             "The tickets\nok    gh is installed\nok    gh is signed in\n"
@@ -239,7 +241,7 @@ pub fn tests() {
         },
       ),
       it(
-        "with no CREATE_TICKETS: brief advance does not start gh, and ready has no section \"The tickets\"",
+        "with no create_tickets: brief advance does not start gh, and ready has no section \"The tickets\"",
         fn() {
           // With no setting, a start of gh stops the test.
           let run =
@@ -321,7 +323,7 @@ fn decide(
         ..files_and_git(
           [
             #("docs/feature-map.yml", "features: []\n"),
-            #("tools/settings.env", settings),
+            #("emrys.toml", settings),
             #(
               "docs/briefs/x.md",
               brief_text.written()
@@ -414,7 +416,7 @@ fn ready_of(
           #("/home/person/.config/emrys/role", role),
           ..ready_files.content(
             ready_files.good,
-            ready_files.settings <> settings,
+            settings <> ready_files.settings,
           )
         ],
         list.append(programs, [

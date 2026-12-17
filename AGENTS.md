@@ -22,7 +22,7 @@ The process names two stacks, "engine" and "client". Here they mean:
 | --- | --- | --- |
 | Engine | The core of emrys: its rules, as Gleam functions | Code in `app/src`. Specifications in `specs/test/core`. |
 | Client | The command line, as a person runs it on Node | `app/bin/emrys.mjs`. Specifications in `specs/test/command`. |
-| Contract | Not used. Write "Contract: no" in a brief. | `CONTRACT_COMPARE=no` in `tools/settings.env` |
+| Contract | Not used. Write "Contract: no" in a brief. | `contract_compare = false` in `emrys.toml` |
 
 - `app/` is the Gleam package `emrys`. Its target is JavaScript, and it
   must also compile to Erlang (engine record 0002).
@@ -46,6 +46,10 @@ The process names two stacks, "engine" and "client". Here they mean:
   guidance and not a limit. The other tests are
   in `specs/test/unit`, and the recorded cases, snapshots of what emrys
   answers, are in `specs/fixtures` (engine record 0021).
+
+- The settings of this repository are in `emrys.toml`, the one settings
+  file of emrys (engine record 0048). `templates/settings.toml` explains
+  each setting.
 
 ## The process in one paragraph
 
@@ -249,12 +253,12 @@ A person types decisions, not step names and not git commands.
    `emrys brief next <name>` and do what it says. With no name,
    run `emrys map next`.
 
-`PULL_REQUESTS` in `tools/settings.env` says who merges. With "no",
+`pull_requests` in `emrys.toml` says who merges. With `false`,
 `advance` merges into the main branch, because the word of the person
-is the approval. With "yes", it names the pull request to open, and a
+is the approval. With `true`, it names the pull request to open, and a
 person merges it. The approval of an implementation is then a commit on
 its branch, with no file: push it before the merge.
-With `DRAFT_PULL_REQUESTS=yes` too, a step names a draft pull request
+With `draft_pull_requests = true` too, a step names a draft pull request
 when a planning starts, and when an implementation has its first
 commit: the work is visible on the host from its start. At "specified"
 and at the approval, the step says to mark that pull request ready for
@@ -263,14 +267,14 @@ mark it with the tool of the host, or give the line to the person.
 For a brief with a line "Ticket", the step of a pull request also
 names the words for its description. Give the person these words with
 the step: the merge then links the pull request to the ticket, and
-moves it. The setting `TICKET_SYSTEM` gives the form of a ticket and
+moves it. The setting `ticket_system` gives the form of a ticket and
 the words. For Azure Boards, a ticket is "AB#<number>", and the words
-are such as "Active AB#12": the settings `PLANNING_TICKET_STATE` and
-`IMPLEMENTATION_TICKET_STATE` give the states. For GitHub Issues, a
+are such as "Active AB#12": the settings `planning_ticket_state` and
+`implementation_ticket_state` give the states. For GitHub Issues, a
 ticket is "#<number>", and the words are the ticket alone for a
 planning, and "Closes #12" for an implementation. emrys changes
 no ticket of a board.
-With `TICKET_SYSTEM=github-issues` and `CREATE_TICKETS=yes`, a
+With `ticket_system = "github-issues"` and `create_tickets = true`, a
 decision creates the issue of a brief that has no line "Ticket", with
 the program `gh`, and writes the line into the brief (engine record
 0047). For a feature with no ticket in the map, it creates the issue
@@ -313,9 +317,9 @@ of an implementation that emrys makes has one, for GitHub Issues.
   implementation branch of the first brief of the queue:
   `git worktree add <folder> impl/<name>`. After each approval in that
   folder, the command starts the next brief of the queue there.
-- **Small steps.** A brief has no size. `emrys brief check` counts the Product Owner's load: the example rows, the non-goals, and the open questions that they must judge. Prefer a small load, and propose a split above the limit in `tools/settings.env`. A yes in "Review triggers" calls the architect.
+- **Small steps.** A brief has no size. `emrys brief check` counts the Product Owner's load: the example rows, the non-goals, and the open questions that they must judge. Prefer a small load, and propose a split above the limit in `emrys.toml`. A yes in "Review triggers" calls the architect.
 - **A brief at its turn.** Write a brief when its work starts, and
-  not before. A team can set `BRIEF_LIMIT` in `tools/settings.env`:
+  not before. A team can set `brief_limit` in `emrys.toml`:
   above that number of briefs, a brief that is not specified cannot
   get a status. `emrys brief new` says when the feature of the brief
   does not have the horizon "now": give that line to the Product

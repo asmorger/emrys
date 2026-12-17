@@ -580,8 +580,8 @@ pub fn all() -> List(Command) {
       [],
       [],
       [
-        "Write emrys.toml from tools/settings.env, and",
-        "delete tools/settings.env.",
+        "Write emrys.toml from tools/settings.env, the old",
+        "settings file, and delete that file.",
       ],
       "emrys settings migrate",
       ShowForm,

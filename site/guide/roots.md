@@ -22,7 +22,7 @@ emrys init
 emrys ready
 ```
 
-`emrys init` writes the map, the seven templates, `tools/settings.env`
+`emrys init` writes the map, the seven templates, `emrys.toml`
 with each setting explained and no value, and the folders `docs/briefs`,
 `docs/findings` and `docs/discovery`. It keeps a file that exists, and refuses a folder
 that already has a map. The [Init](/reference/features/init) page gives
@@ -31,7 +31,7 @@ the details.
 ## Which root a command uses
 
 A command uses the nearest folder, from the current one upward, that
-holds `docs/feature-map.yml`. In `samples/demo/docs`, it is
+holds `docs/feature-map.yml` or `emrys.toml`. In `samples/demo/docs`, it is
 `samples/demo`; at the top of the repository, it is the root at the top,
 if there is one.
 
@@ -46,10 +46,10 @@ gives the details.
 
 Each brief has two branches, `plan/<name>` and `impl/<name>`. Two roots
 with a brief of the same name would share them. Give each root a folder
-of branches with `BRANCH_PREFIX` in its `tools/settings.env`:
+of branches with `branch_prefix` in its `emrys.toml`:
 
-```sh
-BRANCH_PREFIX='samples/demo'
+```toml
+branch_prefix = "samples/demo"
 ```
 
 Then `emrys brief advance` creates, finds and merges

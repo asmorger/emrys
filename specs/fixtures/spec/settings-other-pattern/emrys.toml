@@ -1,0 +1,6 @@
+[[stacks]]
+name = 'engine'
+spec_files = '*Specs.cs'
+
+[[stacks]]
+name = 'client'

@@ -353,7 +353,7 @@ pub fn pushes(lines: List(Said), branches: List(String)) -> List(String) {
   })
 }
 
-/// With HAND_OFF=yes, each branch that the run changed is pushed to the
+/// With hand_off = true, each branch that the run changed is pushed to the
 /// remote of main, and the lines of the pushes come before the next step. A
 /// push that fails is a warning: the decision stays (engine record 0036).
 fn with_pushes(steps: Steps, work: Work) -> Steps {
@@ -388,7 +388,7 @@ pub fn push_each(files: Files, branches: List(String)) -> List(Said) {
   case git.remote_of(files, "main") {
     None -> [
       Warned(
-        "HAND_OFF is yes, but main has no remote: nothing was pushed, and the brief stays on this computer.",
+        "hand_off is true, but main has no remote: nothing was pushed, and the brief stays on this computer.",
       ),
     ]
     Some(remote) ->

@@ -174,8 +174,8 @@ pub fn tests() {
   emrys role [product-owner|developer]
                                   Print or set your role on this computer: developer,
                                   or product-owner, which needs no tool of a stack.
-  emrys settings migrate          Write emrys.toml from tools/settings.env, and
-                                  delete tools/settings.env.
+  emrys settings migrate          Write emrys.toml from tools/settings.env, the old
+                                  settings file, and delete that file.
   emrys skills install            Write the skills of emrys for your agent. It asks
                                   where, and which folder structure.
   emrys skills remove             Remove the skills of emrys. It asks where, and which

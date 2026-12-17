@@ -79,7 +79,7 @@ pub fn tests() {
         )
         |> should
         |> be_equal([
-          OverNowLimit(2, 1, "tools/settings.env"),
+          OverNowLimit(2, 1, "emrys.toml"),
           InCircle("a"),
           InCircle("b"),
         ])

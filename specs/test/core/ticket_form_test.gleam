@@ -8,7 +8,7 @@ import support/brief_text
 import support/files.{files, files_and_git} as _
 import support/spec.{feature}
 
-const github = "TICKET_SYSTEM=github-issues\n"
+const github = "ticket_system = 'github-issues'\n"
 
 const names_the_ticket =
   "next    Open the planning pull request for this branch. Write \"#12\" in its description: it links the pull request to the ticket. After a person merges it: emrys brief advance x --by <that person>"
@@ -27,10 +27,10 @@ pub fn tests() {
     "The form of a ticket, from the settings",
     feature("ticket-forms", [
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues and PULL_REQUESTS=yes, for the accepted brief x on plan/x with the line \"Ticket: #12\": \"next    Open the planning pull request for this branch. Write \"#12\" in its description: it links the pull request to the ticket. After a person merges it: emrys brief advance x --by <that person>\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\" and pull_requests = true, for the accepted brief x on plan/x with the line \"Ticket: #12\": \"next    Open the planning pull request for this branch. Write \"#12\" in its description: it links the pull request to the ticket. After a person merges it: emrys brief advance x --by <that person>\"",
         fn() {
           specify(
-            github <> "PULL_REQUESTS=yes\n",
+            github <> "pull_requests = true\n",
             "Ticket: #12\n",
             "Refs #12\n\n",
           )
@@ -41,9 +41,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with TICKET_SYSTEM=github-issues and PULL_REQUESTS=yes, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: #12\": \"next    Open the implementation pull request for the branch impl/z. Write \"Closes #12\" in its description: the merge links the pull request to the ticket, and closes the ticket. The architect or the lead developer approves it.\"",
+        "brief advance z --by A, with ticket_system = \"github-issues\" and pull_requests = true, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: #12\": \"next    Open the implementation pull request for the branch impl/z. Write \"Closes #12\" in its description: the merge links the pull request to the ticket, and closes the ticket. The architect or the lead developer approves it.\"",
         fn() {
-          approve(github <> "PULL_REQUESTS=yes\n")
+          approve(github <> "pull_requests = true\n")
           |> said
           |> should
           |> be_equal(closes)
@@ -51,11 +51,11 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance, with TICKET_SYSTEM=github-issues, PLANNING_TICKET_STATE=Active and IMPLEMENTATION_TICKET_STATE=Resolved: the planning names \"#12\" and the implementation names \"Closes #12\", because the two states are not read",
+        "brief advance, with ticket_system = \"github-issues\", planning_ticket_state = \"Active\" and implementation_ticket_state = \"Resolved\": the planning names \"#12\" and the implementation names \"Closes #12\", because the two states are not read",
         fn() {
           let states =
             github
-            <> "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\nIMPLEMENTATION_TICKET_STATE=Resolved\n"
+            <> "pull_requests = true\nplanning_ticket_state = 'Active'\nimplementation_ticket_state = 'Resolved'\n"
           #(
             specify(states, "Ticket: #12\n", "Refs #12\n\n") |> next,
             approve(states) |> said,
@@ -66,7 +66,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues, for the draft x on main with the line \"Ticket: #12\": git gets the message \"Brief x: proposed (decided by P)\", an empty line, \"Refs #12\", an empty line, and the three trailers",
+        "brief advance x --by P, with ticket_system = \"github-issues\", for the draft x on main with the line \"Ticket: #12\": git gets the message \"Brief x: proposed (decided by P)\", an empty line, \"Refs #12\", an empty line, and the three trailers",
         fn() {
           // git has an answer only for a commit with this message.
           propose(github, "Ticket: #12\n", "Refs #12\n\n")
@@ -78,13 +78,13 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with TICKET_SYSTEM=github-issues, for the draft x with the line \"Ticket: AB#12\": git gets the subject, an empty line, and the three trailers, and with REQUIRE_TICKET=yes the answer has \"The Ticket line must be #<number>.\"",
+        "brief advance x --by P, with ticket_system = \"github-issues\", for the draft x with the line \"Ticket: AB#12\": git gets the subject, an empty line, and the three trailers, and with require_ticket = true the answer has \"The Ticket line must be #<number>.\"",
         fn() {
           #(
             propose(github, "Ticket: AB#12\n", "")
               |> said
               |> string.contains(proposed),
-            propose(github <> "REQUIRE_TICKET=yes\n", "Ticket: AB#12\n", "")
+            propose(github <> "require_ticket = true\n", "Ticket: AB#12\n", "")
               |> said
               |> string.contains("The Ticket line must be #<number>."),
           )
@@ -94,7 +94,7 @@ pub fn tests() {
         },
       ),
       it(
-        "map check, with TICKET_SYSTEM=github-issues: \"ok    docs/feature-map.yml (1 features, 0 now)\" for the line ticket: \"#34\", and \"FAIL  docs/feature-map.yml: feature \"f\" has the ticket \"AB#34\". Write it as \"#<number>\", in quotes.\" for the line ticket: AB#34",
+        "map check, with ticket_system = \"github-issues\": \"ok    docs/feature-map.yml (1 features, 0 now)\" for the line ticket: \"#34\", and \"FAIL  docs/feature-map.yml: feature \"f\" has the ticket \"AB#34\". Write it as \"#<number>\", in quotes.\" for the line ticket: AB#34",
         fn() {
           #(
             map_check(github, "    ticket: \"#34\"\n"),
@@ -121,13 +121,14 @@ pub fn tests() {
         },
       ),
       it(
-        "with no TICKET_SYSTEM, or with TICKET_SYSTEM=azure-boards: the planning names \"Active AB#12\", a commit has the paragraph \"AB#12\", and map check says \"Write it as AB#<number>.\", as today",
+        "with no ticket_system, or with ticket_system = \"azure-boards\": the planning names \"Active AB#12\", a commit has the paragraph \"AB#12\", and map check says \"Write it as AB#<number>.\", as today",
         fn() {
-          ["", "TICKET_SYSTEM=azure-boards\n"]
+          ["", "ticket_system = 'azure-boards'\n"]
           |> list.map(fn(system) {
             #(
               specify(
-                system <> "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n",
+                system
+                  <> "pull_requests = true\nplanning_ticket_state = 'Active'\n",
                 "Ticket: AB#12\n",
                 "AB#12\n\n",
               )
@@ -147,21 +148,21 @@ pub fn tests() {
         },
       ),
       it(
-        "check, with TICKET_SYSTEM=jira: \"FAIL  tools/settings.env: TICKET_SYSTEM is \"jira\". Use azure-boards or github-issues.\"",
+        "check, with ticket_system = \"jira\": \"FAIL  emrys.toml: ticket_system is \"jira\". Use azure-boards or github-issues.\"",
         fn() {
           cli.run(
             ["check"],
             files([
               #("docs/feature-map.yml", "features: []\n"),
-              #("tools/settings.env", "TICKET_SYSTEM=jira\n"),
+              #("emrys.toml", "ticket_system = 'jira'\n"),
             ]),
           )
           |> said
           |> string.split("\n")
-          |> list.filter(string.contains(_, "TICKET_SYSTEM"))
+          |> list.filter(string.contains(_, "ticket_system"))
           |> should
           |> be_equal([
-            "FAIL  tools/settings.env: TICKET_SYSTEM is \"jira\". Use azure-boards or github-issues.",
+            "FAIL  emrys.toml: ticket_system is \"jira\". Use azure-boards or github-issues.",
           ])
           |> or_fail_with("a system that emrys does not know is a fault")
         },
@@ -199,7 +200,7 @@ fn map_check(settings: String, line: String) -> String {
         "docs/feature-map.yml",
         "features:\n  - id: f\n    name: F\n    horizon: later\n" <> line,
       ),
-      #("tools/settings.env", settings),
+      #("emrys.toml", settings),
     ]),
   )
   |> said
@@ -249,7 +250,7 @@ fn run(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
           #("docs/briefs/x.md", brief(status, ticket)),
         ],
         git,
@@ -302,7 +303,7 @@ fn approve(settings: String) -> Outcome {
     files_and_git(
       [
         #("docs/feature-map.yml", "features: []\n"),
-        #("tools/settings.env", settings),
+        #("emrys.toml", settings),
       ],
       [
         #("rev-parse --is-inside-work-tree", Ok("true\n")),

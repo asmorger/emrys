@@ -51,7 +51,7 @@ pub fn tests() {
             "docs/feature-map.yml",
             "\u{FEFF}features:\n  - id: a\n    name: A\n    horizon: now\n",
           ),
-          #("tools/settings.env", "\u{FEFF}NOW_LIMIT=1\n"),
+          #("emrys.toml", "\u{FEFF}now_limit = 1\n"),
           #(
             "docs/briefs/t.md",
             "\u{FEFF}# Brief: t\n\nStatus: draft\nFeature: a\n",

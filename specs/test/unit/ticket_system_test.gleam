@@ -103,14 +103,14 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys init writes the setting TICKET_SYSTEM with no value, after the two values that emrys knows",
+        "emrys init writes the setting ticket_system with no value, after the two values that emrys knows",
         fn() {
           #(
             string.contains(
               starting_files.settings,
               "# The ticket system of the team: \"azure-boards\" or \"github-issues\".",
             ),
-            string.contains(starting_files.settings, "\n# TICKET_SYSTEM=\n"),
+            string.contains(starting_files.settings, "\n# ticket_system =\n"),
           )
           |> should
           |> be_equal(#(True, True))

@@ -12,9 +12,9 @@ const map = #(
   "features:\n  - id: a\n    name: A\n    horizon: now\n",
 )
 
-const engine = #("tools/settings.env", "STACKS='engine'\nENGINE_ADAPTER='e'\n")
+const engine = #("emrys.toml", "[[stacks]]\nname = 'engine'\nadapter = 'e'\n")
 
-const client = #("tools/settings.env", "STACKS='client'\nCLIENT_ADAPTER='c'\n")
+const client = #("emrys.toml", "[[stacks]]\nname = 'client'\nadapter = 'c'\n")
 
 /// Files with these programs, where git ignores only the paths of `ignored`.
 fn repository(
@@ -136,7 +136,13 @@ pub fn tests() {
           cli.run(
             ["report", "tests", "a"],
             repository(
-              [map, #("tools/settings.env", "ENGINE_ADAPTER='x engine'\n")],
+              [
+                map,
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'x engine'\n\n[[stacks]]\nname = 'client'\n",
+                ),
+              ],
               [#("x engine report a", Error(Nil))],
               [],
             ),
@@ -145,7 +151,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  x engine report a did not run. An adapter with no report prints nothing for this question.\nwarn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.",
+            "FAIL  x engine report a did not run. An adapter with no report prints nothing for this question.\nwarn  No adapter for the client: emrys.toml has no adapter for the stack client.",
           )
           |> or_fail_with("an adapter that did not answer is a fault")
         },

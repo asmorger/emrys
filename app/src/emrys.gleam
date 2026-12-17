@@ -31,7 +31,7 @@ pub fn main() -> Nil {
 fn files() -> Files {
   let before =
     root.prefix(simplifile.current_directory() |> result.unwrap(""), fn(prefix) {
-      simplifile.is_file(prefix <> settings.toml_path) == Ok(True)
+      simplifile.is_file(prefix <> settings.path) == Ok(True)
       || simplifile.is_file(prefix <> feature_map.path(paths.at_root()))
       == Ok(True)
     })

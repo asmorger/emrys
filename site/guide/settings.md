@@ -2,31 +2,22 @@
 
 The settings are the values that a team gives to the commands of emrys:
 the limits, the stacks and their test adapters, the trackers, the gate,
-and who merges. They are in one file. emrys reads one of two files:
+and who merges. They are in one file, `emrys.toml`, at the root. Its
+format is [TOML](https://toml.io/).
 
-| File | Format | When emrys reads it |
-| --- | --- | --- |
-| `emrys.toml`, at the root | TOML | When it exists |
-| `tools/settings.env` | Lines `NAME=value` | When the root has no `emrys.toml` |
+`emrys init` writes the file, with a note above each setting and no
+value. [The reference page](/reference/settings) shows it. Each stack is
+a table, and each tracker is a table. A setting of the whole repository
+is above the first table: in TOML, a line below a table belongs to that
+table.
 
-`emrys init` writes `tools/settings.env`. A team that wants
-`emrys.toml` runs `emrys settings migrate`
-([from one file to the other](#from-one-file-to-the-other)). While the
-two files exist, `emrys check` gives a fault.
-
-## Why TOML
-
-In `tools/settings.env`, the name of a setting carries its meaning. The
-folder of a stack `api` is `API_DIR`, and the folder of the
-architecture model is `MODEL_DIR`. Thus a stack with the name `model`
-and the model itself ask for the same name.
-
-In `emrys.toml`, each stack is a table, and each tracker is a table. A
-table has its own names, so two settings cannot meet.
-
-`emrys.toml` at the root also marks the root. emrys takes the nearest
-folder, from the current one upward, that holds `emrys.toml` or
+`emrys.toml` also marks the root. emrys takes the nearest folder, from
+the current one upward, that holds `emrys.toml` or
 `docs/feature-map.yml` (see [several roots](./roots)).
+
+emrys 0.11.0 and earlier also read `tools/settings.env`. emrys now stops
+when a root has only that file:
+[from the old file to emrys.toml](#from-the-old-file-to-emrys-toml).
 
 ## An example
 
@@ -66,61 +57,66 @@ Some settings do nothing alone:
 
 | To get | Set |
 | --- | --- |
-| Pull requests that a person merges | `PULL_REQUESTS=yes` |
-| A draft pull request from the start of the work | `PULL_REQUESTS=yes` and `DRAFT_PULL_REQUESTS=yes` |
-| Pull requests, and each decision on the host with no push by hand | `PULL_REQUESTS=yes` and `HAND_OFF=yes` |
-| The words for GitHub Issues | `TICKET_SYSTEM=github-issues` |
-| Issues that emrys creates | `TICKET_SYSTEM=github-issues` and `CREATE_TICKETS=yes` |
-| A first status on those issues | The two lines above, and `FIRST_TICKET_STATUS='In progress'` |
-| The states for Azure Boards | `PLANNING_TICKET_STATE` and `IMPLEMENTATION_TICKET_STATE` |
-| A ticket on each brief | `REQUIRE_TICKET=yes` |
+| Pull requests that a person merges | `pull_requests = true` |
+| A draft pull request from the start of the work | `pull_requests = true` and `draft_pull_requests = true` |
+| Pull requests, and each decision on the host with no push by hand | `pull_requests = true` and `hand_off = true` |
+| The words for GitHub Issues | `ticket_system = "github-issues"` |
+| Issues that emrys creates | `ticket_system = "github-issues"` and `create_tickets = true` |
+| A first status on those issues | The two lines above, and `first_ticket_status = "In progress"` |
+| The states for Azure Boards | `planning_ticket_state` and `implementation_ticket_state` |
+| A ticket on each brief | `require_ticket = true` |
 
-`emrys check` gives a fault for `CREATE_TICKETS=yes` with another
+`emrys check` gives a fault for `create_tickets = true` with another
 ticket system, and for a first status with no create.
 [Tickets and boards](/guide/tickets) shows a change with these settings.
 
-## The name of each setting
+## Each setting
 
-| `tools/settings.env` | `emrys.toml` | Value in `emrys.toml` |
+| Setting | Value | In the old file |
 | --- | --- | --- |
-| `NOW_LIMIT` | `now_limit` | A number |
-| `PO_LOAD_LIMIT` | `po_load_limit` | A number |
-| `BRIEF_LIMIT` | `brief_limit` | A number |
-| `REQUIRE_TICKET` | `require_ticket` | `true` or `false` |
-| `CONTRACT_COMPARE` | `contract_compare` | `true` or `false` |
-| `PULL_REQUESTS` | `pull_requests` | `true` or `false` |
-| `DRAFT_PULL_REQUESTS` | `draft_pull_requests` | `true` or `false` |
-| `HAND_OFF` | `hand_off` | `true` or `false` |
-| `BRANCH_PREFIX` | `branch_prefix` | A text |
-| `TICKET_SYSTEM` | `ticket_system` | `azure-boards` or `github-issues` |
-| `CREATE_TICKETS` | `create_tickets` | `true` or `false` |
-| `FIRST_TICKET_STATUS` | `first_ticket_status` | A text |
-| `PLANNING_TICKET_STATE` | `planning_ticket_state` | A text |
-| `IMPLEMENTATION_TICKET_STATE` | `implementation_ticket_state` | A text |
-| `GATE` | `gate` | A text: the command |
-| `MODEL_DIR` | `model_folder` | A text: a path from the root |
-| `TESTS_STACK` | `tests_stack` | A text: the name of a stack |
-| `STACKS` | One table `[[stacks]]` for each stack, in their order | |
-| The name of a stack | `name`, in its table | A text |
-| `<NAME>_DIR` | `folder`, in the table of the stack | A text |
-| `<NAME>_SPEC_FILES` | `spec_files`, in the table of the stack | A text |
-| `<NAME>_FEATURE_ID` | `feature_id`, in the table of the stack | A text |
-| `<NAME>_ADAPTER` | `adapter`, in the table of the stack | A text: the command |
-| `<NAME>_INSTALL` | `install`, in the table of the stack | A text: the command |
-| `<NAME>_ROOT` | `root`, in the table of the stack | A text |
-| `TRACKERS` | One table `[[trackers]]` for each tracker | |
-| The name of a tracker | `name`, in its table | A text |
-| `<NAME>_TRACKER` | `command`, in the table of the tracker | A text: the command |
-| No setting | `docs`, `templates` and `tools`, in the table `[paths]` | A text: a folder, as a path from the root |
+| `now_limit` | A number | `NOW_LIMIT` |
+| `po_load_limit` | A number | `PO_LOAD_LIMIT` |
+| `brief_limit` | A number | `BRIEF_LIMIT` |
+| `require_ticket` | `true` or `false` | `REQUIRE_TICKET` |
+| `contract_compare` | `true` or `false` | `CONTRACT_COMPARE` |
+| `pull_requests` | `true` or `false` | `PULL_REQUESTS` |
+| `draft_pull_requests` | `true` or `false` | `DRAFT_PULL_REQUESTS` |
+| `hand_off` | `true` or `false` | `HAND_OFF` |
+| `branch_prefix` | A text | `BRANCH_PREFIX` |
+| `ticket_system` | `azure-boards` or `github-issues` | `TICKET_SYSTEM` |
+| `create_tickets` | `true` or `false` | `CREATE_TICKETS` |
+| `first_ticket_status` | A text | `FIRST_TICKET_STATUS` |
+| `planning_ticket_state` | A text | `PLANNING_TICKET_STATE` |
+| `implementation_ticket_state` | A text | `IMPLEMENTATION_TICKET_STATE` |
+| `gate` | A text: the command | `GATE` |
+| `model_folder` | A text: a path from the root | `MODEL_DIR` |
+| `tests_stack` | A text: the name of a stack | `TESTS_STACK` |
+| One table `[[stacks]]` for each stack, in their order | Tables | `STACKS` |
+| `name`, in the table of the stack | A text | The name in `STACKS` |
+| `folder`, in the table of the stack | A text | `<NAME>_DIR` |
+| `spec_files`, in the table of the stack | A text | `<NAME>_SPEC_FILES` |
+| `feature_id`, in the table of the stack | A text | `<NAME>_FEATURE_ID` |
+| `adapter`, in the table of the stack | A text: the command | `<NAME>_ADAPTER` |
+| `install`, in the table of the stack | A text: the command | `<NAME>_INSTALL` |
+| `root`, in the table of the stack | A text | `<NAME>_ROOT` |
+| One table `[[trackers]]` for each tracker | Tables | `TRACKERS` |
+| `name`, in the table of the tracker | A text | The name in `TRACKERS` |
+| `command`, in the table of the tracker | A text: the command | `<NAME>_TRACKER` |
+| `docs`, `templates` and `tools`, in the table `[paths]` | A text: a folder, as a path from the root | None |
 
-The table `[paths]` says where the three folders of emrys are. Only
-`emrys.toml` has it ([the folders of emrys](./folders)).
+The table `[paths]` says where the three folders of emrys are
+([the folders of emrys](./folders)). A command is one text, with its
+words separated by spaces.
 
-The meaning of each other setting is the same in the two files. The notes in
-the starting `tools/settings.env` explain each one. A command is one
-text, with its words separated by spaces.
+## From the old file to emrys.toml
 
-## From one file to the other
+In a root with only `tools/settings.env`, each command stops with one
+line that names the migration. `emrys help`, `emrys version` and the
+migration itself still run.
+
+Before a team migrates, each person needs a version of emrys later than
+0.9.0. An earlier version does not read `emrys.toml` and does not say
+so: it works with the defaults, for example with no pull requests.
 
 `emrys settings migrate` writes `emrys.toml` from `tools/settings.env`,
 with each setting under its new name. Then it deletes
@@ -138,7 +134,7 @@ emrys check
 - A setting with no value is left out, and a name that is in the file
   two times keeps its last value.
 - The notes of the old file are not in the new one. The table above
-  gives the name of each setting.
+  gives the name of each setting in the two files.
 
 The command writes nothing when the old file has a fault. It names each
 one:
@@ -150,20 +146,21 @@ one:
   emrys read such a value as the default, with no word. Correct the
   value.
 
-The command also writes nothing when `emrys.toml` exists already.
+The command also writes nothing when `emrys.toml` exists already. With
+the two files, emrys reads `emrys.toml`, and `emrys check` gives a fault
+until you delete the old one.
 
 ## When the file has a fault
 
-- **The file is not correct TOML.** Each command but `emrys help`
-  stops, because emrys does not know the settings. The line gives no
-  line number.
+- **The file is not correct TOML.** emrys does not know the
+  settings, so each command stops. Only `emrys help` and
+  `emrys version` still run. The fault gives no line number.
 - **A value has the wrong kind**, for example `now_limit = "three"`.
   `emrys check` gives the fault, and the setting keeps its default.
 - **emrys does not know a name**, for example `now_limt`. `emrys check`
   gives the fault.
-
 - **A folder of `[paths]` is not in the repository**, for example
   `docs = "../other"`. `emrys check` gives the fault, and the folder
   stays at the root.
 
-Engine record 0045 gives the reasons.
+Engine records 0045 and 0048 give the reasons.

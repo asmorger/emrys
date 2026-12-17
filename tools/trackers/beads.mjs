@@ -7,7 +7,10 @@
 //   node tools/trackers/beads.mjs done <id>    ends with no fault when the bead is closed,
 //                                              and each bead below it is closed
 //
-// Settings:  TRACKERS='beads'   BEADS_TRACKER='node tools/trackers/beads.mjs'
+// Settings, in emrys.toml:
+//   [[trackers]]
+//   name = 'beads'
+//   command = 'node tools/trackers/beads.mjs'
 // emrys reads only the exit code. The reason of a "no" is on the error stream.
 // The command bd is "bd", or the value of BD. It only reads: each call has --readonly.
 // "bd close" closes a parent while a child is still open, so "done" looks at each

@@ -55,17 +55,17 @@ pub fn tests() {
         },
       ),
       it(
-        "the setting FIRST_TICKET_STATUS: the text in quotes as the team wrote it, and none with no line or with no value",
+        "the setting first_ticket_status: the text in quotes as the team wrote it, and none with no line or with no value",
         fn() {
           [
-            "FIRST_TICKET_STATUS='In progress'\n",
-            "FIRST_TICKET_STATUS=Todo\n",
-            "FIRST_TICKET_STATUS=\n",
+            "first_ticket_status = 'In progress'\n",
+            "first_ticket_status = 'Todo'\n",
+            "",
             "",
           ]
           |> list.map(fn(text) {
             settings.first_ticket_status(
-              settings.read(files([#("tools/settings.env", text)])),
+              settings.read(files([#("emrys.toml", text)])),
             )
           })
           |> should

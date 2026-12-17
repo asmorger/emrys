@@ -52,7 +52,7 @@ pub fn tests() {
     }),
     it("a proposed brief with no ticket, when the settings require one", fn() {
       faults(
-        "REQUIRE_TICKET=yes",
+        "require_ticket = true\n",
         brief_text.written() |> brief_text.at("proposed"),
       )
       |> should
@@ -60,9 +60,12 @@ pub fn tests() {
       |> or_fail_with("a ticket")
     }),
     it("a proposed brief with no link for a tracker of the settings", fn() {
-      faults("TRACKERS=ado", brief_text.written() |> brief_text.at("proposed"))
+      faults(
+        "[[trackers]]\nname = 'ado'\n",
+        brief_text.written() |> brief_text.at("proposed"),
+      )
       |> should
-      |> be_equal(Ok([Link(trackers.NoLink("ado", "TRACKERS"))]))
+      |> be_equal(Ok([Link(trackers.NoLink("ado", "[[trackers]]"))]))
       |> or_fail_with("a link")
     }),
     it("an accepted brief whose Architecture line is not answered", fn() {
@@ -74,9 +77,7 @@ pub fn tests() {
     it("an accepted brief with a line of Stacks for no stack", fn() {
       accepted_with("- Client: no", "- Client: no\n- Mobile: no")
       |> should
-      |> be_equal(
-        Ok([NotAStack("mobile", ["engine", "client"], "tools/settings.env")]),
-      )
+      |> be_equal(Ok([NotAStack("mobile", ["engine", "client"], "emrys.toml")]))
       |> or_fail_with("not a stack")
     }),
     it(

@@ -130,7 +130,7 @@ The feature map says what the team builds and in which order. The
 architecture model says where each feature lives in the system, and how
 a change moves through it. It is a [LikeC4](https://likec4.dev/) model,
 in the levels of the [C4 model](https://c4model.com/): the people, the
-systems, and the containers of each system. Its folder is `MODEL_DIR` in
+systems, and the containers of each system. Its folder is `model_folder` in
 the settings, `docs/architecture/` by default.
 
 The model is part of the process, not only a drawing:

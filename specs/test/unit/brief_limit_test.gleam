@@ -51,17 +51,17 @@ pub fn tests() {
         },
       ),
       it(
-        "BRIEF_LIMIT is a number of the settings, with no limit for no value or a value that is not a number, and emrys init writes it with no value",
+        "brief_limit is a number of the settings, with no limit for no value or a value that is not a number, and emrys init writes it with no value",
         fn() {
           let limit = fn(text) {
-            settings.read(files([#("tools/settings.env", text)]))
+            settings.read(files([#("emrys.toml", text)]))
             |> settings.brief_limit
           }
           #(
-            limit("BRIEF_LIMIT=4\n"),
+            limit("brief_limit = 4\n"),
             limit(""),
-            limit("BRIEF_LIMIT=many\n"),
-            string.contains(starting_files.settings, "\n# BRIEF_LIMIT=\n"),
+            limit("brief_limit = 'many'\n"),
+            string.contains(starting_files.settings, "\n# brief_limit =\n"),
           )
           |> should
           |> be_equal(#(Some(4), None, None, True))

@@ -1,0 +1,9 @@
+[[stacks]]
+name = 'engine'
+folder = 'other'
+spec_files = '*.spec'
+
+[[stacks]]
+name = 'client'
+folder = 'none'
+spec_files = '*'

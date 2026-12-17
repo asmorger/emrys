@@ -308,7 +308,10 @@ pub fn tests() {
             [
               owned_map(""),
               whole_brief("draft", "a"),
-              #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+              ),
               #(
                 "docs/records/engine/0002-another.md",
                 "Status: proposed\n\n## Decision or non-goal\nx\n\n## Reason\ny\n",
@@ -469,10 +472,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes, for an accepted brief x on plan/x in the worktree /w/try, when the worktree /w/main holds main: commits specified on plan/x, makes no merge, and says \"next    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\", as today",
+        "brief advance x --by P, with pull_requests = true, for an accepted brief x on plan/x in the worktree /w/try, when the worktree /w/main holds main: commits specified on plan/x, makes no merge, and says \"next    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\", as today",
         fn() {
           // git has no answer here for a list of worktrees, or for a merge.
-          planning_in_a_worktree("PULL_REQUESTS=yes\n", False, [])
+          planning_in_a_worktree("pull_requests = true\n", False, [])
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
@@ -725,14 +728,14 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by \"Ana Ruiz\", for an accepted brief x of the feature a, with PULL_REQUESTS=no: the commit of the status carries \"Emrys-Event: a/x specified\", the merge of the planning carries \"Emrys-Event: a/x planning-merged\", and each one carries \"Emrys-Decided-By: Ana Ruiz\" and \"Emrys-Format: 1\"",
+        "brief advance x --by \"Ana Ruiz\", for an accepted brief x of the feature a, with pull_requests = false: the commit of the status carries \"Emrys-Event: a/x specified\", the merge of the planning carries \"Emrys-Event: a/x planning-merged\", and each one carries \"Emrys-Decided-By: Ana Ruiz\" and \"Emrys-Format: 1\"",
         fn() {
           advanced(
             ["x", "--by", "Ana Ruiz"],
             [
               owned_map("Ana Ruiz"),
               whole_brief("accepted", "a"),
-              #("tools/settings.env", "PULL_REQUESTS=no\n"),
+              #("emrys.toml", "pull_requests = false\n"),
             ],
             list.flatten([
               on_plan(),
@@ -812,7 +815,10 @@ pub fn tests() {
             [
               owned_map("Ana Ruiz"),
               whole_brief("draft", "a"),
-              #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+              ),
             ],
             list.flatten([
               from_main(),
@@ -901,14 +907,14 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by \"Ana Ruiz\", for an accepted brief x of the feature a, with PULL_REQUESTS=yes: only the commit of the status carries trailers, with \"Emrys-Event: a/x specified\", and emrys makes no merge and writes no trailer \"planning-merged\"",
+        "brief advance x --by \"Ana Ruiz\", for an accepted brief x of the feature a, with pull_requests = true: only the commit of the status carries trailers, with \"Emrys-Event: a/x specified\", and emrys makes no merge and writes no trailer \"planning-merged\"",
         fn() {
           advanced(
             ["x", "--by", "Ana Ruiz"],
             [
               owned_map("Ana Ruiz"),
               whole_brief("accepted", "a"),
-              #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+              #("emrys.toml", "pull_requests = true\n"),
             ],
             list.flatten([
               on_plan(),
@@ -1291,7 +1297,7 @@ fn planning_in_a_worktree(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
           #(
             "docs/briefs/x.md",
             "# Brief: t\n\nStatus: accepted\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",

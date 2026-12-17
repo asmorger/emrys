@@ -8,9 +8,9 @@ import support/brief_text
 import support/files.{files_and_git} as _
 import support/spec.{feature}
 
-const drafts = "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=yes\n"
+const drafts = "pull_requests = true\ndraft_pull_requests = true\n"
 
-const github = "TICKET_SYSTEM=github-issues\n"
+const github = "ticket_system = 'github-issues'\n"
 
 const draft_of_planning =
   "next    Open a draft pull request for the branch plan/x: the work is visible from its start."
@@ -23,7 +23,7 @@ pub fn tests() {
     "A draft pull request when the work starts",
     feature("draft-pull-requests", [
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, for the draft x on main: the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\", and the lines of today come after it",
+        "brief advance x --by P, with pull_requests = true and draft_pull_requests = true, for the draft x on main: the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\", and the lines of today come after it",
         fn() {
           propose(drafts, "", "")
           |> step
@@ -34,7 +34,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes and TICKET_SYSTEM=github-issues, for the draft x with the line \"Ticket: #12\": the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start. Write \"#12\" in its description: it links the pull request to the ticket.\"",
+        "brief advance x --by P, with pull_requests = true and draft_pull_requests = true and ticket_system = \"github-issues\", for the draft x with the line \"Ticket: #12\": the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start. Write \"#12\" in its description: it links the pull request to the ticket.\"",
         fn() {
           propose(drafts <> github, "Ticket: #12\n", "Refs #12\n\n")
           |> step
@@ -48,7 +48,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, for the accepted brief x on plan/x: \"next    Mark the planning pull request for this branch ready for review, or open it when none exists. After a person merges it: emrys brief advance x --by <that person>\"",
+        "brief advance x --by P, with pull_requests = true and draft_pull_requests = true, for the accepted brief x on plan/x: \"next    Mark the planning pull request for this branch ready for review, or open it when none exists. After a person merges it: emrys brief advance x --by <that person>\"",
         fn() {
           specify(drafts)
           |> step
@@ -61,7 +61,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by D, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes and TICKET_SYSTEM=github-issues, on main for the specified brief x with the line \"Ticket: #12\" and no implementation branch: the step starts with \"next    After the first commit of the code, open a draft pull request for the branch impl/x. Write \"Closes #12\" in its description: the merge links the pull request to the ticket, and closes the ticket.\"",
+        "brief advance x --by D, with pull_requests = true and draft_pull_requests = true and ticket_system = \"github-issues\", on main for the specified brief x with the line \"Ticket: #12\" and no implementation branch: the step starts with \"next    After the first commit of the code, open a draft pull request for the branch impl/x. Write \"Closes #12\" in its description: the merge links the pull request to the ticket, and closes the ticket.\"",
         fn() {
           start(drafts <> github, "Ticket: #12\n")
           |> step
@@ -74,7 +74,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, on impl/z where the brief z is closed: \"next    Mark the implementation pull request for the branch impl/z ready for review, or open it when none exists. The architect or the lead developer approves it.\"",
+        "brief advance z --by A, with pull_requests = true and draft_pull_requests = true, on impl/z where the brief z is closed: \"next    Mark the implementation pull request for the branch impl/z ready for review, or open it when none exists. The architect or the lead developer approves it.\"",
         fn() {
           approve(drafts)
           |> said
@@ -86,7 +86,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief next x, with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, for the proposed brief x on plan/x: the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\"",
+        "brief next x, with pull_requests = true and draft_pull_requests = true, for the proposed brief x on plan/x: the step starts with \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\"",
         fn() {
           cli.run(
             ["brief", "next", "x"],
@@ -94,7 +94,7 @@ pub fn tests() {
               ..files_and_git(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", drafts),
+                  #("emrys.toml", drafts),
                   #("docs/briefs/x.md", brief("proposed", "")),
                 ],
                 [#("worktree list --porcelain", Ok(""))],
@@ -110,9 +110,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance, with PULL_REQUESTS=no and DRAFT_PULL_REQUESTS=yes, for the draft x and for the specified brief x on main: no line names a pull request, as today",
+        "brief advance, with pull_requests = false and draft_pull_requests = true, for the draft x and for the specified brief x on main: no line names a pull request, as today",
         fn() {
-          let off = "PULL_REQUESTS=no\nDRAFT_PULL_REQUESTS=yes\n"
+          let off = "pull_requests = false\ndraft_pull_requests = true\n"
           [propose(off, "", ""), start(off, "")]
           |> list.map(fn(outcome) {
             step(outcome) |> list.any(string.contains(_, "pull request"))
@@ -123,9 +123,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance, with PULL_REQUESTS=yes and no DRAFT_PULL_REQUESTS: the step of \"proposed\" names no pull request, \"specified\" says \"Open the planning pull request for this branch.\", and the approval says \"Open the implementation pull request for the branch impl/z.\", as today",
+        "brief advance, with pull_requests = true and no draft_pull_requests: the step of \"proposed\" names no pull request, \"specified\" says \"Open the planning pull request for this branch.\", and the approval says \"Open the implementation pull request for the branch impl/z.\", as today",
         fn() {
-          let today = "PULL_REQUESTS=yes\n"
+          let today = "pull_requests = true\n"
           #(
             propose(today, "", "") |> said |> string.contains("pull request"),
             specify(today)
@@ -220,7 +220,7 @@ fn run(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
           #("docs/briefs/x.md", brief(status, ticket)),
         ],
         git,
@@ -285,7 +285,7 @@ fn approve(settings: String) -> Outcome {
     files_and_git(
       [
         #("docs/feature-map.yml", "features: []\n"),
-        #("tools/settings.env", settings),
+        #("emrys.toml", settings),
       ],
       [
         #("rev-parse --is-inside-work-tree", Ok("true\n")),

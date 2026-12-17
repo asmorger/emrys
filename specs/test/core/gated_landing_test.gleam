@@ -35,7 +35,7 @@ pub fn tests() {
       it(
         "brief advance y --by P, for the closed brief y on impl/y, when main has 1 commit that impl/y does not have, the two do not collide and the gate \"sh gate.sh\" passes: \"ok    merged main into impl/y\", \"ok    the gate passes with the commits of main: sh gate.sh\", then merges impl/y into main",
         fn() {
-          approve("GATE='sh gate.sh'\n", [#("sh gate.sh", Ok(""))], [
+          approve("gate = 'sh gate.sh'\n", [#("sh gate.sh", Ok(""))], [
             behind(1),
             no_collision(),
             join(),
@@ -53,7 +53,7 @@ pub fn tests() {
         "brief advance y --by P, for the closed brief y on impl/y, when main has 1 commit that impl/y does not have and the gate \"sh gate.sh\" fails on the joined files: \"ok    merged main into impl/y\", then \"FAIL  The gate fails with the commits of main: sh gate.sh. The implementation was not merged, and main did not change. Correct it on this branch, run the gate, and commit. Then ask for the approval again: emrys brief advance y --by <the architect or the lead developer>\"",
         fn() {
           // git has no answer for a merge into main: it stops this test.
-          approve("GATE='sh gate.sh'\n", [#("sh gate.sh", Error(Failed))], [
+          approve("gate = 'sh gate.sh'\n", [#("sh gate.sh", Error(Failed))], [
             behind(1),
             no_collision(),
             join(),
@@ -89,18 +89,18 @@ pub fn tests() {
         fn() {
           // No program has an answer, and git has none for a collision and
           // none for a join: each of them stops this test.
-          approve("GATE='sh gate.sh'\n", [], [behind(0), ..landed()])
+          approve("gate = 'sh gate.sh'\n", [], [behind(0), ..landed()])
           |> should
           |> be_equal(Answer(as_today))
           |> or_fail_with("no gate for a branch that has each commit of main")
         },
       ),
       it(
-        "brief advance y --by P, with PULL_REQUESTS=yes, for the closed brief y on impl/y: names the implementation pull request, asks git for no join and runs no gate, as today",
+        "brief advance y --by P, with pull_requests = true, for the closed brief y on impl/y: names the implementation pull request, asks git for no join and runs no gate, as today",
         fn() {
           // git has no answer for the count of the commits of main, and no
           // program has an answer: each question stops this test.
-          approve("PULL_REQUESTS=yes\nGATE='sh gate.sh'\n", [], [
+          approve("pull_requests = true\ngate = 'sh gate.sh'\n", [], [
             // The approval is recorded already.
             #(
               "log -1 --format=%B",
@@ -137,7 +137,7 @@ fn approve(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
         ],
         list.append(git, [
           #("rev-parse --is-inside-work-tree", Ok("true\n")),

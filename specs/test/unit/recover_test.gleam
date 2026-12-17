@@ -51,10 +51,10 @@ pub fn tests() {
         },
       ),
       it(
-        "the skill emrys-recover, a part with more sentences than PO_LOAD_LIMIT: a smaller part is proposed",
+        "the skill emrys-recover, a part with more sentences than po_load_limit: a smaller part is proposed",
         fn() {
           says(
-            "7. If the note has more sentences than `PO_LOAD_LIMIT` in\n   `tools/settings.env`, propose a smaller part to the person.",
+            "7. If the note has more sentences than `po_load_limit` in\n   `emrys.toml`, propose a smaller part to the person.",
           )
           |> should
           |> be_equal(True)

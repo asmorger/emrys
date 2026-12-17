@@ -176,11 +176,13 @@ to `.gitignore`: emrys warns about a report that git does not ignore.
 
 ## 5. The settings
 
-```sh
-ENGINE_DIR=api/tests/Engine.Specs
-ENGINE_SPEC_FILES='*Specs.cs'
-ENGINE_FEATURE_ID='[Trait("Feature", "{id}")'
-ENGINE_ADAPTER='bash tools/adapters/engine'
+```toml
+[[stacks]]
+name = "engine"
+folder = "api/tests/Engine.Specs"
+spec_files = "*Specs.cs"
+feature_id = '[Trait("Feature", "{id}")'
+adapter = "bash tools/adapters/engine"
 ```
 
 The text `[Trait("Feature", "checklist-progress")` is what emrys looks

@@ -8,7 +8,7 @@ import support/ready.{complete, content, good, settings}
 import support/spec.{feature}
 
 const no_model =
-  "todo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env."
+  "todo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml."
 
 pub fn tests() {
   describe(
@@ -44,10 +44,10 @@ pub fn tests() {
         },
       ),
       it(
-        "MODEL_DIR=design and design/model.c4: ok, 1 file(s) in design, and no line about docs/architecture",
+        "model_folder = \"design\" and design/model.c4: ok, 1 file(s) in design, and no line about docs/architecture",
         fn() {
           run(
-            with(model_less_with(settings <> "MODEL_DIR=design\n"), [
+            with(model_less_with("model_folder = 'design'\n" <> settings), [
               #("design/model.c4", "model {}"),
             ]),
           )
@@ -58,10 +58,10 @@ pub fn tests() {
         },
       ),
       it(
-        "MODEL_DIR= with no value and docs/architecture/emrys.c4: the same as no MODEL_DIR, ok, 1 file(s) in docs/architecture",
+        "model_folder= with no value and docs/architecture/emrys.c4: the same as no model_folder, ok, 1 file(s) in docs/architecture",
         fn() {
           run(
-            with(model_less_with(settings <> "MODEL_DIR=\n"), [
+            with(model_less_with(settings <> ""), [
               #("docs/architecture/emrys.c4", "model {}"),
             ]),
           )
@@ -72,9 +72,9 @@ pub fn tests() {
         },
       ),
       it(
-        "MODEL_DIR= with no value and no model: the same todo as with no MODEL_DIR",
+        "model_folder= with no value and no model: the same todo as with no model_folder",
         fn() {
-          run(complete(model_less_with(settings <> "MODEL_DIR=\n"), Ok("")))
+          run(complete(model_less_with(settings <> ""), Ok("")))
           |> section
           |> should
           |> be_equal(#([no_model], False))

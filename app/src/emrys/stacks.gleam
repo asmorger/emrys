@@ -65,12 +65,6 @@ pub fn find(env: Settings, name: String) -> Result(Stack, Nil) {
   list.find(all(env), fn(stack) { stack.name == name })
 }
 
-/// The name of a setting of a stack in the file with lines "NAME=value": its name in
-/// capitals, "_" for "-".
-pub fn setting(name: String, suffix: String) -> String {
-  settings.env_name(name, suffix)
-}
-
 /// The stack whose adapter gives the page of the tests: the one of the
 /// settings, or the first stack.
 pub fn tests_stack(env: Settings) -> String {

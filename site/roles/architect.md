@@ -36,7 +36,7 @@ ready` asks for it.
 
 ## The architecture model
 
-The model is a [LikeC4](https://likec4.dev/) model in `MODEL_DIR`. emrys
+The model is a [LikeC4](https://likec4.dev/) model in `model_folder`. emrys
 asks for one before the first brief, names it in the context of each
 brief, and `emrys brief close` compares "Architecture: yes" with the
 files of the model that the change touched.

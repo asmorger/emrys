@@ -91,7 +91,7 @@ pub fn tests() {
             emrys_with_files([], ["ready"])
             |> should
             |> be_equal(Terminal(
-              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\ntodo  tools/settings.env has no CLIENT_ADAPTER.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  emrys.toml has no adapter for the stack engine.\ntodo  emrys.toml has no adapter for the stack client.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.\n",
               1,
             ))
             |> or_fail_with("each condition should be to do")
@@ -278,12 +278,12 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys map check: shows the limit of 1 from tools/settings.env to a person with 2 features \"now\", with exit code 1",
+          "emrys map check: shows the limit of 1 from emrys.toml to a person with 2 features \"now\", with exit code 1",
           fn() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", map_check_two_now),
-                #("tools/settings.env", "# The limit.\nNOW_LIMIT=1\n"),
+                #("emrys.toml", "# The limit.\nnow_limit = 1\n"),
               ],
               ["map", "check"],
             )
@@ -460,14 +460,14 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys brief next: shows the planning pull request for a specified brief on a branch, in a git repository with PULL_REQUESTS=yes where main does not have it",
+          "emrys brief next: shows the planning pull request for a specified brief on a branch, in a git repository with pull_requests = true where main does not have it",
           fn() {
             emrys_on_branch(
               "plan/x",
               "",
               [
                 #("docs/feature-map.yml", "features: []\n"),
-                #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+                #("emrys.toml", "pull_requests = true\n"),
               ],
               [
                 #(
@@ -569,8 +569,8 @@ pub fn tests() {
                     "features:\n  - id: advance\n    name: Advance\n    horizon: now\n",
                   ),
                   #(
-                    "tools/settings.env",
-                    "ENGINE_ADAPTER='node tools/adapters/emrys.mjs --report report.json engine'\n",
+                    "emrys.toml",
+                    "[[stacks]]\nname = 'engine'\nadapter = 'node tools/adapters/emrys.mjs --report report.json engine'\n\n[[stacks]]\nname = 'client'\n",
                   ),
                   #("tools/adapters/emrys.mjs", adapter),
                   #("report.json", report),
@@ -600,7 +600,7 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys feature verify: shows the counts of the two adapters that tools/settings.env names",
+          "emrys feature verify: shows the counts of the two adapters that emrys.toml names",
           fn() {
             emrys_in_folder(
               "docs",
@@ -610,8 +610,8 @@ pub fn tests() {
                   "features:\n  - id: a\n    name: A\n    horizon: now\n",
                 ),
                 #(
-                  "tools/settings.env",
-                  "ENGINE_ADAPTER='node x.mjs engine'\nCLIENT_ADAPTER='node x.mjs client'\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'node x.mjs engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'node x.mjs client'\n",
                 ),
                 #(
                   "x.mjs",
@@ -629,7 +629,7 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys spec list --pending: shows the text of an adapter that tools/settings.env names",
+          "emrys spec list --pending: shows the text of an adapter that emrys.toml names",
           fn() {
             emrys_in_folder(
               "docs",
@@ -639,8 +639,8 @@ pub fn tests() {
                   "features:\n  - id: a\n    name: A\n    horizon: now\n",
                 ),
                 #(
-                  "tools/settings.env",
-                  "ENGINE_ADAPTER='node x.mjs engine'\nCLIENT_ADAPTER='node x.mjs client'\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'node x.mjs engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'node x.mjs client'\n",
                 ),
                 #("x.mjs", "console.log(process.argv.slice(2).join(' '))\n"),
               ],
@@ -940,7 +940,10 @@ pub fn tests() {
               "",
               [
                 #("docs/feature-map.yml", "features: []\n"),
-                #("tools/settings.env", "ENGINE_ADAPTER='node adapter.mjs'\n"),
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'node adapter.mjs'\n\n[[stacks]]\nname = 'client'\n",
+                ),
                 // The engine adapter shows one pending specification.
                 #(
                   "adapter.mjs",
@@ -1295,7 +1298,7 @@ pub fn tests() {
               emrys_runs_in_home(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", "GATE='false'\n"),
+                  #("emrys.toml", "gate = 'false'\n"),
                 ],
                 [["role", "product-owner"], ["ready"]],
               )
@@ -1319,7 +1322,7 @@ pub fn tests() {
                       "ok    docs/feature-map.yml",
                       "todo  templates/brief.md does not exist. A developer writes it with: emrys init",
                       "todo  templates/discovery.md does not exist. A developer writes it with: emrys init",
-                      "ok    tools/settings.env",
+                      "ok    emrys.toml",
                       "The skills of a Product Owner",
                       "warn  The skills of a Product Owner, emrys-brief, emrys-fast-forward, emrys-discover, are not found as files in ~/.agents/skills, ~/.claude/skills, .agents/skills or .claude/skills. If your harness has them as a plugin, nothing is missing. If not, install them with emrys skills install, or as the plugin of emrys.",
                       "The gate and the adapters",
@@ -1503,14 +1506,14 @@ pub fn tests() {
       ]),
       feature("trackers", [
         it(
-          "emrys brief check, with TRACKERS='ado beads': a proposed brief whose link of beads the adapter does not accept shows the fault on the output stream, with exit code 1",
+          "emrys brief check, with the trackers ado and beads: a proposed brief whose link of beads the adapter does not accept shows the fault on the output stream, with exit code 1",
           fn() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", "features: []\n"),
                 #(
-                  "tools/settings.env",
-                  "TRACKERS='ado beads'\nADO_TRACKER='node tracker.mjs'\nBEADS_TRACKER='node tracker.mjs'\n",
+                  "emrys.toml",
+                  "[[trackers]]\nname = 'ado'\ncommand = 'node tracker.mjs'\n\n[[trackers]]\nname = 'beads'\ncommand = 'node tracker.mjs'\n",
                 ),
                 // The adapter accepts each link but bd-zzzz.
                 #(
@@ -1816,7 +1819,10 @@ pub fn tests() {
                 "agent/one",
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", "ENGINE_ADAPTER='node adapter.mjs'\n"),
+                  #(
+                    "emrys.toml",
+                    "[[stacks]]\nname = 'engine'\nadapter = 'node adapter.mjs'\n\n[[stacks]]\nname = 'client'\n",
+                  ),
                   // The engine adapter shows one pending specification.
                   #(
                     "adapter.mjs",
@@ -1897,7 +1903,7 @@ pub fn tests() {
               emrys_in_two_worktrees(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", "GATE='node gate.mjs'\n"),
+                  #("emrys.toml", "gate = 'node gate.mjs'\n"),
                   #(
                     "gate.mjs",
                     "import { existsSync } from 'node:fs';\nprocess.exit(existsSync('one') && existsSync('two') ? 1 : 0);\n",
@@ -1913,7 +1919,7 @@ pub fn tests() {
               )
             #(terminal.exit_code, shown)
             |> should
-            |> be_equal(#(1, ["docs\ngate.mjs\none\ntools\n", ""]))
+            |> be_equal(#(1, ["docs\nemrys.toml\ngate.mjs\none\n", ""]))
             |> or_fail_with(terminal.output)
           },
         ),
@@ -2131,7 +2137,7 @@ pub fn tests() {
       ]),
       feature("stacked-changes", [
         it(
-          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and the queue y, z, on impl/y after a commit that closes the brief y, the advance of z has exit code 0 and no \"z waits\" in its answer, the folder is then on impl/z, and the last commit of impl/z is the commit that closed y",
+          "emrys brief advance: in a git repository with pull_requests = true and the queue y, z, on impl/y after a commit that closes the brief y, the advance of z has exit code 0 and no \"z waits\" in its answer, the folder is then on impl/z, and the last commit of impl/z is the commit that closed y",
           fn() {
             let specified = "Status: specified\nFeature: a\n"
             let #(terminals, shown) =
@@ -2141,7 +2147,7 @@ pub fn tests() {
                     "docs/feature-map.yml",
                     "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
                   ),
-                  #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+                  #("emrys.toml", "pull_requests = true\n"),
                   #("docs/briefs/y.md", specified),
                   #("docs/briefs/z.md", specified),
                 ],
@@ -2262,7 +2268,7 @@ pub fn tests() {
       ]),
       feature("briefs-at-their-turn", [
         it(
-          "emrys check: in a folder with BRIEF_LIMIT=2, the specified briefs a and b and the draft c, has exit code 1 and \"FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\"",
+          "emrys check: in a folder with brief_limit = 2, the specified briefs a and b and the draft c, has exit code 1 and \"FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts.\"",
           fn() {
             let brief = fn(name, status) {
               #(
@@ -2276,7 +2282,7 @@ pub fn tests() {
               emrys_with_files(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", "BRIEF_LIMIT=2\n"),
+                  #("emrys.toml", "brief_limit = 2\n"),
                   brief("a", "specified"),
                   brief("b", "specified"),
                   brief("c", "draft"),
@@ -2287,7 +2293,7 @@ pub fn tests() {
               terminal.exit_code,
               string.contains(
                 terminal.output,
-                "FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\n",
+                "FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts.\n",
               ),
             )
             |> should
@@ -2298,7 +2304,7 @@ pub fn tests() {
       ]),
       feature("ticket-in-pull-requests", [
         it(
-          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and PLANNING_TICKET_STATE=Active, on plan/x for the accepted brief x with the line \"Ticket: AB#12\", has exit code 0 and \"Write \"Active AB#12\" in its description\" in its answer",
+          "emrys brief advance: in a git repository with pull_requests = true and planning_ticket_state = \"Active\", on plan/x for the accepted brief x with the line \"Ticket: AB#12\", has exit code 0 and \"Write \"Active AB#12\" in its description\" in its answer",
           fn() {
             let #(terminal, _) =
               emrys_on_branch_and_git(
@@ -2306,8 +2312,8 @@ pub fn tests() {
                 [
                   #("docs/feature-map.yml", "features: []\n"),
                   #(
-                    "tools/settings.env",
-                    "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n",
+                    "emrys.toml",
+                    "pull_requests = true\nplanning_ticket_state = 'Active'\n",
                   ),
                 ],
                 [
@@ -2393,14 +2399,14 @@ pub fn tests() {
       ]),
       feature("ticket-forms", [
         it(
-          "emrys brief advance: in a git repository with TICKET_SYSTEM=github-issues, for the draft x with the line \"Ticket: #12\", the body of the last commit starts with \"Refs #12\", and its trailers are Emrys-Event, Emrys-Decided-By and Emrys-Format",
+          "emrys brief advance: in a git repository with ticket_system = \"github-issues\", for the draft x with the line \"Ticket: #12\", the body of the last commit starts with \"Refs #12\", and its trailers are Emrys-Event, Emrys-Decided-By and Emrys-Format",
           fn() {
             let #(terminal, shown) =
               emrys_on_branch_and_each_git(
                 "main",
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", "TICKET_SYSTEM=github-issues\n"),
+                  #("emrys.toml", "ticket_system = 'github-issues'\n"),
                 ],
                 [
                   #(
@@ -2432,7 +2438,7 @@ pub fn tests() {
       ]),
       feature("draft-pull-requests", [
         it(
-          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, for the draft x, has exit code 0 and \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\"",
+          "emrys brief advance: in a git repository with pull_requests = true and draft_pull_requests = true, for the draft x, has exit code 0 and \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\"",
           fn() {
             let #(terminal, _) =
               emrys_on_branch_and_git(
@@ -2440,8 +2446,8 @@ pub fn tests() {
                 [
                   #("docs/feature-map.yml", "features: []\n"),
                   #(
-                    "tools/settings.env",
-                    "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=yes\n",
+                    "emrys.toml",
+                    "pull_requests = true\ndraft_pull_requests = true\n",
                   ),
                 ],
                 [
@@ -2468,12 +2474,12 @@ pub fn tests() {
       ]),
       feature("ticket-create", [
         it(
-          "emrys check: with CREATE_TICKETS=yes and no TICKET_SYSTEM, shows \"FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.\", with exit code 1",
+          "emrys check: with create_tickets = true and no ticket_system, shows \"FAIL  emrys.toml: create_tickets is true, but emrys creates a ticket only with ticket_system = \"github-issues\".\", with exit code 1",
           fn() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", "features: []\n"),
-                #("tools/settings.env", "CREATE_TICKETS=yes\n"),
+                #("emrys.toml", "create_tickets = true\n"),
               ],
               ["check"],
             )
@@ -2481,7 +2487,7 @@ pub fn tests() {
             |> have_exit_code(1)
             |> have_output()
             |> contain_string(
-              "FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.",
+              "FAIL  emrys.toml: create_tickets is true, but emrys creates a ticket only with ticket_system = \"github-issues\".",
             )
             |> or_fail_with(
               "the person should see the create that is not possible",
@@ -2491,14 +2497,14 @@ pub fn tests() {
       ]),
       feature("ticket-status", [
         it(
-          "emrys check: with FIRST_TICKET_STATUS='In progress' and no CREATE_TICKETS, shows \"FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.\", with exit code 1",
+          "emrys check: with first_ticket_status = \"In progress\" and no create_tickets, shows \"FAIL  emrys.toml: first_ticket_status has a value, but emrys sets a status only on a ticket that it creates. Set create_tickets = true.\", with exit code 1",
           fn() {
             emrys_with_files(
               [
                 #("docs/feature-map.yml", "features: []\n"),
                 #(
-                  "tools/settings.env",
-                  "TICKET_SYSTEM=github-issues\nFIRST_TICKET_STATUS='In progress'\n",
+                  "emrys.toml",
+                  "ticket_system = 'github-issues'\nfirst_ticket_status = 'In progress'\n",
                 ),
               ],
               ["check"],
@@ -2507,7 +2513,7 @@ pub fn tests() {
             |> have_exit_code(1)
             |> have_output()
             |> contain_string(
-              "FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.",
+              "FAIL  emrys.toml: first_ticket_status has a value, but emrys sets a status only on a ticket that it creates. Set create_tickets = true.",
             )
             |> or_fail_with("the person should see the status with no create")
           },
@@ -2549,16 +2555,13 @@ pub fn tests() {
       ]),
       feature("branch-names", [
         it(
-          "emrys brief advance, with BRANCH_PREFIX=samples/demo in samples/demo, a root of emrys in a larger repository: shows \"created the branch samples/demo/plan/x\", and git has the branch samples/demo/plan/x with the commit of the draft",
+          "emrys brief advance, with branch_prefix = \"samples/demo\" in samples/demo, a root of emrys in a larger repository: shows \"created the branch samples/demo/plan/x\", and git has the branch samples/demo/plan/x with the commit of the draft",
           fn() {
             emrys_and_git(
               "samples/demo",
               [
                 #("samples/demo/docs/feature-map.yml", "features: []\n"),
-                #(
-                  "samples/demo/tools/settings.env",
-                  "BRANCH_PREFIX=samples/demo\n",
-                ),
+                #("samples/demo/emrys.toml", "branch_prefix = 'samples/demo'\n"),
               ],
               [
                 #(
@@ -2581,15 +2584,15 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys brief advance, in two roots samples/a and samples/b of one repository, each with its own BRANCH_PREFIX and a draft brief x: git has the two branches samples/a/plan/x and samples/b/plan/x, each with the commit of its own brief",
+          "emrys brief advance, in two roots samples/a and samples/b of one repository, each with its own branch_prefix and a draft brief x: git has the two branches samples/a/plan/x and samples/b/plan/x, each with the commit of its own brief",
           fn() {
             let #(terminals, output) =
               emrys_in_roots_and_git(
                 [
                   #("samples/a/docs/feature-map.yml", "features: []\n"),
-                  #("samples/a/tools/settings.env", "BRANCH_PREFIX=samples/a\n"),
+                  #("samples/a/emrys.toml", "branch_prefix = 'samples/a'\n"),
                   #("samples/b/docs/feature-map.yml", "features: []\n"),
-                  #("samples/b/tools/settings.env", "BRANCH_PREFIX=samples/b\n"),
+                  #("samples/b/emrys.toml", "branch_prefix = 'samples/b'\n"),
                 ],
                 [
                   #(
@@ -2637,8 +2640,8 @@ pub fn tests() {
                   "features:\n  - id: usage\n    name: Usage\n    horizon: now\n",
                 ),
                 #(
-                  "tools/settings.env",
-                  "ENGINE_ADAPTER='node tools/adapters/emrys.mjs --report report.json engine'\nCLIENT_ADAPTER='node tools/adapters/emrys.mjs --report report.json client'\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'node tools/adapters/emrys.mjs --report report.json engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'node tools/adapters/emrys.mjs --report report.json client'\n",
                 ),
                 #("tools/adapters/emrys.mjs", adapter),
                 #(".gitignore", ignored),
@@ -2689,7 +2692,7 @@ pub fn tests() {
             |> should
             |> be_equal(#(
               Terminal(
-                "ok    wrote docs/records/web/0001-serenity-js-specifications.md\nok    wrote specs/web/specifications/example.spec.ts\nok    wrote tools/adapters/web.md\nok    wrote tools/adapters/web.ts\nok    added the stack web to tools/settings.env\nNext: give tools/adapters/web.md to an agent, which creates the Serenity/JS specification project. Then run: emrys ready\n",
+                "ok    wrote docs/records/web/0001-serenity-js-specifications.md\nok    wrote specs/web/specifications/example.spec.ts\nok    wrote tools/adapters/web.md\nok    wrote tools/adapters/web.ts\nok    added the stack web to emrys.toml\nNext: give tools/adapters/web.md to an agent, which creates the Serenity/JS specification project. Then run: emrys ready\n",
                 0,
               ),
               written,
@@ -2759,7 +2762,7 @@ pub fn tests() {
               #(
                 [
                   Terminal(
-                    "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nok    wrote templates/record.md\nok    wrote templates/finding.md\nok    wrote templates/discovery.md\nok    wrote templates/foundation-stack.md\nok    wrote templates/foundation-project.md\nok    wrote templates/report.html\nok    wrote tools/settings.env\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nok    wrote docs/discovery/.gitkeep\nok    wrote AGENTS.md\nNext: emrys ready\n",
+                    "ok    wrote docs/feature-map.yml\nok    wrote templates/brief.md\nok    wrote templates/record.md\nok    wrote templates/finding.md\nok    wrote templates/discovery.md\nok    wrote templates/foundation-stack.md\nok    wrote templates/foundation-project.md\nok    wrote templates/report.html\nok    wrote emrys.toml\nok    wrote docs/briefs/.gitkeep\nok    wrote docs/findings/.gitkeep\nok    wrote docs/discovery/.gitkeep\nok    wrote AGENTS.md\nNext: emrys ready\n",
                     0,
                   ),
                   Terminal(
@@ -2770,11 +2773,11 @@ pub fn tests() {
                 [
                   "AGENTS.md", "docs/briefs/.gitkeep",
                   "docs/briefs/first-change.md", "docs/discovery/.gitkeep",
-                  "docs/feature-map.yml", "docs/findings/.gitkeep",
+                  "docs/feature-map.yml", "docs/findings/.gitkeep", "emrys.toml",
                   "templates/brief.md", "templates/discovery.md",
                   "templates/finding.md", "templates/foundation-project.md",
                   "templates/foundation-stack.md", "templates/record.md",
-                  "templates/report.html", "tools/settings.env",
+                  "templates/report.html",
                 ],
               ),
             )

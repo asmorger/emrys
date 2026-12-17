@@ -22,10 +22,10 @@ pub fn tests() {
     "The words that move a ticket, for a pull request",
     feature("ticket-in-pull-requests", [
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and PLANNING_TICKET_STATE=Active, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": \"next    Open the planning pull request for this branch. Write \"Active AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Active. After a person merges it: emrys brief advance x --by <that person>\"",
+        "brief advance x --by P, with pull_requests = true and planning_ticket_state = \"Active\", for the accepted brief x on plan/x with the line \"Ticket: AB#12\": \"next    Open the planning pull request for this branch. Write \"Active AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Active. After a person merges it: emrys brief advance x --by <that person>\"",
         fn() {
           specify(
-            "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n",
+            "pull_requests = true\nplanning_ticket_state = 'Active'\n",
             "Ticket: AB#12\n",
             [],
           )
@@ -40,9 +40,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and no PLANNING_TICKET_STATE, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": \"next    Open the planning pull request for this branch. Write \"AB#12\" in its description: it links the pull request to the ticket. After a person merges it: emrys brief advance x --by <that person>\"",
+        "brief advance x --by P, with pull_requests = true and no planning_ticket_state, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": \"next    Open the planning pull request for this branch. Write \"AB#12\" in its description: it links the pull request to the ticket. After a person merges it: emrys brief advance x --by <that person>\"",
         fn() {
-          specify("PULL_REQUESTS=yes\n", "Ticket: AB#12\n", [])
+          specify("pull_requests = true\n", "Ticket: AB#12\n", [])
           |> next
           |> should
           |> be_equal(
@@ -52,9 +52,13 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=yes and PLANNING_TICKET_STATE=Active, for the accepted brief x on plan/x with no line \"Ticket\": \"next    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\", as today",
+        "brief advance x --by P, with pull_requests = true and planning_ticket_state = \"Active\", for the accepted brief x on plan/x with no line \"Ticket\": \"next    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\", as today",
         fn() {
-          specify("PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n", "", [])
+          specify(
+            "pull_requests = true\nplanning_ticket_state = 'Active'\n",
+            "",
+            [],
+          )
           |> next
           |> should
           |> be_equal(
@@ -64,7 +68,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief next x, with PULL_REQUESTS=yes and PLANNING_TICKET_STATE=Active, for the specified brief x on plan/x with the line \"Ticket: AB#12\": the line \"next\" has \"Write \"Active AB#12\" in its description\"",
+        "brief next x, with pull_requests = true and planning_ticket_state = \"Active\", for the specified brief x on plan/x with the line \"Ticket: AB#12\": the line \"next\" has \"Write \"Active AB#12\" in its description\"",
         fn() {
           cli.run(
             ["brief", "next", "x"],
@@ -73,8 +77,8 @@ pub fn tests() {
                 [
                   #("docs/feature-map.yml", "features: []\n"),
                   #(
-                    "tools/settings.env",
-                    "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n",
+                    "emrys.toml",
+                    "pull_requests = true\nplanning_ticket_state = 'Active'\n",
                   ),
                   #("docs/briefs/x.md", brief("specified", "Ticket: AB#12\n")),
                 ],
@@ -94,7 +98,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and IMPLEMENTATION_TICKET_STATE=Resolved, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: AB#12\": \"next    Open the implementation pull request for the branch impl/z. Write \"Resolved AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Resolved. The architect or the lead developer approves it.\"",
+        "brief advance z --by A, with pull_requests = true and implementation_ticket_state = \"Resolved\", on impl/z where the brief z is closed and the brief of main has the line \"Ticket: AB#12\": \"next    Open the implementation pull request for the branch impl/z. Write \"Resolved AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Resolved. The architect or the lead developer approves it.\"",
         fn() {
           approve("docs/briefs/z.md\n", [])
           |> should
@@ -107,7 +111,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and IMPLEMENTATION_TICKET_STATE=Resolved, on impl/z where the brief z is closed, its brief of main has the line \"Ticket: AB#12\" and main still has the brief y before it: \"next    Open the implementation pull request for the branch impl/z, with the base impl/y: main does not have impl/y yet. Write \"Resolved AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Resolved. The architect or the lead developer approves it.\"",
+        "brief advance z --by A, with pull_requests = true and implementation_ticket_state = \"Resolved\", on impl/z where the brief z is closed, its brief of main has the line \"Ticket: AB#12\" and main still has the brief y before it: \"next    Open the implementation pull request for the branch impl/z, with the base impl/y: main does not have impl/y yet. Write \"Resolved AB#12\" in its description: the merge links the pull request to the ticket, and gives the ticket the state Resolved. The architect or the lead developer approves it.\"",
         fn() {
           approve("docs/briefs/y.md\ndocs/briefs/z.md\n", [
             #(
@@ -127,10 +131,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=no and PLANNING_TICKET_STATE=Active, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": merges the planning, and the answer has no \"AB#12\", as today",
+        "brief advance x --by P, with pull_requests = false and planning_ticket_state = \"Active\", for the accepted brief x on plan/x with the line \"Ticket: AB#12\": merges the planning, and the answer has no \"AB#12\", as today",
         fn() {
           let assert Answer(shown) =
-            specify("PLANNING_TICKET_STATE=Active\n", "Ticket: AB#12\n", [
+            specify("planning_ticket_state = 'Active'\n", "Ticket: AB#12\n", [
               #("rev-list --count HEAD..main", Ok("0\n")),
               #("worktree list --porcelain", Ok("")),
               #("checkout -q main", Ok("")),
@@ -166,7 +170,7 @@ fn specify(
       ..files_and_git(
         [
           #("docs/feature-map.yml", "features: []\n"),
-          #("tools/settings.env", settings),
+          #("emrys.toml", settings),
           #("docs/briefs/x.md", brief("accepted", ticket)),
         ],
         list.append(git, [
@@ -208,8 +212,8 @@ fn specify(
   )
 }
 
-/// `emrys brief advance z --by A` on impl/z, with PULL_REQUESTS=yes and
-/// IMPLEMENTATION_TICKET_STATE=Resolved, where the brief z is closed. Main
+/// `emrys brief advance z --by A` on impl/z, with pull_requests = true and
+/// implementation_ticket_state = "Resolved", where the brief z is closed. Main
 /// has these briefs, and its brief z has the line "Ticket: AB#12".
 fn approve(
   briefs_of_main: String,
@@ -221,8 +225,8 @@ fn approve(
       [
         #("docs/feature-map.yml", map),
         #(
-          "tools/settings.env",
-          "PULL_REQUESTS=yes\nIMPLEMENTATION_TICKET_STATE=Resolved\n",
+          "emrys.toml",
+          "pull_requests = true\nimplementation_ticket_state = 'Resolved'\n",
         ),
       ],
       list.append(answers, [

@@ -89,12 +89,12 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with BRANCH_PREFIX=samples/demo, for the draft brief x on the branch agent/one: \"ok    created the branch samples/demo/plan/x from agent/one\"",
+        "brief advance x --by P, with branch_prefix = \"samples/demo\", for the draft brief x on the branch agent/one: \"ok    created the branch samples/demo/plan/x from agent/one\"",
         fn() {
           let assert Answer(text) =
             advance(
               "agent/one",
-              [#("tools/settings.env", "BRANCH_PREFIX=samples/demo\n")],
+              [#("emrys.toml", "branch_prefix = 'samples/demo'\n")],
               [
                 plan("samples/demo/plan/x", False),
                 ahead(0),

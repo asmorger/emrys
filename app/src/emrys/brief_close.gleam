@@ -84,7 +84,7 @@ pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
   case faults, compares_contracts(files) {
     [], True ->
       stays([
-        "CONTRACT_COMPARE is yes, and emrys does not compare contracts yet (feature contract). Compare the table \"Contract changes\" with the code by hand, and set CONTRACT_COMPARE to no to close.",
+        "contract_compare is true, and emrys does not compare contracts yet (feature contract). Compare the table \"Contract changes\" with the code by hand, and set contract_compare to false to close.",
       ])
     [], False -> delete(files, path)
     _, _ -> stays(faults)

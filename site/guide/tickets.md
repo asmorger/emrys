@@ -87,10 +87,10 @@ has one, `ticket`. From these two lines, emrys does four things:
 - **For GitHub Issues, it can create the issue** of a brief and of its
   feature, and set its first status.
 
-The setting `TICKET_SYSTEM` says which system the team uses, and gives
+The setting `ticket_system` says which system the team uses, and gives
 the form of a ticket and the words:
 
-| `TICKET_SYSTEM` | A ticket | Planning pull request | Implementation pull request | Commit of a decision |
+| `ticket_system` | A ticket | Planning pull request | Implementation pull request | Commit of a decision |
 | --- | --- | --- | --- | --- |
 | `github-issues` | `#12` | `#12` | `Closes #12` | `Refs #12` |
 | `azure-boards`, or no value | `AB#12` | `Active AB#12` | `Resolved AB#12` | `AB#12` |
@@ -100,14 +100,14 @@ the form of a ticket and the words:
 With three settings, a person decides in words, and nobody touches the
 board:
 
-```sh
-TICKET_SYSTEM=github-issues
-CREATE_TICKETS=yes
-FIRST_TICKET_STATUS='In progress'
+```toml
+ticket_system = "github-issues"
+create_tickets = true
+first_ticket_status = "In progress"
 ```
 
 This is one change, for a team that reviews in pull requests and has
-`DRAFT_PULL_REQUESTS=yes`:
+`draft_pull_requests = true`:
 
 | The person says | emrys does | The board shows |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ This is one change, for a team that reviews in pull requests and has
 | "Approved" | It commits the approval with "Refs #35", and says to mark the pull request ready for review | "In review" |
 | A person merges on the host | Nothing | The issue closes, with the status "Done" |
 
-A team with no pull requests, `PULL_REQUESTS=no`, has a shorter way.
+A team with no pull requests, `pull_requests = false`, has a shorter way.
 emrys merges the implementation on the word "approved", and that merge
 has "Closes #35". The issue closes when the main branch reaches GitHub.
 
@@ -137,7 +137,7 @@ gh auth login
 ```
 
 - `emrys ready` checks that `gh` is installed and signed in. It checks
-  this only with `CREATE_TICKETS=yes`.
+  this only with `create_tickets = true`.
 - In a clone with more than one remote, tell `gh` which repository to
   use, one time: `gh repo set-default`.
 - To set a status, a person needs triage access to the repository.
@@ -154,7 +154,7 @@ A board that does not answer does not stop a decision.
   for the brief in that decision. The next decision creates both.
 - When `gh` does not set the status, emrys warns and names the status.
   A person sets it on the board: no later decision tries again.
-- With `REQUIRE_TICKET=yes` too, a brief with no ticket cannot be
+- With `require_ticket = true` too, a brief with no ticket cannot be
   proposed. So a team can make the create strict.
 
 ### What emrys leaves to the board
@@ -168,7 +168,7 @@ A board that does not answer does not stop a decision.
   pull request.
 - A person closes the issue of a feature.
 - The status of an issue is a public preview of GitHub. The setting
-  `FIRST_TICKET_STATUS` is optional for that reason.
+  `first_ticket_status` is optional for that reason.
 - When two briefs of one feature are in planning at the same time, each
   can create an issue for the feature. The two lines then collide in
   the map at the join. Keep one line, and close the other issue.
@@ -183,12 +183,12 @@ writes its number:
 - When emrys names a pull request, it names the words for its
   description. A person writes them, and the merge links the pull
   request to the card and moves it.
-- The settings `PLANNING_TICKET_STATE` and `IMPLEMENTATION_TICKET_STATE`
+- The settings `planning_ticket_state` and `implementation_ticket_state`
   give the two states of the words, such as "Active" and "Resolved".
   With no state, the words are the ticket alone, and the merge only
   links.
 
-The same way works for GitHub Issues with no `CREATE_TICKETS`: a person
+The same way works for GitHub Issues with no `create_tickets`: a person
 makes the issue, and writes `Ticket: #12`. In the map, write the
 ticket in quotes, `ticket: "#12"`: with no quotes, the file reads it as
 a comment.
@@ -196,7 +196,7 @@ a comment.
 ## The rules for both systems
 
 - Keep one ticket for each brief.
-- Set `REQUIRE_TICKET=yes` to require the line. From the status
+- Set `require_ticket = true` to require the line. From the status
   `proposed`, each brief must then have a line `Ticket` in the form of
   the system, and `emrys brief check` fails without it.
 - `emrys map check` gives a fault for a ticket of another form.
@@ -205,7 +205,7 @@ a comment.
   A planning merges into the main branch too, and a closing keyword
   there closes the issue before the code exists.
 - A team on Jira or another tracker can keep one ticket for each brief
-  and link it by hand. `REQUIRE_TICKET` cannot check that link yet.
+  and link it by hand. `require_ticket` cannot check that link yet.
 
 See [Settings](/reference/settings) for each setting, and the features
 [Create the card](/reference/features/ticket-create) and
@@ -218,8 +218,8 @@ A brief can be tracked in more than one tracker at the same time, for
 example a work item of Azure Boards for the people outside the
 repository, and an epic of beads for the agents:
 
-- Name the trackers in `TRACKERS` of `tools/settings.env`, and give the
-  command of the adapter of each one in `<NAME>_TRACKER`. See
+- Write one table `[[trackers]]` in `emrys.toml` for each tracker, with
+  its `name` and the `command` of its adapter. See
   [Settings](/reference/settings).
 - `emrys brief new` writes a line `Tracker <name>: <link>` for each
   tracker. From the status `proposed`, each line needs its link, and

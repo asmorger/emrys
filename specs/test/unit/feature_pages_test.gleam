@@ -13,8 +13,8 @@ const map = #(
 )
 
 const settings = #(
-  "tools/settings.env",
-  "ENGINE_ADAPTER='e engine'\nCLIENT_ADAPTER='c client'\n",
+  "emrys.toml",
+  "[[stacks]]\nname = 'engine'\nadapter = 'e engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'c client'\n",
 )
 
 pub fn tests() {
@@ -85,12 +85,12 @@ pub fn tests() {
         },
       ),
       it(
-        "no tools/settings.env: a warning for each stack, and the page says \"None.\", exit code 0",
+        "no emrys.toml: a warning for each stack, and the page says \"None.\", exit code 0",
         fn() {
           cli.run(["spec", "list", "a"], files([map]))
           |> should
           |> be_equal(Answer(
-            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER.\nwarn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.\n# Specifications of \"a\"\n\nNone.",
+            "warn  No adapter for the engine: emrys.toml has no adapter for the stack engine.\nwarn  No adapter for the client: emrys.toml has no adapter for the stack client.\n# Specifications of \"a\"\n\nNone.",
           ))
           |> or_fail_with("no settings")
         },
@@ -101,13 +101,19 @@ pub fn tests() {
           cli.run(
             ["spec", "list", "a", "--pending"],
             files_and_programs(
-              [map, #("tools/settings.env", "CLIENT_ADAPTER=c\n")],
+              [
+                map,
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+                ),
+              ],
               [#("c render a pending", Error(Nil))],
             ),
           )
           |> should
           |> be_equal(Report(
-            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER.\nFAIL  c render a pending did not run.",
+            "warn  No adapter for the engine: emrys.toml has no adapter for the stack engine.\nFAIL  c render a pending did not run.",
           ))
           |> or_fail_with("a warning comes before a fault")
         },
@@ -133,15 +139,21 @@ pub fn tests() {
           adapter.all(
             files([
               #(
-                "tools/settings.env",
-                "ENGINE_ADAPTER=''\nCLIENT_ADAPTER='  '\n",
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\nadapter = '  '\n",
               ),
             ]),
           )
           |> should
           |> be_equal([
-            NoAdapter("engine", "tools/settings.env has no ENGINE_ADAPTER"),
-            NoAdapter("client", "tools/settings.env has no CLIENT_ADAPTER"),
+            NoAdapter(
+              "engine",
+              "emrys.toml has no adapter for the stack engine",
+            ),
+            NoAdapter(
+              "client",
+              "emrys.toml has no adapter for the stack client",
+            ),
           ])
           |> or_fail_with("a command with no value")
         },
@@ -152,8 +164,8 @@ pub fn tests() {
           adapter.all(
             files([
               #(
-                "tools/settings.env",
-                "ENGINE_ADAPTER=\"e  x\"\r\nCLIENT_ADAPTER=c\r\n",
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'e  x'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
               ),
             ]),
           )
@@ -185,7 +197,13 @@ pub fn tests() {
         "an adapter program that is not installed: a fault that names the command, exit code 1",
         fn() {
           emrys_with_files(
-            [map, #("tools/settings.env", "ENGINE_ADAPTER=no-such-program\n")],
+            [
+              map,
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'no-such-program'\n\n[[stacks]]\nname = 'client'\n",
+              ),
+            ],
             ["spec", "list", "a", "--pending"],
           )
           |> should
@@ -268,7 +286,13 @@ pub fn tests() {
           cli.run(
             ["spec", "list", "a", "--all"],
             files_and_programs(
-              [map, #("tools/settings.env", "CLIENT_ADAPTER='c client'\n")],
+              [
+                map,
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'c client'\n",
+                ),
+              ],
               [
                 #(
                   "c client render a all",
@@ -279,7 +303,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Answer(
-            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER.\n# Specifications of \"a\"\n\n## Command line: H\n\n- two\n",
+            "warn  No adapter for the engine: emrys.toml has no adapter for the stack engine.\n# Specifications of \"a\"\n\n## Command line: H\n\n- two\n",
           ))
           |> or_fail_with("the warning is enough")
         },
@@ -309,8 +333,8 @@ pub fn tests() {
                 "features:\n  - id: advance\n    name: Advance\n    horizon: now\n",
               ),
               #(
-                "tools/settings.env",
-                "ENGINE_ADAPTER='node tools/adapters/emrys.mjs --report report.json engine'\n",
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'node tools/adapters/emrys.mjs --report report.json engine'\n\n[[stacks]]\nname = 'client'\n",
               ),
               #("tools/adapters/emrys.mjs", adapter),
               #("report.json", report),
@@ -319,7 +343,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Terminal(
-            "warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER. The client specifications are not checked.\n      advance (now): 0 passed, 0 failed, 0 pending, brief in work: no\nok    feature advance\n",
+            "warn  No adapter for the client: emrys.toml has no adapter for the stack client. The client specifications are not checked.\n      advance (now): 0 passed, 0 failed, 0 pending, brief in work: no\nok    feature advance\n",
             0,
           ))
           |> or_fail_with("tests are not specifications")

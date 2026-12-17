@@ -1,0 +1,11 @@
+# The stack @@stack@@: dream_test specifications on Erlang, from the template dream_test of emrys.
+# Its adapter is a module of the project in specs/@@stack@@, and starts there. Its record is in
+# docs/records/@@stack@@, and tools/adapters/@@stack@@.md says how to create its project.
+[[stacks]]
+name = '@@stack@@'
+folder = 'specs/@@stack@@/test/specifications'
+spec_files = '*_test.gleam'
+feature_id = 'feature("{id}"'
+adapter = 'gleam run --no-print-progress --module emrys/adapter'
+install = 'gleam deps download'
+root = 'specs/@@stack@@'

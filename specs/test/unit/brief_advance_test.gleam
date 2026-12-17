@@ -285,7 +285,7 @@ pub fn tests() {
       it(
         "the end, with pull requests, when main does not have the brief: records no approval",
         fn() {
-          advance("impl/x", [#("tools/settings.env", "PULL_REQUESTS=yes")], [
+          advance("impl/x", [#("emrys.toml", "pull_requests = true\n")], [
             clean(),
             // Main does not have the brief: it has no feature, and no queue.
             #("show main:./docs/briefs/x.md", Error("")),

@@ -76,7 +76,7 @@ pub fn tests() {
         },
       ),
       it(
-        "a non-goal with (test: <name>) and no ENGINE_ADAPTER: the test cannot be checked, as for a goal",
+        "a non-goal with (test: <name>) and no adapter for the stack engine: the test cannot be checked, as for a goal",
         fn() {
           close(
             "- g (expires)",
@@ -86,7 +86,7 @@ pub fn tests() {
           )
           |> should
           |> be_equal(Report(
-            "FAIL  Non-goals: the test \"t\" cannot be checked: tools/settings.env has no ENGINE_ADAPTER, and the full page of the feature comes from it."
+            "FAIL  Non-goals: the test \"t\" cannot be checked: emrys.toml has no adapter for the stack engine, and the full page of the feature comes from it."
             <> stays,
           ))
           |> or_fail_with("a non-goal")
@@ -311,7 +311,10 @@ fn close_with_page(rows: String, page: Result(String, Nil)) -> cli.Outcome {
             "docs/feature-map.yml",
             "features:\n  - id: a\n    name: A\n    horizon: now\n",
           ),
-          #("tools/settings.env", "ENGINE_ADAPTER='adapter engine'\n"),
+          #(
+            "emrys.toml",
+            "[[stacks]]\nname = 'engine'\nadapter = 'adapter engine'\n\n[[stacks]]\nname = 'client'\n",
+          ),
         ],
         [#("adapter engine render a tests", page)],
       ),

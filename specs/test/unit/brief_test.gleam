@@ -13,7 +13,7 @@ pub fn tests() {
       |> or_fail_with("the load limit is 20 with no value")
     }),
     it("the load limit is the value", fn() {
-      settings.po_load_limit(settings.parse("PO_LOAD_LIMIT=5"))
+      settings.po_load_limit(settings.parse("po_load_limit = 5\n"))
       |> should
       |> be_equal(5)
       |> or_fail_with("the load limit is the value")
@@ -25,19 +25,19 @@ pub fn tests() {
       |> or_fail_with("no ticket with no value")
     }),
     it("a ticket with yes", fn() {
-      settings.require_ticket(settings.parse("REQUIRE_TICKET=yes"))
+      settings.require_ticket(settings.parse("require_ticket = true\n"))
       |> should
       |> be_equal(True)
       |> or_fail_with("a ticket with yes")
     }),
     it("no ticket with no", fn() {
-      settings.require_ticket(settings.parse("REQUIRE_TICKET=no"))
+      settings.require_ticket(settings.parse("require_ticket = false\n"))
       |> should
       |> be_equal(False)
       |> or_fail_with("no ticket with no")
     }),
     it("no ticket with a different word", fn() {
-      settings.require_ticket(settings.parse("REQUIRE_TICKET=true"))
+      settings.require_ticket(settings.parse("require_ticket = 'true'\n"))
       |> should
       |> be_equal(False)
       |> or_fail_with("no ticket with a different word")

@@ -11,10 +11,10 @@ import support/files.{files, files_and_git} as _
 import support/spec.{feature}
 
 const settings =
-  "TICKET_SYSTEM=github-issues\nCREATE_TICKETS=yes\nPULL_REQUESTS=yes\n"
+  "ticket_system = 'github-issues'\ncreate_tickets = true\npull_requests = true\n"
 
 const with_status =
-  "TICKET_SYSTEM=github-issues\nCREATE_TICKETS=yes\nPULL_REQUESTS=yes\nFIRST_TICKET_STATUS='In progress'\n"
+  "ticket_system = 'github-issues'\ncreate_tickets = true\npull_requests = true\nfirst_ticket_status = 'In progress'\n"
 
 /// The map: the feature fees, with no ticket.
 const map =
@@ -25,7 +25,7 @@ pub fn tests() {
     "The first status of an issue that emrys creates",
     feature("ticket-status", [
       it(
-        "brief advance x --by P, with the create of tickets and FIRST_TICKET_STATUS='In progress', for the draft x of the feature fees with no ticket: after each create, starts gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f \"status=In progress\", for 34 and then for 35, and says \"ok    set the status of the ticket #34 to \"In progress\"\" and the same line for #35",
+        "brief advance x --by P, with the create of tickets and first_ticket_status = \"In progress\", for the draft x of the feature fees with no ticket: after each create, starts gh api -X PATCH repos/{owner}/{repo}/issues/<number> -f \"status=In progress\", for 34 and then for 35, and says \"ok    set the status of the ticket #34 to \"In progress\"\" and the same line for #35",
         fn() {
           let run =
             decide(
@@ -61,7 +61,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with the create of tickets and FIRST_TICKET_STATUS='In progress', for the draft x of the feature fees with the line ticket: \"#34\": emrys sets the status of #35 only",
+        "brief advance x --by P, with the create of tickets and first_ticket_status = \"In progress\", for the draft x of the feature fees with the line ticket: \"#34\": emrys sets the status of #35 only",
         fn() {
           let run =
             decide(
@@ -78,7 +78,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with the create of tickets and FIRST_TICKET_STATUS='In progress', for the draft x of the feature fees, when gh ends with a fault at the status of #35: \"warn  gh did not set the status of the ticket #35. The decision stays. Set the status \"In progress\" on the board.\", and the brief gets the line \"Ticket: #35\"",
+        "brief advance x --by P, with the create of tickets and first_ticket_status = \"In progress\", for the draft x of the feature fees, when gh ends with a fault at the status of #35: \"warn  gh did not set the status of the ticket #35. The decision stays. Set the status \"In progress\" on the board.\", and the brief gets the line \"Ticket: #35\"",
         fn() {
           let run =
             decide(
@@ -104,7 +104,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with the create of tickets and FIRST_TICKET_STATUS='In progress', for the draft x of the feature fees with the line \"Ticket: #7\" in the brief: emrys does not start gh",
+        "brief advance x --by P, with the create of tickets and first_ticket_status = \"In progress\", for the draft x of the feature fees with the line \"Ticket: #7\" in the brief: emrys does not start gh",
         fn() {
           decide(with_status, "Ticket: #7\n", map, [], "Refs #7").gh
           |> should
@@ -113,7 +113,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with the create of tickets and no FIRST_TICKET_STATUS, for the draft x of the feature fees with no ticket: emrys starts gh only for the two creates",
+        "brief advance x --by P, with the create of tickets and no first_ticket_status, for the draft x of the feature fees with no ticket: emrys starts gh only for the two creates",
         fn() {
           decide(settings, "", map, [issue(34), issue(35)], "Refs #35").gh
           |> list.map(list.take(_, 3))
@@ -123,7 +123,7 @@ pub fn tests() {
         },
       ),
       it(
-        "check, with FIRST_TICKET_STATUS='In progress' and no CREATE_TICKETS: \"FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.\"",
+        "check, with first_ticket_status = \"In progress\" and no create_tickets: \"FAIL  emrys.toml: first_ticket_status has a value, but emrys sets a status only on a ticket that it creates. Set create_tickets = true.\"",
         fn() {
           let assert Report(shown) =
             cli.run(
@@ -131,14 +131,14 @@ pub fn tests() {
               files([
                 #("docs/feature-map.yml", "features: []\n"),
                 #(
-                  "tools/settings.env",
-                  "TICKET_SYSTEM=github-issues\nFIRST_TICKET_STATUS='In progress'\n",
+                  "emrys.toml",
+                  "ticket_system = 'github-issues'\nfirst_ticket_status = 'In progress'\n",
                 ),
               ]),
             )
           string.contains(
             shown,
-            "FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.\n",
+            "FAIL  emrys.toml: first_ticket_status has a value, but emrys sets a status only on a ticket that it creates. Set create_tickets = true.\n",
           )
           |> should
           |> be_equal(True)
@@ -228,7 +228,7 @@ fn decide(
         ..files_and_git(
           [
             #("docs/feature-map.yml", map),
-            #("tools/settings.env", settings),
+            #("emrys.toml", settings),
             #(
               "docs/briefs/x.md",
               brief_text.written()

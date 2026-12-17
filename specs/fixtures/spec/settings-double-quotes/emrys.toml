@@ -1,0 +1,6 @@
+[[stacks]]
+name = 'engine'
+
+[[stacks]]
+name = 'client'
+spec_files = "*.spec.ts"

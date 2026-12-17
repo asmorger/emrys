@@ -38,7 +38,7 @@ The first word of most commands is one of these nouns.
 | Report | One page for a person. The word after `report` is its kind: `cycle` or `tests`. |
 | Cycle | The time between two cycle reports. |
 | Root | A folder with a map, or with the settings file `emrys.toml`. emrys works in the nearest root. |
-| Settings | The values that a team gives to the commands, in one file: `emrys.toml` at the root, or `tools/settings.env`. |
+| Settings | The values that a team gives to the commands, in one file: `emrys.toml` at the root. |
 | Folders of emrys | The three folders that hold the files of emrys: `docs`, `templates` and `tools`. They are at the root, or where the table `[paths]` of `emrys.toml` puts them. |
 | Gate | The checks that a change must pass before a person approves it. |
 

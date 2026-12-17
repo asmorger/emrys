@@ -8,7 +8,10 @@ import support/files.{files, files_and_programs}
 import support/outcome.{be_a_report, be_an_answer, have_exit_code}
 import support/spec.{feature}
 
-const settings = #("tools/settings.env", "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n")
+const settings = #(
+  "emrys.toml",
+  "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+)
 
 /// The feature "invoices", with its horizon, and "late-fees", now, after it.
 fn map(invoices: String) -> String {

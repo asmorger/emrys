@@ -1,0 +1,6 @@
+[[stacks]]
+name = 'engine'
+spec_files = 'a*z.gleam'
+
+[[stacks]]
+name = 'client'

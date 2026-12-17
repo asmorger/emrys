@@ -406,7 +406,10 @@ fn close(sections: List(String)) -> cli.Outcome {
             "docs/feature-map.yml",
             "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: b\n    name: B\n    horizon: later\n",
           ),
-          #("tools/settings.env", "ENGINE_ADAPTER='adapter engine'\n"),
+          #(
+            "emrys.toml",
+            "[[stacks]]\nname = 'engine'\nadapter = 'adapter engine'\n\n[[stacks]]\nname = 'client'\n",
+          ),
           #(
             "docs/records/features/a/0001-r.md",
             "# 0001. R\n\nStatus: accepted\n",

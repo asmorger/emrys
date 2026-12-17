@@ -9,7 +9,10 @@ const map = #(
   "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: s\n    name: S\n    horizon: shipped\n",
 )
 
-const settings = #("tools/settings.env", "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n")
+const settings = #(
+  "emrys.toml",
+  "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+)
 
 pub fn tests() {
   describe(
@@ -53,12 +56,12 @@ pub fn tests() {
         },
       ),
       it(
-        "no adapters in tools/settings.env: a warning for each stack, and the check of the feature is skipped, exit code 0",
+        "no adapters in emrys.toml: a warning for each stack, and the check of the feature is skipped, exit code 0",
         fn() {
           cli.run(["feature", "verify", "s"], files([map]))
           |> should
           |> be_equal(Answer(
-            "warn  No adapter for the engine: tools/settings.env has no ENGINE_ADAPTER. The engine specifications are not checked.\nwarn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER. The client specifications are not checked.\nskip  feature verify for \"s\": no adapters in tools/settings.env.",
+            "warn  No adapter for the engine: emrys.toml has no adapter for the stack engine. The engine specifications are not checked.\nwarn  No adapter for the client: emrys.toml has no adapter for the stack client. The client specifications are not checked.\nskip  feature verify for \"s\": no adapters in emrys.toml.",
           ))
           |> or_fail_with("no adapters")
         },
@@ -69,13 +72,19 @@ pub fn tests() {
           cli.run(
             ["feature", "verify", "a"],
             files_and_programs(
-              [map, #("tools/settings.env", "ENGINE_ADAPTER=e\n")],
+              [
+                map,
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\n",
+                ),
+              ],
               [#("e results a", Ok("passed\tx\n"))],
             ),
           )
           |> should
           |> be_equal(Answer(
-            "warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER. The client specifications are not checked.\n      a (now): 1 passed, 0 failed, 0 pending, brief in work: no\nok    feature a",
+            "warn  No adapter for the client: emrys.toml has no adapter for the stack client. The client specifications are not checked.\n      a (now): 1 passed, 0 failed, 0 pending, brief in work: no\nok    feature a",
           ))
           |> or_fail_with("no client adapter")
         },

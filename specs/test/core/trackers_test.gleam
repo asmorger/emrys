@@ -8,7 +8,7 @@ import support/spec.{feature}
 
 /// The settings of the two trackers of the examples.
 const two =
-  "TRACKERS='ado beads'\nADO_TRACKER='ado-adapter'\nBEADS_TRACKER='bd-adapter'\n"
+  "[[trackers]]\nname = 'ado'\ncommand = 'ado-adapter'\n\n[[trackers]]\nname = 'beads'\ncommand = 'bd-adapter'\n"
 
 /// A brief of Part 1 with this status and these lines below "Feature".
 fn brief(status: String, lines: String) -> String {
@@ -23,7 +23,7 @@ fn brief(status: String, lines: String) -> String {
 fn repository(env: String, text: String) -> List(#(String, String)) {
   [
     #("docs/feature-map.yml", "features: []\n"),
-    #("tools/settings.env", env),
+    #("emrys.toml", env),
     #("docs/briefs/x.md", text),
   ]
 }
@@ -40,7 +40,7 @@ pub fn tests() {
     "The trackers of a brief",
     feature("trackers", [
       it(
-        "emrys brief check, with no TRACKERS in the settings: passes a proposed brief that has no line \"Tracker\", as today",
+        "emrys brief check, with no table [[trackers]] in the settings: passes a proposed brief that has no line \"Tracker\", as today",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -56,7 +56,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief new x trackers, with TRACKERS='ado beads': the new brief has the lines \"Tracker ado: <link>\" and \"Tracker beads: <link>\" below \"Feature\"",
+        "emrys brief new x trackers, with the trackers ado and beads: the new brief has the lines \"Tracker ado: <link>\" and \"Tracker beads: <link>\" below \"Feature\"",
         fn() {
           cli.run(
             ["brief", "new", "x", "trackers"],
@@ -66,7 +66,7 @@ pub fn tests() {
                   "docs/feature-map.yml",
                   "features:\n  - id: trackers\n    name: T\n    horizon: now\n",
                 ),
-                #("tools/settings.env", two),
+                #("emrys.toml", two),
                 #(
                   "templates/brief.md",
                   "# Brief\n\nStatus: draft\nFeature: <id>\nOpened: <date>\n",
@@ -86,7 +86,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado beads': passes a draft brief with \"Tracker ado: <link>\" and \"Tracker beads: <link>\", because a link is needed from \"proposed\"",
+        "emrys brief check, with the trackers ado and beads: passes a draft brief with \"Tracker ado: <link>\" and \"Tracker beads: <link>\", because a link is needed from \"proposed\"",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -105,7 +105,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado beads': passes a proposed brief with \"Tracker ado: AB#123\" and \"Tracker beads: bd-a1b2\" when \"ado-adapter check AB#123\" and \"bd-adapter check bd-a1b2\" end with no fault",
+        "emrys brief check, with the trackers ado and beads: passes a proposed brief with \"Tracker ado: AB#123\" and \"Tracker beads: bd-a1b2\" when \"ado-adapter check AB#123\" and \"bd-adapter check bd-a1b2\" end with no fault",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -133,7 +133,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado beads': a proposed brief with \"Tracker ado: AB#123\" and no line for beads has the fault \"The brief has no line \"Tracker beads: <link>\". Each tracker of TRACKERS needs one link.\"",
+        "emrys brief check, with the trackers ado and beads: a proposed brief with \"Tracker ado: AB#123\" and no line for beads has the fault \"The brief has no line \"Tracker beads: <link>\". Each tracker of [[trackers]] needs one link.\"",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -143,13 +143,13 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/briefs/x.md: The brief has no line \"Tracker beads: <link>\". Each tracker of TRACKERS needs one link.\n1 fault(s). Correct them and run the command again.",
+            "FAIL  docs/briefs/x.md: The brief has no line \"Tracker beads: <link>\". Each tracker of [[trackers]] needs one link.\n1 fault(s). Correct them and run the command again.",
           )
           |> or_fail_with("a missing link should be a fault")
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado beads': a proposed brief with a line \"Tracker jira: PROJ-7\" has the fault \"\"Tracker jira\" names no tracker of TRACKERS in tools/settings.env.\"",
+        "emrys brief check, with the trackers ado and beads: a proposed brief with a line \"Tracker jira: PROJ-7\" has the fault \"\"Tracker jira\" names no tracker of [[trackers]] in emrys.toml.\"",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -165,7 +165,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/briefs/x.md: \"Tracker jira\" names no tracker of TRACKERS in tools/settings.env.\n1 fault(s). Correct them and run the command again.",
+            "FAIL  docs/briefs/x.md: \"Tracker jira\" names no tracker of [[trackers]] in emrys.toml.\n1 fault(s). Correct them and run the command again.",
           )
           |> or_fail_with(
             "a tracker that the settings do not name should be a fault",
@@ -173,7 +173,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado beads': when \"bd-adapter check bd-zzzz\" ends with a fault, a proposed brief with \"Tracker beads: bd-zzzz\" has the fault \"The tracker beads does not accept bd-zzzz: \"bd-adapter check bd-zzzz\" ended with a fault.\"",
+        "emrys brief check, with the trackers ado and beads: when \"bd-adapter check bd-zzzz\" ends with a fault, a proposed brief with \"Tracker beads: bd-zzzz\" has the fault \"The tracker beads does not accept bd-zzzz: \"bd-adapter check bd-zzzz\" ended with a fault.\"",
         fn() {
           cli.run(
             ["brief", "check", "x"],
@@ -201,12 +201,12 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief check, with TRACKERS='ado' and no ADO_TRACKER: a proposed brief with \"Tracker ado: AB#123\" has the fault \"No adapter for the tracker ado: tools/settings.env has no ADO_TRACKER.\"",
+        "emrys brief check, with the tracker ado, which has no command: a proposed brief with \"Tracker ado: AB#123\" has the fault \"No adapter for the tracker ado: emrys.toml has no command for the tracker ado.\"",
         fn() {
           cli.run(
             ["brief", "check", "x"],
             files(repository(
-              "TRACKERS='ado'\n",
+              "[[trackers]]\nname = 'ado'\n",
               brief("proposed", "Tracker ado: AB#123\n"),
             )),
           )
@@ -214,13 +214,13 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/briefs/x.md: No adapter for the tracker ado: tools/settings.env has no ADO_TRACKER.\n1 fault(s). Correct them and run the command again.",
+            "FAIL  docs/briefs/x.md: No adapter for the tracker ado: emrys.toml has no command for the tracker ado.\n1 fault(s). Correct them and run the command again.",
           )
           |> or_fail_with("a tracker with no command should be a fault")
         },
       ),
       it(
-        "emrys brief advance, with TRACKERS='ado beads': refuses a draft brief with \"Tracker ado: AB#123\" and \"Tracker beads: <link>\" with the fault of the missing link of beads, and the brief stays a draft with nothing written or committed",
+        "emrys brief advance, with the trackers ado and beads: refuses a draft brief with \"Tracker ado: AB#123\" and \"Tracker beads: <link>\" with the fault of the missing link of beads, and the brief stays a draft with nothing written or committed",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "P"],
@@ -242,7 +242,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "ok    created the branch plan/x\nFAIL  docs/briefs/x.md cannot become \"proposed\":\n      - The brief has no line \"Tracker beads: <link>\". Each tracker of TRACKERS needs one link.",
+            "ok    created the branch plan/x\nFAIL  docs/briefs/x.md cannot become \"proposed\":\n      - The brief has no line \"Tracker beads: <link>\". Each tracker of [[trackers]] needs one link.",
           )
           |> or_fail_with(
             "a draft with no link of beads should not be proposed",
@@ -250,7 +250,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief close, with TRACKERS='ado beads': deletes a specified brief, as today, when \"ado-adapter done AB#123\" and \"bd-adapter done bd-a1b2\" end with no fault",
+        "emrys brief close, with the trackers ado and beads: deletes a specified brief, as today, when \"ado-adapter done AB#123\" and \"bd-adapter done bd-a1b2\" end with no fault",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -272,7 +272,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief close, with TRACKERS='ado beads': when \"bd-adapter done bd-a1b2\" ends with a fault, the brief stays with the fault \"The tracker beads says that bd-a1b2 is not done: \"bd-adapter done bd-a1b2\" ended with a fault.\"",
+        "emrys brief close, with the trackers ado and beads: when \"bd-adapter done bd-a1b2\" ends with a fault, the brief stays with the fault \"The tracker beads says that bd-a1b2 is not done: \"bd-adapter done bd-a1b2\" ended with a fault.\"",
         fn() {
           cli.run(
             ["brief", "close", "x"],

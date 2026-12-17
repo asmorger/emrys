@@ -24,19 +24,25 @@ pub fn tests() {
         },
       ),
       it(
-        "says that tools/settings.env has no ENGINE_ADAPTER, with the count of 1 item to do and exit code 1, and does not run the gate",
+        "says that emrys.toml has no adapter for the stack engine, with the count of 1 item to do and exit code 1, and does not run the gate",
         fn() {
           cli.run(
             ["ready"],
-            with_programs(content(good, "CLIENT_ADAPTER=c\nGATE=g all\n"), [
-              #("c results none", Ok("")),
-            ]),
+            with_programs(
+              content(
+                good,
+                "gate = 'g all'\n\n[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+              ),
+              [
+                #("c results none", Ok("")),
+              ],
+            ),
           )
           |> should
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  emrys.toml has no adapter for the stack engine.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
           )
           |> or_fail_with("the adapter should be to do")
         },
@@ -87,7 +93,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
           )
           |> or_fail_with("the model should be to do")
         },

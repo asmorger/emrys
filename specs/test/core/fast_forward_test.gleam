@@ -17,7 +17,7 @@ pub fn tests() {
     "The fast-forward of a brief",
     feature("fast-forward", [
       it(
-        "brief advance --fast-forward, with PULL_REQUESTS=no and \"Architecture: no\": moves a draft through proposed, accepted and specified with three commits on plan/x of the form \"Brief x: proposed (decided by P, fast-forward)\", merges plan/x into main, creates impl/x, and names the skill emrys-implement",
+        "brief advance --fast-forward, with pull_requests = false and \"Architecture: no\": moves a draft through proposed, accepted and specified with three commits on plan/x of the form \"Brief x: proposed (decided by P, fast-forward)\", merges plan/x into main, creates impl/x, and names the skill emrys-implement",
         fn() {
           fast_forward(
             [brief("draft", "no"), settings("")],
@@ -69,10 +69,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance --fast-forward, with PULL_REQUESTS=yes: makes the same three commits on plan/x, each marked \"fast-forward\", does not merge, and names the planning pull request, which a person merges",
+        "brief advance --fast-forward, with pull_requests = true: makes the same three commits on plan/x, each marked \"fast-forward\", does not merge, and names the planning pull request, which a person merges",
         fn() {
           fast_forward(
-            [brief("draft", "no"), settings("PULL_REQUESTS=yes\n")],
+            [brief("draft", "no"), settings("pull_requests = true\n")],
             list.flatten([
               on_main(),
               commits(["proposed", "accepted", "specified"]),
@@ -468,7 +468,11 @@ fn moved(from: String, to: String) -> List(String) {
 }
 
 fn settings(more: String) -> #(String, String) {
-  #("tools/settings.env", "ENGINE_ADAPTER=adapter\n" <> more)
+  #(
+    "emrys.toml",
+    more
+      <> "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+  )
 }
 
 fn part_one(status: String) -> String {

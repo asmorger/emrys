@@ -72,7 +72,10 @@ pub fn tests() {
               [
                 #("docs/feature-map.yml", "features: []\n"),
                 #("docs/briefs/x.md", brief),
-                #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+                ),
               ],
               [
                 #(
@@ -112,7 +115,10 @@ pub fn tests() {
                   "docs/briefs/x.md",
                   string.replace(brief, "Architecture: yes", "Architecture: no"),
                 ),
-                #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+                #(
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+                ),
               ],
               git_on_main,
             ),

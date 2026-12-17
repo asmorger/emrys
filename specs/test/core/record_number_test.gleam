@@ -133,7 +133,7 @@ pub fn tests() {
                 ..files_and_git(
                   [
                     #("docs/feature-map.yml", "features: []\n"),
-                    #("tools/settings.env", "GATE='sh gate.sh'\n"),
+                    #("emrys.toml", "gate = 'sh gate.sh'\n"),
                     record(product <> "0004-one-rule.md"),
                     record(product <> "0004-other-rule.md"),
                   ],
@@ -214,7 +214,7 @@ fn planning(
         ..files_and_git(
           [
             #("docs/feature-map.yml", "features: []\n"),
-            #("tools/settings.env", ""),
+            #("emrys.toml", ""),
             #("docs/briefs/y.md", brief),
             ..records
           ],

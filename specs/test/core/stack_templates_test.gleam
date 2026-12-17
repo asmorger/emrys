@@ -11,7 +11,8 @@ import support/ready.{content, good, with_programs}
 import support/spec.{feature}
 
 /// The settings of a repository of .NET with the stacks engine and client.
-const dotnet_settings = "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\nGATE='g all'\n"
+const dotnet_settings =
+  "gate = 'g all'\n\n[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n"
 
 /// The files of a repository with the stacks engine and client, ready.
 fn repository() -> List(#(String, String)) {
@@ -30,8 +31,8 @@ fn web(other: String) -> List(#(String, String)) {
     #("specs/web/specifications/a.spec.ts", "tag: '@a'"),
     #("docs/records/web/1.md", good),
     #(
-      "tools/settings.env",
-      "STACKS='web'\nWEB_DIR='specs/web/specifications'\nWEB_ADAPTER='node tools/adapters/web.ts'\nGATE='g all'\n"
+      "emrys.toml",
+      "gate = 'g all'\n\n[[stacks]]\nname = 'web'\nfolder = 'specs/web/specifications'\nadapter = 'node tools/adapters/web.ts'\n"
         <> other,
     ),
     #("docs/architecture/model.c4", "model {}"),
@@ -46,12 +47,11 @@ pub fn tests() {
     "The templates of a known stack",
     feature("stack-templates", [
       it(
-        "stack new api bobcat, in a repository of .NET with the stacks engine and client: adds api to STACKS, writes API_DIR='specs/api', API_SPEC_FILES='*Specs.cs', API_FEATURE_ID='Trait(\"feature\", \"{id}\")', API_ADAPTER='dotnet run tools/adapters/api.cs --' and API_INSTALL='dotnet run tools/adapters/api.cs -- install' into the settings, writes tools/adapters/api.cs, the prompt tools/adapters/api.md, the record docs/records/api/0001-bobcat-specifications.md and the stub specs/api/ExampleSpecs.cs, with one ok line for each, then \"Next: give tools/adapters/api.md to an agent, which creates the Bobcat specification project. Then run: emrys ready\", with exit code 0",
+        "stack new api bobcat, in a repository of .NET with the stacks engine and client: adds a table [[stacks]] for api to emrys.toml, with folder = 'specs/api', spec_files = '*Specs.cs', feature_id = 'Trait(\"feature\", \"{id}\")', adapter = 'dotnet run tools/adapters/api.cs --' and install = 'dotnet run tools/adapters/api.cs -- install', writes tools/adapters/api.cs, the prompt tools/adapters/api.md, the record docs/records/api/0001-bobcat-specifications.md and the stub specs/api/ExampleSpecs.cs, with one ok line for each, then \"Next: give tools/adapters/api.md to an agent, which creates the Bobcat specification project. Then run: emrys ready\", with exit code 0",
         fn() {
           let Runs(outcomes:, files:) =
             in_new_folder(repository(), [["stack", "new", "api", "bobcat"]])
-          let settings =
-            list.key_find(files, "tools/settings.env") |> result.unwrap("")
+          let settings = list.key_find(files, "emrys.toml") |> result.unwrap("")
           let new =
             list.filter_map(files, fn(file) {
               case list.key_find(repository(), file.0) {
@@ -62,41 +62,32 @@ pub fn tests() {
           #(
             list.map(outcomes, result),
             new,
-            list.filter(string.split(settings, "\n"), fn(line) {
-              string.starts_with(line, "STACKS=")
-              || string.starts_with(line, "API_")
-            }),
+            string.split_once(settings, "[[stacks]]\nname = 'api'\n")
+              |> result.map(fn(parts) { parts.1 }),
           )
           |> should
-          |> be_equal(
-            #(
-              [
-                #(
-                  "ok    wrote docs/records/api/0001-bobcat-specifications.md
+          |> be_equal(#(
+            [
+              #(
+                "ok    wrote docs/records/api/0001-bobcat-specifications.md
 ok    wrote specs/api/ExampleSpecs.cs
 ok    wrote tools/adapters/api.cs
 ok    wrote tools/adapters/api.md
-ok    added the stack api to tools/settings.env
+ok    added the stack api to emrys.toml
 Next: give tools/adapters/api.md to an agent, which creates the Bobcat specification project. Then run: emrys ready",
-                  0,
-                ),
-              ],
-              [
-                "docs/records/api/0001-bobcat-specifications.md",
-                "specs/api/ExampleSpecs.cs",
-                "tools/adapters/api.cs",
-                "tools/adapters/api.md",
-              ],
-              [
-                "STACKS='engine client api'",
-                "API_DIR='specs/api'",
-                "API_SPEC_FILES='*Specs.cs'",
-                "API_FEATURE_ID='Trait(\"feature\", \"{id}\")'",
-                "API_ADAPTER='dotnet run tools/adapters/api.cs --'",
-                "API_INSTALL='dotnet run tools/adapters/api.cs -- install'",
-              ],
+                0,
+              ),
+            ],
+            [
+              "docs/records/api/0001-bobcat-specifications.md",
+              "specs/api/ExampleSpecs.cs",
+              "tools/adapters/api.cs",
+              "tools/adapters/api.md",
+            ],
+            Ok(
+              "folder = 'specs/api'\nspec_files = '*Specs.cs'\nfeature_id = 'Trait(\"feature\", \"{id}\")'\nadapter = 'dotnet run tools/adapters/api.cs --'\ninstall = 'dotnet run tools/adapters/api.cs -- install'\n",
             ),
-          )
+          ))
           |> or_fail_with(
             "stack new should write the files and the settings of api",
           )
@@ -134,10 +125,13 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
         },
       ),
       it(
-        "stack new api bobcat, when STACKS already names api: refused with \"The stack api exists. Choose another name.\", writes no file and does not change the settings, with exit code 1",
+        "stack new api bobcat, when emrys.toml already has the stack api: refused with \"The stack api exists. Choose another name.\", writes no file and does not change the settings, with exit code 1",
         fn() {
           let before = [
-            #("tools/settings.env", "STACKS='engine client api'\n"),
+            #(
+              "emrys.toml",
+              "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\n\n[[stacks]]\nname = 'api'\n",
+            ),
           ]
           let Runs(outcomes:, files:) =
             in_new_folder(before, [["stack", "new", "api", "bobcat"]])
@@ -195,13 +189,13 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
         },
       ),
       it(
-        "ready, when the adapter of the Serenity/JS stack web does not run and WEB_INSTALL='npm run setup': the todo line of the web adapter, then \"To install the tools of web, run: emrys stack install web (npm run setup)\", and it does not start npm, with exit code 1",
+        "ready, when the adapter of the Serenity/JS stack web does not run and has install = 'npm run setup': the todo line of the web adapter, then \"To install the tools of web, run: emrys stack install web (npm run setup)\", and it does not start npm, with exit code 1",
         fn() {
           // npm is not among the programs: a run of it fails the test.
           let outcome =
             cli.run(
               ["ready"],
-              with_programs(web("WEB_INSTALL='npm run setup'\n"), [
+              with_programs(web("install = 'npm run setup'\n"), [
                 #("node tools/adapters/web.ts results none", Error(Nil)),
               ]),
             )
@@ -219,7 +213,7 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
         },
       ),
       it(
-        "ready, when the adapter of the Serenity/JS stack web does not run and the settings have no WEB_INSTALL: the todo line of the web adapter, then \"web names no install command. Set WEB_INSTALL in tools/settings.env.\", and it does not guess a command, with exit code 1",
+        "ready, when the adapter of the Serenity/JS stack web does not run and has no install: the todo line of the web adapter, then \"web names no install command. Set install for the stack web in emrys.toml.\", and it does not guess a command, with exit code 1",
         fn() {
           let outcome =
             cli.run(
@@ -232,7 +226,7 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
             string.contains(
               outcome.text,
               web_does_not_run
-                <> "      web names no install command. Set WEB_INSTALL in tools/settings.env.\n",
+                <> "      web names no install command. Set install for the stack web in emrys.toml.\n",
             ),
             cli.exit_code(outcome),
           )
@@ -242,7 +236,7 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
         },
       ),
       it(
-        "stack install api, when API_INSTALL='dotnet tool restore' and dotnet is not on this computer: \"dotnet is not on this computer. The install command of api needs it: install it first.\", changes no file, with exit code 1",
+        "stack install api, when api has install = 'dotnet tool restore' and dotnet is not on this computer: \"dotnet is not on this computer. The install command of api needs it: install it first.\", changes no file, with exit code 1",
         fn() {
           // A write fails the test.
           cli.run(
@@ -250,8 +244,8 @@ Next: give tools/adapters/api.md to an agent, which creates the Bobcat specifica
             files_and_runs(
               [
                 #(
-                  "tools/settings.env",
-                  "STACKS='engine client api'\nAPI_INSTALL='dotnet tool restore'\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\n\n[[stacks]]\nname = 'api'\ninstall = 'dotnet tool restore'\n",
                 ),
               ],
               [#("dotnet tool restore", Error(files.NotFound))],

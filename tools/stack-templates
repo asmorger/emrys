@@ -3,8 +3,8 @@
 // `emrys stack new <name> <template>` writes (engine record 0039), from the
 // folders of templates/stacks/<template>/. Each file keeps its path from the
 // folder of its template. "@@stack@@" in a path or a text is the name of the
-// stack, "@@STACK@@" the name of its settings, and "@@module@@" the name as a
-// Gleam module. settings.env is the block that emrys adds to the settings.
+// stack, and "@@module@@" the name as a
+// Gleam module. settings.toml is the table that emrys adds to emrys.toml.
 // The package of npm is one file. Run it after each change of a template. A
 // unit test fails when the module and the files differ.
 //

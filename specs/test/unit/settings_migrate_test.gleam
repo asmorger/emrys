@@ -5,13 +5,13 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
 import emrys/files.{Files}
-import emrys/init as emrys_init
 import emrys/settings.{
   Adapter, EnvNotANumber, EnvNotYesOrNo, Folder, Install, NotASetting, Root,
 }
 import emrys/settings_migrate.{Faults, Migrate, NothingToMigrate, TomlExists}
 import emrys/stacks
 import gleam/list
+import gleam/option.{Some}
 import gleam/result
 import gleam/string
 import support/files.{files} as _
@@ -20,37 +20,13 @@ import support/spec.{feature}
 const whole =
   "NOW_LIMIT=5\nPO_LOAD_LIMIT=7\nREQUIRE_TICKET=yes\nCONTRACT_COMPARE=no\nPULL_REQUESTS=yes\nHAND_OFF=yes\nBRANCH_PREFIX=samples/demo/\nGATE='bash  tools/precommit'\nMODEL_DIR=model\nTESTS_STACK=web-app\nSTACKS='api web-app'\nAPI_DIR=specs/api\nAPI_SPEC_FILES='*Specs.cs'\nAPI_FEATURE_ID='Trait(\"feature\", \"{id}\")'\nAPI_ADAPTER='dotnet run a.cs --'\nWEB_APP_INSTALL=\"npm ci\"\nWEB_APP_ROOT=web\nTRACKERS='beads ado'\nBEADS_TRACKER='node t.mjs'\n"
 
-/// Each setting of a text, as the commands read it.
-fn read(env: settings.Settings) {
-  let names = stacks.names(env)
-  #(
-    #(
-      settings.now_limit(env),
-      settings.po_load_limit(env),
-      settings.require_ticket(env),
-      settings.contract_compare(env),
-      settings.pull_requests(env),
-      settings.hand_off(env),
-    ),
-    #(
-      settings.branch_prefix(env),
-      settings.gate(env),
-      settings.model_folder(env),
-      settings.tests_stack(env),
-    ),
-    names,
-    list.map(names, fn(name) {
-      list.map(settings.stack_settings, settings.of_stack(env, name, _))
-    }),
-    settings.tracker_names(env)
-      |> list.map(fn(name) { #(name, settings.tracker_command(env, name)) }),
-  )
-}
+const whole_in_toml =
+  "now_limit = 5\npo_load_limit = 7\nrequire_ticket = true\ncontract_compare = false\npull_requests = true\nhand_off = true\nbranch_prefix = 'samples/demo/'\ngate = 'bash  tools/precommit'\nmodel_folder = 'model'\ntests_stack = 'web-app'\n\n[[stacks]]\nname = 'api'\nfolder = 'specs/api'\nspec_files = '*Specs.cs'\nfeature_id = 'Trait(\"feature\", \"{id}\")'\nadapter = 'dotnet run a.cs --'\n\n[[stacks]]\nname = 'web-app'\ninstall = 'npm ci'\nroot = 'web'\n\n[[trackers]]\nname = 'beads'\ncommand = 'node t.mjs'\n\n[[trackers]]\nname = 'ado'\n"
 
 fn migrated(text: String) -> settings.Settings {
   settings.to_toml(text)
   |> result.unwrap("not migrated =")
-  |> settings.parse_toml
+  |> settings.parse
 }
 
 pub fn tests() {
@@ -60,17 +36,17 @@ pub fn tests() {
       it(
         "a file with each setting, two stacks and two trackers: emrys.toml gives the same value of each one, and has no fault",
         fn() {
-          #(read(migrated(whole)), settings.faults(migrated(whole)))
+          #(migrated(whole), settings.faults(migrated(whole)))
           |> should
-          |> be_equal(#(read(settings.parse(whole)), []))
+          |> be_equal(#(settings.parse(whole_in_toml), []))
           |> or_fail_with("each setting should keep its value")
         },
       ),
       it(
-        "the starting file of emrys init, which has no value: an empty emrys.toml, with the stacks engine and client as before",
+        "the starting file that emrys init wrote before, which has no value: an empty emrys.toml, with the stacks engine and client as before",
         fn() {
-          let assert Ok(start) =
-            list.key_find(init_files(), "tools/settings.env")
+          let start =
+            "# The settings of emrys.\n# NOW_LIMIT=\n# STACKS='engine client'\n# ENGINE_ADAPTER=\nGATE=\n"
           #(settings.to_toml(start), stacks.names(migrated(start)))
           |> should
           |> be_equal(#(Ok(""), ["engine", "client"]))
@@ -81,16 +57,16 @@ pub fn tests() {
         let text =
           "BRANCH_PREFIX=it's\nGATE=\"say 'a' \\\"b\\\"\"\nENGINE_ADAPTER='run \"x\" \\n'\n"
         let env = migrated(text)
-        let old = settings.parse(text)
         #(
-          settings.branch_prefix(env) == settings.branch_prefix(old),
-          settings.gate(env) == settings.gate(old),
-          settings.of_stack(env, "engine", Adapter)
-            == settings.of_stack(old, "engine", Adapter),
+          settings.branch_prefix(env),
+          settings.gate(env),
+          settings.of_stack(env, "engine", Adapter),
           settings.faults(env),
         )
         |> should
-        |> be_equal(#(True, True, True, []))
+        |> be_equal(
+          #(Some("it's"), ["say", "'a'", "\\\"b\\\""], Ok("run \"x\" \\n"), []),
+        )
         |> or_fail_with("a quote should stay in the value")
       }),
       it("a name that is in the file two times: its last value", fn() {
@@ -213,7 +189,7 @@ pub fn tests() {
           settings.to_toml(
             "STACKS=api\nAPI_ROOT=r\nAPI_INSTALL='i i'\nAPI_DIR=d\n",
           )
-          |> result.map(settings.parse_toml)
+          |> result.map(settings.parse)
           |> result.map(fn(env) {
             list.map([Folder, Install, Root], settings.of_stack(env, "api", _))
           })
@@ -224,8 +200,4 @@ pub fn tests() {
       ),
     ]),
   )
-}
-
-fn init_files() -> List(#(String, String)) {
-  emrys_init.all
 }

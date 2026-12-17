@@ -19,8 +19,8 @@ fn go(more: List(#(String, String))) -> List(#(String, String)) {
       "features:\n  - id: greet\n    name: Greet\n    horizon: now\n  - id: other\n    name: Other\n    horizon: later\n",
     ),
     #(
-      "tools/settings.env",
-      "ENGINE_DIR=greet\nCLIENT_DIR=cmd/greet\nENGINE_SPEC_FILES='*spec_test.go'\nCLIENT_SPEC_FILES='*spec_test.go'\nENGINE_FEATURE_ID='spec.Feature(t, \"{id}\"'\nCLIENT_FEATURE_ID='spec.Feature(t, \"{id}\"'\nENGINE_ADAPTER='adapter engine'\n",
+      "emrys.toml",
+      "[[stacks]]\nname = 'engine'\nfolder = 'greet'\nspec_files = '*spec_test.go'\nfeature_id = 'spec.Feature(t, \"{id}\"'\nadapter = 'adapter engine'\n\n[[stacks]]\nname = 'client'\nfolder = 'cmd/greet'\nspec_files = '*spec_test.go'\nfeature_id = 'spec.Feature(t, \"{id}\"'\n",
     ),
     #(
       "greet/spec_test.go",
@@ -63,7 +63,7 @@ pub fn tests() {
     "emrys with any stack",
     feature("stacks", [
       it(
-        "check: a Go specification file with spec.Feature(t, \"greet\"), the form that ENGINE_FEATURE_ID gives, and no Gleam text has no fault, and the check answers \"ok    checked 2 specification files for a feature id\", with exit code 0",
+        "check: a Go specification file with spec.Feature(t, \"greet\"), the form that feature_id of the stack engine gives, and no Gleam text has no fault, and the check answers \"ok    checked 2 specification files for a feature id\", with exit code 0",
         fn() {
           cli.run(["spec", "check"], files(go([])))
           |> should
@@ -145,7 +145,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief close: a goal ending (test: <name>) with no ENGINE_ADAPTER in the settings gives \"FAIL  Goals: the test \"<name>\" cannot be checked: tools/settings.env has no ENGINE_ADAPTER, and the full page of the feature comes from it.\", and the brief stays, with exit code 1",
+        "brief close: a goal ending (test: <name>) with no adapter for the stack engine in the settings gives \"FAIL  Goals: the test \"<name>\" cannot be checked: emrys.toml has no adapter for the stack engine, and the full page of the feature comes from it.\", and the brief stays, with exit code 1",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -161,7 +161,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  Goals: the test \"TestTrimsTheSpacesAroundAName\" cannot be checked: tools/settings.env has no ENGINE_ADAPTER, and the full page of the feature comes from it."
+            "FAIL  Goals: the test \"TestTrimsTheSpacesAroundAName\" cannot be checked: emrys.toml has no adapter for the stack engine, and the full page of the feature comes from it."
             <> stays,
           )
           |> or_fail_with("a test ending should need the engine adapter")
@@ -175,8 +175,8 @@ pub fn tests() {
             ready.with_programs(
               one_stack([
                 #(
-                  "tools/settings.env",
-                  "STACKS=go\nGO_DIR=greet\nGO_SPEC_FILES='*spec_test.go'\nGO_FEATURE_ID='spec.Feature(t, \"{id}\"'\nGO_ADAPTER=adapter\nGATE='g all'\n",
+                  "emrys.toml",
+                  "gate = 'g all'\n\n[[stacks]]\nname = 'go'\nfolder = 'greet'\nspec_files = '*spec_test.go'\nfeature_id = 'spec.Feature(t, \"{id}\"'\nadapter = 'adapter'\n",
                 ),
               ]),
               [#("adapter results none", Ok("")), #("g all", Ok(""))],
@@ -199,8 +199,8 @@ pub fn tests() {
             ready.with_programs(
               [
                 #(
-                  "tools/settings.env",
-                  "STACKS='a b c'\nA_ADAPTER=pa\nB_ADAPTER=pb\nC_ADAPTER=pc\nGATE='g all'\n",
+                  "emrys.toml",
+                  "gate = 'g all'\n\n[[stacks]]\nname = 'a'\nadapter = 'pa'\n\n[[stacks]]\nname = 'b'\nadapter = 'pb'\n\n[[stacks]]\nname = 'c'\nadapter = 'pc'\n",
                 ),
                 #("a/x_test", "feature"),
                 #("docs/records/a/1.md", ready.good),
@@ -226,15 +226,15 @@ pub fn tests() {
         },
       ),
       it(
-        "ready when the settings name a stack, go, that has no adapter: the line of today, \"todo  tools/settings.env has no GO_ADAPTER.\", and the repository is not ready, with exit code 1",
+        "ready when the settings name a stack, go, that has no adapter: the line of today, \"todo  emrys.toml has no adapter for the stack go.\", and the repository is not ready, with exit code 1",
         fn() {
           cli.run(
             ["ready"],
             ready.with_programs(
               one_stack([
                 #(
-                  "tools/settings.env",
-                  "STACKS=go\nGO_DIR=greet\nGATE='g all'\n",
+                  "emrys.toml",
+                  "gate = 'g all'\n\n[[stacks]]\nname = 'go'\nfolder = 'greet'\n",
                 ),
               ]),
               [],
@@ -244,7 +244,7 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in greet\nThe adapters\ntodo  tools/settings.env has no GO_ADAPTER.\nThe records\nok    1 record(s) in docs/records/go\nok    a record in docs/records/go gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+            "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in greet\nThe adapters\ntodo  emrys.toml has no adapter for the stack go.\nThe records\nok    1 record(s) in docs/records/go\nok    a record in docs/records/go gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
           )
           |> or_fail_with("a stack with no adapter should be to do")
         },
@@ -256,7 +256,7 @@ pub fn tests() {
             ["record", "new", "go", "x"],
             files_to_write(
               [
-                #("tools/settings.env", "STACKS=go\n"),
+                #("emrys.toml", "[[stacks]]\nname = 'go'\n"),
                 #("templates/record.md", "# x\nDate: y\nLevel: z\nend\n"),
               ],
               "docs/records/go/0001-x.md",
@@ -275,7 +275,7 @@ pub fn tests() {
         fn() {
           cli.run(
             ["record", "new", "client", "x"],
-            files([#("tools/settings.env", "STACKS=go\n")]),
+            files([#("emrys.toml", "[[stacks]]\nname = 'go'\n")]),
           )
           |> should
           |> be_equal(cli.Refusal(
@@ -290,7 +290,7 @@ pub fn tests() {
           cli.run(
             ["brief", "check", "x"],
             files([
-              #("tools/settings.env", "STACKS=go\n"),
+              #("emrys.toml", "[[stacks]]\nname = 'go'\n"),
               map,
               #("docs/briefs/x.md", accepted("- go: yes\n")),
             ]),
@@ -305,12 +305,12 @@ pub fn tests() {
         },
       ),
       it(
-        "brief check in the go repository, on a brief whose Stacks section is \"- Engine: yes\": \"FAIL  docs/briefs/x.md: \"## Stacks\" has a line for engine, which is not a stack of tools/settings.env. Write one line for each stack: go.\", with exit code 1",
+        "brief check in the go repository, on a brief whose Stacks section is \"- Engine: yes\": \"FAIL  docs/briefs/x.md: \"## Stacks\" has a line for engine, which is not a stack of emrys.toml. Write one line for each stack: go.\", with exit code 1",
         fn() {
           cli.run(
             ["brief", "check", "x"],
             files([
-              #("tools/settings.env", "STACKS=go\n"),
+              #("emrys.toml", "[[stacks]]\nname = 'go'\n"),
               map,
               #("docs/briefs/x.md", accepted("- go: yes\n- Engine: yes\n")),
             ]),
@@ -319,13 +319,13 @@ pub fn tests() {
           |> have_exit_code(1)
           |> be_a_report()
           |> be_equal(
-            "FAIL  docs/briefs/x.md: \"## Stacks\" has a line for engine, which is not a stack of tools/settings.env. Write one line for each stack: go.\n1 fault(s). Correct them and run the command again.",
+            "FAIL  docs/briefs/x.md: \"## Stacks\" has a line for engine, which is not a stack of emrys.toml. Write one line for each stack: go.\n1 fault(s). Correct them and run the command again.",
           )
           |> or_fail_with("engine is not a stack of the go repository")
         },
       ),
       it(
-        "brief close with a (test: <name>) ending, in a repository with three stacks: the name is checked on the page of the tests from the adapter of the stack that TESTS_STACK names, or of the first stack of the settings when it is empty, and a name on that page has no fault, and the brief closes, with exit code 0",
+        "brief close with a (test: <name>) ending, in a repository with three stacks: the name is checked on the page of the tests from the adapter of the stack that tests_stack names, or of the first stack of the settings when it is empty, and a name on that page has no fault, and the brief closes, with exit code 0",
         fn() {
           cli.run(
             ["brief", "close", "x"],
@@ -333,8 +333,8 @@ pub fn tests() {
               ..files_and_programs(
                 [
                   #(
-                    "tools/settings.env",
-                    "STACKS='a b c'\nA_ADAPTER=pa\nB_ADAPTER=pb\nC_ADAPTER=pc\nTESTS_STACK=b\n",
+                    "emrys.toml",
+                    "tests_stack = 'b'\n\n[[stacks]]\nname = 'a'\nadapter = 'pa'\n\n[[stacks]]\nname = 'b'\nadapter = 'pb'\n\n[[stacks]]\nname = 'c'\nadapter = 'pc'\n",
                   ),
                   map,
                   brief("(test: TestOfB)"),
@@ -366,8 +366,8 @@ pub fn tests() {
             files_and_programs(
               [
                 #(
-                  "tools/settings.env",
-                  "STACKS='a b c'\nA_ADAPTER=pa\nB_ADAPTER=pb\nC_ADAPTER=pc\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'a'\nadapter = 'pa'\n\n[[stacks]]\nname = 'b'\nadapter = 'pb'\n\n[[stacks]]\nname = 'c'\nadapter = 'pc'\n",
                 ),
                 map,
               ],
@@ -404,7 +404,7 @@ pub fn tests() {
           let written =
             new_brief.new(
               files([
-                #("tools/settings.env", "STACKS=go\n"),
+                #("emrys.toml", "[[stacks]]\nname = 'go'\n"),
                 #(
                   "docs/feature-map.yml",
                   "features:\n  - id: greet\n    name: Greet\n    horizon: now\n",

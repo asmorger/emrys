@@ -28,13 +28,12 @@ pub type Question {
   Done
 }
 
-/// The trackers of the settings, in their order: TRACKERS, or none.
+/// The trackers of the settings, in their order, or none.
 pub fn all(env: Settings) -> List(Tracker) {
   settings.tracker_names(env)
   |> list.map(fn(name) {
     case settings.tracker_command(env, name) {
-      [] ->
-        Tracker(name, NoCommand(settings.lacks(env, settings.OfTracker(name))))
+      [] -> Tracker(name, NoCommand(settings.lacks(settings.OfTracker(name))))
       words -> Tracker(name, Command(words))
     }
   })
@@ -93,7 +92,7 @@ pub fn describe_link_fault(fault: LinkFault) -> String {
 /// line for another tracker. It starts no program.
 pub fn rule(env: Settings) -> fn(String) -> List(LinkFault) {
   let known = list.map(all(env), fn(tracker) { tracker.name })
-  let trackers = settings.trackers_name(env)
+  let trackers = settings.trackers_name
   fn(text) {
     let missing =
       list.filter_map(known, fn(name) {
@@ -105,7 +104,7 @@ pub fn rule(env: Settings) -> fn(String) -> List(LinkFault) {
     let unknown =
       named(text)
       |> list.filter(fn(name) { !list.contains(known, name) })
-      |> list.map(UnknownTracker(_, trackers, settings.file(env)))
+      |> list.map(UnknownTracker(_, trackers, settings.path))
     list.append(missing, unknown)
   }
 }

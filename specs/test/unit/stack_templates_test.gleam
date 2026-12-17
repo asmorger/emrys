@@ -58,7 +58,7 @@ pub fn tests() {
             let texts =
               stack_templates.files(template, "api-x", "2026-12-02")
               |> list.append([
-                #("settings.env", stack_templates.settings(template, "api-x")),
+                #("settings.toml", stack_templates.settings(template, "api-x")),
               ])
               |> list.sort(fn(one, other) { string.compare(one.0, other.0) })
             #(word, texts == template_files(word))
@@ -87,7 +87,7 @@ pub fn tests() {
         |> or_fail_with("the words of the templates")
       }),
       it(
-        "a stack web-app from dream_test: its module name has an underscore, its settings are WEB_APP_, and it starts in specs/web-app",
+        "a stack web-app from dream_test: its module name has an underscore, its table has the name web-app, and it starts in specs/web-app",
         fn() {
           let paths =
             stack_templates.files(DreamTest, "web-app", "2026-12-02")
@@ -96,7 +96,7 @@ pub fn tests() {
             settings.parse(stack_templates.settings(DreamTest, "web-app"))
           #(
             list.contains(paths, "specs/web-app/test/web_app_specs_test.gleam"),
-            settings.value(env, "WEB_APP_ROOT"),
+            settings.of_stack(env, "web-app", settings.Root),
           )
           |> should
           |> be_equal(#(True, Ok("specs/web-app")))
@@ -123,7 +123,7 @@ pub fn tests() {
         },
       ),
       it(
-        "with no STACKS, engine is a stack: it exists. An unknown template is refused before the name",
+        "with no table [[stacks]], engine is a stack: it exists. An unknown template is refused before the name",
         fn() {
           #(plan("", "engine", "bobcat"), plan("", "Bad", "jest"))
           |> should
@@ -147,43 +147,20 @@ pub fn tests() {
         },
       ),
       it(
-        "settings with a line STACKS: the line gets the name in its place, and the block has no second line STACKS",
-        fn() {
-          let assert Add(settings: text, ..) =
-            plan("A=1\nSTACKS='engine client'\nB=2\n", "api", "bobcat")
-          let lines = string.split(text, "\n")
-          #(
-            list.take(lines, 4),
-            list.count(lines, string.starts_with(_, "STACKS=")),
-            list.contains(lines, "API_DIR='specs/api'"),
-          )
-          |> should
-          |> be_equal(#(
-            ["A=1", "STACKS='engine client api'", "B=2", ""],
-            1,
-            True,
-          ))
-          |> or_fail_with("STACKS in its place")
-        },
-      ),
-      it(
-        "no settings file: the settings are the block of the stack, with STACKS after its comments",
+        "no settings file: the settings are a table for engine, for client and for the new stack, whose notes stay above it",
         fn() {
           let assert Add(settings: text, ..) = plan("", "web", "serenity-js")
-          let lines = string.split(text, "\n")
           #(
-            list.first(lines) |> result.map(string.starts_with(_, "# ")),
-            list.filter(lines, fn(line) { !string.starts_with(line, "#") })
-              |> list.take(2),
+            string.starts_with(
+              text,
+              "[[stacks]]\nname = 'engine'\n\n[[stacks]]\nname = 'client'\n\n# The stack web:",
+            ),
+            stacks.names(settings.parse(text)),
+            settings.faults(settings.parse(text)),
           )
           |> should
-          |> be_equal(
-            #(Ok(True), [
-              "STACKS='engine client web'",
-              "WEB_DIR='specs/web/specifications'",
-            ]),
-          )
-          |> or_fail_with("the block alone")
+          |> be_equal(#(True, ["engine", "client", "web"], []))
+          |> or_fail_with("the default stacks stay")
         },
       ),
       it(
@@ -210,7 +187,7 @@ pub fn tests() {
         fn() {
           cli.run(
             ["stack", "install", "web"],
-            files_and_runs([#("tools/settings.env", "STACKS='api'\n")], []),
+            files_and_runs([#("emrys.toml", "[[stacks]]\nname = 'api'\n")], []),
           )
           |> should
           |> be_equal(cli.Report(
@@ -224,11 +201,11 @@ pub fn tests() {
         fn() {
           cli.run(
             ["stack", "install", "api"],
-            files_and_runs([#("tools/settings.env", "STACKS='api'\n")], []),
+            files_and_runs([#("emrys.toml", "[[stacks]]\nname = 'api'\n")], []),
           )
           |> should
           |> be_equal(cli.Report(
-            "FAIL  api names no install command. Set API_INSTALL in tools/settings.env.",
+            "FAIL  api names no install command. Set install for the stack api in emrys.toml.",
           ))
           |> or_fail_with("a stack with no install command")
         },
@@ -239,7 +216,7 @@ pub fn tests() {
           cli.run(
             ["stack", "install", "api"],
             files_and_runs(
-              [#("tools/settings.env", "STACKS='api'\nAPI_INSTALL='i all'\n")],
+              [#("emrys.toml", "[[stacks]]\nname = 'api'\ninstall = 'i all'\n")],
               [#("i all", Error(files.Failed))],
             ),
           )
@@ -258,8 +235,8 @@ pub fn tests() {
             files_and_runs(
               [
                 #(
-                  "tools/settings.env",
-                  "STACKS='core'\nCORE_ROOT='specs/core'\nCORE_INSTALL='gleam deps download'\n",
+                  "emrys.toml",
+                  "[[stacks]]\nname = 'core'\ninstall = 'gleam deps download'\nroot = 'specs/core'\n",
                 ),
               ],
               [#("(specs/core) gleam deps download", Ok("Downloaded\r\n"))],
@@ -279,8 +256,8 @@ pub fn tests() {
             #("specs/core/test/a_test.gleam", "feature"),
             #("docs/records/core/1.md", good),
             #(
-              "tools/settings.env",
-              "STACKS='core'\nCORE_ROOT='specs/core'\nCORE_DIR='specs/core/test'\nCORE_ADAPTER='gleam run'\nGATE='g all'\n",
+              "emrys.toml",
+              "gate = 'g all'\n\n[[stacks]]\nname = 'core'\nfolder = 'specs/core/test'\nadapter = 'gleam run'\nroot = 'specs/core'\n",
             ),
             #("docs/architecture/model.c4", "model {}"),
           ]
@@ -305,8 +282,8 @@ pub fn tests() {
             #("docs/records/engine/1.md", good),
             #("docs/records/client/1.md", good),
             #(
-              "tools/settings.env",
-              "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\nCLIENT_INSTALL='npm ci'\nGATE='g all'\n",
+              "emrys.toml",
+              "gate = 'g all'\n\n[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\ninstall = 'npm ci'\n",
             ),
             #("docs/architecture/model.c4", "model {}"),
           ]
@@ -333,10 +310,10 @@ pub fn tests() {
         },
       ),
       it(
-        "the stacks of the settings with an install command and a folder: they are read from <NAME>_INSTALL and <NAME>_ROOT",
+        "the stacks of the settings with an install command and a folder: they are read from install and root of its table",
         fn() {
           stacks.all(settings.parse(
-            "STACKS=web\nWEB_INSTALL='npm ci'\nWEB_ROOT=specs/web\n",
+            "[[stacks]]\nname = 'web'\ninstall = 'npm ci'\nroot = 'specs/web'\n",
           ))
           |> list.map(fn(stack) { #(stack.install, stack.root) })
           |> should
@@ -345,13 +322,16 @@ pub fn tests() {
         },
       ),
       it("the line of a stack's install, with and with no command", fn() {
-        let env = settings.parse("STACKS='a b'\nA_INSTALL='x y'\n")
+        let env =
+          settings.parse(
+            "[[stacks]]\nname = 'a'\ninstall = 'x y'\n\n[[stacks]]\nname = 'b'\n",
+          )
         stacks.all(env)
-        |> list.map(stack_install.line(env, _))
+        |> list.map(stack_install.line)
         |> should
         |> be_equal([
           "To install the tools of a, run: emrys stack install a (x y)",
-          "b names no install command. Set B_INSTALL in tools/settings.env.",
+          "b names no install command. Set install for the stack b in emrys.toml.",
         ])
         |> or_fail_with("the lines of the installs")
       }),

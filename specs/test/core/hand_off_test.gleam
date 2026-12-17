@@ -23,9 +23,9 @@ pub fn tests() {
     "Hand a brief to the developers",
     feature("hand-off", [
       it(
-        "brief advance x to proposed, with HAND_OFF=yes and the remote origin of main: commits on plan/x, then pushes plan/x to origin, and says \"ok    pushed plan/x to origin\", with exit code 0",
+        "brief advance x to proposed, with hand_off = true and the remote origin of main: commits on plan/x, then pushes plan/x to origin, and says \"ok    pushed plan/x to origin\", with exit code 0",
         fn() {
-          propose("HAND_OFF=yes\n", [
+          propose("hand_off = true\n", [
             #("config --get branch.main.remote", Ok("origin\n")),
             #("worktree list --porcelain", Ok("")),
             #("push -q origin plan/x", Ok("")),
@@ -42,7 +42,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x to proposed, with no HAND_OFF in the settings: commits on plan/x and pushes nothing, as today",
+        "brief advance x to proposed, with no hand_off in the settings: commits on plan/x and pushes nothing, as today",
         fn() {
           // git answers no other words: a push or a question of a remote
           // would stop the test.
@@ -55,9 +55,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x to proposed, with HAND_OFF=yes and no remote of main: makes the status and the commit, and warns that main has no remote, so the brief stays on this computer, with exit code 0",
+        "brief advance x to proposed, with hand_off = true and no remote of main: makes the status and the commit, and warns that main has no remote, so the brief stays on this computer, with exit code 0",
         fn() {
-          propose("HAND_OFF=yes\n", [
+          propose("hand_off = true\n", [
             #("config --get branch.main.remote", Error("")),
           ])
           |> should
@@ -65,16 +65,16 @@ pub fn tests() {
           |> be_an_answer()
           |> be_equal(
             proposed_lines
-            <> "\nwarn  HAND_OFF is yes, but main has no remote: nothing was pushed, and the brief stays on this computer.\n\n"
+            <> "\nwarn  hand_off is true, but main has no remote: nothing was pushed, and the brief stays on this computer.\n\n"
             <> proposed_next,
           )
           |> or_fail_with("a repository with no remote should get a warning")
         },
       ),
       it(
-        "brief advance x to proposed, with HAND_OFF=yes and a push that fails: keeps the status and the commit, and warns with the text of git and the command git push origin plan/x, with exit code 0",
+        "brief advance x to proposed, with hand_off = true and a push that fails: keeps the status and the commit, and warns with the text of git and the command git push origin plan/x, with exit code 0",
         fn() {
-          propose("HAND_OFF=yes\n", [
+          propose("hand_off = true\n", [
             #("config --get branch.main.remote", Ok("origin\n")),
             #("worktree list --porcelain", Ok("")),
             #(
@@ -96,7 +96,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --fast-forward to specified, with HAND_OFF=yes and PULL_REQUESTS=no: pushes plan/x, then main after the merge, and does not push impl/x, which has no commit",
+        "brief advance x --fast-forward to specified, with hand_off = true and pull_requests = false: pushes plan/x, then main after the merge, and does not push impl/x, which has no commit",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "P", "--fast-forward"],
@@ -106,8 +106,8 @@ pub fn tests() {
                   map(),
                   brief("draft"),
                   #(
-                    "tools/settings.env",
-                    "ENGINE_ADAPTER=adapter\nHAND_OFF=yes\n",
+                    "emrys.toml",
+                    "hand_off = true\n\n[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
                   ),
                 ],
                 list.flatten([
@@ -176,7 +176,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x to specified, with HAND_OFF=yes and PULL_REQUESTS=yes: pushes plan/x, merges nothing, and names the pull request to open, as today",
+        "brief advance x to specified, with hand_off = true and pull_requests = true: pushes plan/x, merges nothing, and names the pull request to open, as today",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "P"],
@@ -185,7 +185,7 @@ pub fn tests() {
                 [
                   map(),
                   brief("accepted"),
-                  #("tools/settings.env", "HAND_OFF=yes\nPULL_REQUESTS=yes\n"),
+                  #("emrys.toml", "hand_off = true\npull_requests = true\n"),
                 ],
                 [
                   #("rev-parse --is-inside-work-tree", Ok("true\n")),
@@ -227,11 +227,11 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x after the close, with HAND_OFF=yes and PULL_REQUESTS=no: merges impl/x into main, then pushes main",
+        "brief advance x after the close, with hand_off = true and pull_requests = false: merges impl/x into main, then pushes main",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "P"],
-            files_and_git([map(), #("tools/settings.env", "HAND_OFF=yes\n")], [
+            files_and_git([map(), #("emrys.toml", "hand_off = true\n")], [
               #("rev-parse --is-inside-work-tree", Ok("true\n")),
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("impl/x\n")),
@@ -368,7 +368,7 @@ fn propose(
     ["brief", "advance", "x", "--by", "P"],
     Files(
       ..files_and_git(
-        [map(), brief("draft"), #("tools/settings.env", settings)],
+        [map(), brief("draft"), #("emrys.toml", settings)],
         list.flatten([
           on_main(),
           [

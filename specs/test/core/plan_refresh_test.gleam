@@ -16,7 +16,7 @@ const one_fact =
   "| The advance has one place for the branch | Read `app/a.gleam` |\n"
 
 const two_facts =
-  "| The advance has one place for the branch | Read `app/a.gleam` |\n| The gate is a setting | Read `tools/settings.env` |\n| The advance asks git for the branch | Read `route` in `app/a.gleam` |\n"
+  "| The advance has one place for the branch | Read `app/a.gleam` |\n| The gate is a setting | Read `emrys.toml` |\n| The advance asks git for the branch | Read `route` in `app/a.gleam` |\n"
 
 pub fn tests() {
   describe(

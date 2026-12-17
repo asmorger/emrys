@@ -43,11 +43,13 @@ expect(added, 0, "Next: give tools/adapters/sample.md to an agent");
 cpSync(join(repository, "tools", "samples", template), root, { recursive: true });
 
 // The sample has one stack, a map with its features, a model and a gate that passes.
-const settings = join(root, "tools", "settings.env");
-writeFileSync(
-  settings,
-  readFileSync(settings, "utf8").replace(/^STACKS=.*$/m, "STACKS='sample'") + "\nGATE='git status'\nMODEL_DIR=docs/architecture\n",
-);
+// In TOML, a setting of the repository is above the first table. The default stacks, engine and
+// client, are the tables before the table of the sample.
+const settings = join(root, "emrys.toml");
+const [top, ...tables] = readFileSync(settings, "utf8").split(/^\[\[stacks\]\]\r?\n/m);
+const table = tables.find((one) => one.startsWith("name = 'sample'"));
+if (!table) stop("stack new wrote no table for the stack sample.");
+writeFileSync(settings, `${top}\ngate = 'git status'\nmodel_folder = 'docs/architecture'\n\n[[stacks]]\n${table}`);
 writeFileSync(
   join(root, "docs", "feature-map.yml"),
   ["example", "advance", "advance-more"]
@@ -87,10 +89,9 @@ function expect(ran, status, text) {
 
 // The command of the adapter, from the settings that stack new wrote, in the folder of the stack.
 function adapter(words) {
-  const text = readFileSync(settings, "utf8");
-  const value = (name) => (text.match(new RegExp(`^${name}=(.*)$`, "m")) ?? [])[1]?.replace(/^'(.*)'$/, "$1");
-  const [program, ...rest] = value("SAMPLE_ADAPTER").split(" ");
-  const folder = join(root, value("SAMPLE_ROOT") ?? ".");
+  const value = (name) => (table.match(new RegExp(`^${name} = '(.*)'\\r?$`, "m")) ?? [])[1];
+  const [program, ...rest] = value("adapter").split(" ");
+  const folder = join(root, value("root") ?? ".");
   const ran = spawnSync(program, [...rest, ...words], { cwd: folder, encoding: "utf8", shell: false });
   if (ran.status !== 0) stop(`The adapter did not run:\n${ran.stderr}`);
   return ran.stdout;

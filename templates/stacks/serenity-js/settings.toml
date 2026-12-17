@@ -1,0 +1,10 @@
+# The stack @@stack@@: Serenity/JS specifications on Playwright Test, from the template serenity-js of
+# emrys. Its record is in docs/records/@@stack@@, and tools/adapters/@@stack@@.md says how to create
+# its project.
+[[stacks]]
+name = '@@stack@@'
+folder = 'specs/@@stack@@/specifications'
+spec_files = '*.spec.ts'
+feature_id = "tag: '@{id}'"
+adapter = 'node tools/adapters/@@stack@@.ts'
+install = 'node tools/adapters/@@stack@@.ts install'

@@ -75,6 +75,6 @@ which skill the agent follows at each step.
 - [Commands](/reference/commands): each command, generated from emrys.
 - [Features](/reference/features/): what each feature does, from its
   specifications.
-- [Settings](/reference/settings): `tools/settings.env`.
+- [Settings](/reference/settings): what each setting does.
 - [Large products: areas](/guide/areas) and
   [Tickets and boards](/guide/tickets).

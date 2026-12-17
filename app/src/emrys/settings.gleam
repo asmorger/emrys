@@ -1,7 +1,7 @@
 //// The settings of the process, read once into a value (engine record
-//// 0028). They are in emrys.toml at the root, or in tools/settings.env, with
-//// lines "NAME=value" (engine record 0045). Only this module knows the two
-//// formats and the names of a setting in each one.
+//// 0028). They are in emrys.toml at the root (engine record 0048). Only this
+//// module knows the format, the names of the settings, and the names of the
+//// old file tools/settings.env, for its migration.
 
 import emrys/files.{type Files}
 import gleam/dict.{type Dict}
@@ -12,26 +12,19 @@ import gleam/result
 import gleam/string
 import tom.{type Toml}
 
-/// The file of the settings with lines "NAME=value".
-pub const path = "tools/settings.env"
+/// The file of the settings, at the root.
+pub const path = "emrys.toml"
 
-/// The file of the settings in TOML, at the root.
-pub const toml_path = "emrys.toml"
+/// The old file of the settings, with lines "NAME=value". Only the migration
+/// reads it (engine record 0048).
+pub const old_path = "tools/settings.env"
 
-/// The format of the file that the settings came from.
-type Format {
-  Env
-  InToml
-}
-
-/// The settings. Only `parse`, `parse_toml` and `read` make one, so a text
-/// of a document cannot be passed where the settings belong. The settings
-/// with one name for the repository are `lines`, by their names of
-/// tools/settings.env. The tables of emrys.toml are apart, so that a setting
-/// of a stack cannot have the name of another setting.
+/// The settings. Only `parse` and `read` make one, so a text of a document
+/// cannot be passed where the settings belong. The settings with one name for
+/// the repository are `lines`. The tables are apart, so that a setting of a
+/// stack cannot have the name of another setting.
 pub opaque type Settings {
   Settings(
-    format: Format,
     lines: List(#(String, String)),
     stacks: Option(List(Table)),
     trackers: List(Table),
@@ -48,8 +41,7 @@ pub type MovedFolder {
   Tools
 }
 
-/// A table of emrys.toml: its name, and its values by their endings in
-/// tools/settings.env.
+/// A table of emrys.toml: its name, and its values by their names.
 type Table {
   Table(name: String, values: List(#(String, String)))
 }
@@ -94,24 +86,23 @@ pub type Fault {
 pub fn describe_fault(fault: Fault) -> String {
   case fault {
     NotToml ->
-      toml_path
+      path
       <> " is not correct TOML. Correct the file, and run the command again."
-    NotANumber(name) -> toml_path <> ": " <> name <> " is not a number."
-    NotTrueOrFalse(name) ->
-      toml_path <> ": " <> name <> " is not true or false."
-    NotAText(name) -> toml_path <> ": " <> name <> " is not a text."
+    NotANumber(name) -> path <> ": " <> name <> " is not a number."
+    NotTrueOrFalse(name) -> path <> ": " <> name <> " is not true or false."
+    NotAText(name) -> path <> ": " <> name <> " is not a text."
     NotTables(name) ->
-      toml_path
+      path
       <> ": "
       <> name
       <> " is not a list of tables. Write one table \"[["
       <> name
       <> "]]\" for each one."
-    NoName(list) -> toml_path <> ": a table \"[[" <> list <> "]]\" has no name."
+    NoName(list) -> path <> ": a table \"[[" <> list <> "]]\" has no name."
     UnknownName(name) ->
-      toml_path <> ": \"" <> name <> "\" is not a setting of emrys."
+      path <> ": \"" <> name <> "\" is not a setting of emrys."
     NotInTheRepository(name, value) ->
-      toml_path
+      path
       <> ": "
       <> name
       <> " is \""
@@ -120,7 +111,7 @@ pub fn describe_fault(fault: Fault) -> String {
   }
 }
 
-/// The faults of the file of the settings: none for tools/settings.env.
+/// The faults of the file of the settings.
 pub fn faults(env: Settings) -> List(Fault) {
   env.faults
 }
@@ -130,25 +121,6 @@ pub fn is_known(env: Settings) -> Bool {
   !list.contains(env.faults, NotToml)
 }
 
-/// The settings of a text of tools/settings.env.
-pub fn parse(text: String) -> Settings {
-  string.split(text, "\n")
-  |> list.filter_map(fn(line) {
-    case string.split_once(string.trim(line), "=") {
-      Ok(#(name, value)) -> Ok(#(name, without_quotes(value)))
-      Error(Nil) -> Error(Nil)
-    }
-  })
-  |> Settings(
-    format: Env,
-    lines: _,
-    stacks: None,
-    trackers: [],
-    folders: [],
-    faults: [],
-  )
-}
-
 /// How a setting with one name for the repository is written in emrys.toml.
 type Written {
   Number
@@ -156,8 +128,8 @@ type Written {
   OneText
 }
 
-/// The name of each such setting in emrys.toml, its name in
-/// tools/settings.env, and how it is written (engine record 0045).
+/// The name of each such setting, its name in the old file, and how it is
+/// written (engine record 0045).
 const plain = [
   #("now_limit", "NOW_LIMIT", Number),
   #("po_load_limit", "PO_LOAD_LIMIT", Number),
@@ -203,16 +175,9 @@ const tracker_ending = "TRACKER"
 
 /// The settings of a text of emrys.toml. A text that is not TOML gives no
 /// setting, and the fault `NotToml`.
-pub fn parse_toml(text: String) -> Settings {
+pub fn parse(text: String) -> Settings {
   let empty =
-    Settings(
-      format: InToml,
-      lines: [],
-      stacks: None,
-      trackers: [],
-      folders: [],
-      faults: [],
-    )
+    Settings(lines: [], stacks: None, trackers: [], folders: [], faults: [])
   case tom.parse(text) {
     Error(_) -> Settings(..empty, faults: [NotToml])
     Ok(found) ->
@@ -223,11 +188,7 @@ pub fn parse_toml(text: String) -> Settings {
         case name {
           _ if name == stacks_list ->
             case
-              tables(
-                value,
-                name,
-                list.map(of_a_stack, fn(pair) { #(pair.0, ending(pair.1)) }),
-              )
+              tables(value, name, list.map(of_a_stack, fn(pair) { pair.0 }))
             {
               Ok(#(found, faults)) ->
                 Settings(
@@ -250,9 +211,7 @@ pub fn parse_toml(text: String) -> Settings {
               _ -> with_fault(env, NotAText(name))
             }
           _ if name == trackers_list ->
-            case
-              tables(value, name, [#(tracker_command_name, tracker_ending)])
-            {
+            case tables(value, name, [tracker_command_name]) {
               Ok(#(found, faults)) ->
                 Settings(
                   ..env,
@@ -264,12 +223,12 @@ pub fn parse_toml(text: String) -> Settings {
           _ ->
             case list.find(plain, fn(known) { known.0 == name }) {
               Error(Nil) -> with_fault(env, UnknownName(name))
-              Ok(#(_, env_name, written)) ->
+              Ok(#(_, _, written)) ->
                 case one_value(name, value, written) {
                   Ok(text) ->
                     Settings(
                       ..env,
-                      lines: list.append(env.lines, [#(env_name, text)]),
+                      lines: list.append(env.lines, [#(name, text)]),
                     )
                   Error(fault) -> with_fault(env, fault)
                 }
@@ -343,8 +302,7 @@ fn with_fault(env: Settings, fault: Fault) -> Settings {
   Settings(..env, faults: list.append(env.faults, [fault]))
 }
 
-/// A value of emrys.toml, as the text of the same setting in
-/// tools/settings.env.
+/// A value of emrys.toml, as a text.
 fn one_value(
   name: String,
   value: Toml,
@@ -353,8 +311,8 @@ fn one_value(
   case written, value {
     Number, tom.Int(number) -> Ok(int.to_string(number))
     Number, _ -> Error(NotANumber(name))
-    YesOrNo, tom.Bool(True) -> Ok("yes")
-    YesOrNo, tom.Bool(False) -> Ok("no")
+    YesOrNo, tom.Bool(True) -> Ok(is_true)
+    YesOrNo, tom.Bool(False) -> Ok("false")
     YesOrNo, _ -> Error(NotTrueOrFalse(name))
     OneText, tom.String(text) -> Ok(text)
     OneText, _ -> Error(NotAText(name))
@@ -362,11 +320,11 @@ fn one_value(
 }
 
 /// The tables of a list of emrys.toml, in the order of the file, and the
-/// faults of their values. `known` gives the ending of each name.
+/// faults of their values. `known` gives each name that a table can have.
 fn tables(
   value: Toml,
   list_name: String,
-  known: List(#(String, String)),
+  known: List(String),
 ) -> Result(#(List(Table), List(Fault)), Fault) {
   use found <- result.try(case value {
     tom.ArrayOfTables(found) -> Ok(found)
@@ -389,7 +347,7 @@ fn tables(
 fn table(
   found: Dict(String, Toml),
   list_name: String,
-  known: List(#(String, String)),
+  known: List(String),
 ) -> #(Result(Table, Nil), List(Fault)) {
   let entries =
     dict.to_list(found)
@@ -399,10 +357,10 @@ fn table(
     |> list.map(fn(entry) {
       let #(name, value) = entry
       let full = list_name <> "." <> name
-      case list.key_find(known, name), value {
-        Error(Nil), _ -> Error(UnknownName(full))
-        Ok(ending), tom.String(text) -> Ok(#(ending, text))
-        Ok(_), _ -> Error(NotAText(full))
+      case list.contains(known, name), value {
+        False, _ -> Error(UnknownName(full))
+        True, tom.String(text) -> Ok(#(name, text))
+        True, _ -> Error(NotAText(full))
       }
     })
   let faults =
@@ -419,68 +377,56 @@ fn table(
   }
 }
 
-/// The settings of the repository: emrys.toml when it exists, then
-/// tools/settings.env, and none with no file.
+/// The settings of the repository, and none with no file.
 pub fn read(files: Files) -> Settings {
-  case files.read(toml_path) {
-    Ok(text) -> parse_toml(text)
-    Error(Nil) -> files.read(path) |> result.unwrap("") |> parse
-  }
+  files.read(path) |> result.unwrap("") |> parse
 }
+
+/// The repository has only the old file, which emrys does not read. With the
+/// defaults in its place, a team that merges with pull requests would get a
+/// merge into main, so a command stops (engine record 0048).
+pub fn is_old(files: Files) -> Bool {
+  result.is_error(files.read(path)) && result.is_ok(files.read(old_path))
+}
+
+/// The words of the fault of the old file alone.
+pub const old_fault =
+  "emrys does not read tools/settings.env. Run \"emrys settings migrate\": it writes emrys.toml."
 
 /// The repository has the two files of the settings.
 pub fn two_files(files: Files) -> Bool {
-  result.is_ok(files.read(toml_path)) && result.is_ok(files.read(path))
+  result.is_ok(files.read(path)) && result.is_ok(files.read(old_path))
 }
 
 /// The words of the fault of two files.
 pub const two_files_fault =
   "emrys.toml and tools/settings.env are two settings files. emrys reads emrys.toml. Delete tools/settings.env."
 
-/// The path of the file that the settings came from.
-pub fn file(env: Settings) -> String {
-  case env.format {
-    Env -> path
-    InToml -> toml_path
+/// "emrys.toml has no <setting>".
+pub fn lacks(setting: Setting) -> String {
+  path <> " has no " <> name(setting)
+}
+
+/// "<setting> in emrys.toml".
+pub fn named(setting: Setting) -> String {
+  name(setting) <> " in " <> path
+}
+
+fn name(setting: Setting) -> String {
+  case setting {
+    Gate -> "gate"
+    ModelFolder -> "model_folder"
+    OfStack(stack, setting) -> toml_name(setting) <> " for the stack " <> stack
+    OfTracker(name) -> tracker_command_name <> " for the tracker " <> name
   }
 }
 
-/// "<file> has no <setting>", in the words of the file.
-pub fn lacks(env: Settings, setting: Setting) -> String {
-  file(env) <> " has no " <> name(env, setting)
-}
+/// The list of the trackers, as a person writes it.
+pub const trackers_name = "[[trackers]]"
 
-/// "<setting> in <file>", in the words of the file.
-pub fn named(env: Settings, setting: Setting) -> String {
-  name(env, setting) <> " in " <> file(env)
-}
-
-fn name(env: Settings, setting: Setting) -> String {
-  case env.format, setting {
-    Env, Gate -> "GATE"
-    Env, ModelFolder -> "MODEL_DIR"
-    Env, OfStack(stack, setting) -> env_name(stack, ending(setting))
-    Env, OfTracker(name) -> env_name(name, tracker_ending)
-    InToml, Gate -> "gate"
-    InToml, ModelFolder -> "model_folder"
-    InToml, OfStack(stack, setting) ->
-      toml_name(setting) <> " for the stack " <> stack
-    InToml, OfTracker(name) ->
-      tracker_command_name <> " for the tracker " <> name
-  }
-}
-
-/// The name of the list of the trackers, in the words of the file.
-pub fn trackers_name(env: Settings) -> String {
-  case env.format {
-    Env -> "TRACKERS"
-    InToml -> "[[" <> trackers_list <> "]]"
-  }
-}
-
-/// The name of a setting of a stack or of a tracker in tools/settings.env:
-/// its name in capitals, "_" for "-", then "_" and the ending.
-pub fn env_name(name: String, ending: String) -> String {
+/// The name of a setting of a stack or of a tracker in the old file: its
+/// name in capitals, "_" for "-", then "_" and the ending.
+fn env_name(name: String, ending: String) -> String {
   string.uppercase(string.replace(name, "-", "_")) <> "_" <> ending
 }
 
@@ -536,14 +482,7 @@ fn toml_text(text: String) -> String {
 /// The names of the stacks, in their order, or none when the settings do not
 /// list them.
 pub fn stack_names(env: Settings) -> Option(List(String)) {
-  case env.format {
-    Env ->
-      case words(value(env, "STACKS") |> result.unwrap("")) {
-        [] -> None
-        names -> Some(names)
-      }
-    InToml -> option.map(env.stacks, list.map(_, fn(table) { table.name }))
-  }
+  option.map(env.stacks, list.map(_, fn(table) { table.name }))
 }
 
 /// A setting of a stack, or none.
@@ -552,99 +491,92 @@ pub fn of_stack(
   stack: String,
   setting: StackSetting,
 ) -> Result(String, Nil) {
-  case env.format {
-    Env -> value(env, env_name(stack, ending(setting)))
-    InToml -> in_table(option.unwrap(env.stacks, []), stack, ending(setting))
-  }
+  in_table(option.unwrap(env.stacks, []), stack, toml_name(setting))
 }
 
 /// The names of the trackers, in their order.
 pub fn tracker_names(env: Settings) -> List(String) {
-  case env.format {
-    Env -> words(value(env, "TRACKERS") |> result.unwrap(""))
-    InToml -> list.map(env.trackers, fn(table) { table.name })
-  }
+  list.map(env.trackers, fn(table) { table.name })
 }
 
 /// The words of the command of a tracker, or none.
 pub fn tracker_command(env: Settings, name: String) -> List(String) {
-  case env.format {
-    Env -> command(env, env_name(name, tracker_ending))
-    InToml ->
-      in_table(env.trackers, name, tracker_ending)
-      |> result.unwrap("")
-      |> words
-  }
+  in_table(env.trackers, name, tracker_command_name)
+  |> result.unwrap("")
+  |> words
 }
 
 fn in_table(
   tables: List(Table),
   name: String,
-  ending: String,
+  setting: String,
 ) -> Result(String, Nil) {
   use table <- result.try(list.find(tables, fn(table) { table.name == name }))
-  list.key_find(table.values, ending)
+  list.key_find(table.values, setting)
 }
+
+/// The text of "true", in the settings that are read.
+const is_true = "true"
 
 /// The folder of the architecture model, or none.
 pub fn model_folder(env: Settings) -> Result(String, Nil) {
-  value(env, "MODEL_DIR")
+  value(env, "model_folder")
 }
 
 /// The stack whose adapter gives the page of the tests, or none.
 pub fn tests_stack(env: Settings) -> Result(String, Nil) {
-  value(env, "TESTS_STACK")
+  value(env, "tests_stack")
 }
 
 /// The words of the command of the gate, or none.
 pub fn gate(env: Settings) -> List(String) {
-  command(env, "GATE")
+  command(env, "gate")
 }
 
 /// The largest number of features with the horizon "now". 3 with no value.
 pub fn now_limit(env: Settings) -> Int {
-  number(env, "NOW_LIMIT", 3)
+  number(env, "now_limit", 3)
 }
 
 /// The largest number of briefs in the folder of the briefs, or no limit
 /// with no value.
 pub fn brief_limit(env: Settings) -> Option(Int) {
-  value(env, "BRIEF_LIMIT") |> result.try(int.parse) |> option.from_result
+  value(env, "brief_limit") |> result.try(int.parse) |> option.from_result
 }
 
 /// The largest load of a brief before a warning. 20 with no value.
 pub fn po_load_limit(env: Settings) -> Int {
-  number(env, "PO_LOAD_LIMIT", 20)
+  number(env, "po_load_limit", 20)
 }
 
 /// The settings ask emrys to create the ticket of a brief. The module issue
 /// says if the ticket system allows it.
 pub fn create_tickets(env: Settings) -> Bool {
-  value(env, "CREATE_TICKETS") == Ok("yes")
+  value(env, "create_tickets") == Ok(is_true)
 }
 
 /// The status that emrys sets on an issue that it creates, as the team
 /// wrote it, or none.
 pub fn first_ticket_status(env: Settings) -> Option(String) {
-  text_or_none(env, "FIRST_TICKET_STATUS")
+  text_or_none(env, "first_ticket_status")
 }
 
 /// The name of the ticket system of the team, as it is written, or none.
 /// The module ticket_words gives its meaning.
 pub fn ticket_system(env: Settings) -> Option(String) {
-  text_or_none(env, "TICKET_SYSTEM")
+  text_or_none(env, "ticket_system")
 }
 
 /// The state that the merge of a planning pull request gives the ticket of
 /// its brief, or none.
 pub fn planning_ticket_state(env: Settings) -> Option(String) {
-  text_or_none(env, "PLANNING_TICKET_STATE")
+  text_or_none(env, "planning_ticket_state")
 }
 
 /// The state that the merge of an implementation pull request gives the
 /// ticket of its brief, or none.
 pub fn implementation_ticket_state(env: Settings) -> Option(String) {
-  text_or_none(env, "IMPLEMENTATION_TICKET_STATE")
+  text_or_none(env, "implementation_ticket_state")
 }
 
 fn text_or_none(env: Settings, name: String) -> Option(String) {
@@ -656,30 +588,30 @@ fn text_or_none(env: Settings, name: String) -> Option(String) {
 
 /// Each brief needs a ticket from the status "proposed".
 pub fn require_ticket(env: Settings) -> Bool {
-  value(env, "REQUIRE_TICKET") == Ok("yes")
+  value(env, "require_ticket") == Ok(is_true)
 }
 
 /// A close compares the contract changes of the brief with the code.
 pub fn contract_compare(env: Settings) -> Bool {
-  value(env, "CONTRACT_COMPARE") == Ok("yes")
+  value(env, "contract_compare") == Ok(is_true)
 }
 
 /// A person merges pull requests, and emrys does not.
 pub fn pull_requests(env: Settings) -> Bool {
-  value(env, "PULL_REQUESTS") == Ok("yes")
+  value(env, "pull_requests") == Ok(is_true)
 }
 
 /// emrys names a draft pull request when a planning and an implementation
 /// start (feature draft-pull-requests). Only where a person merges pull
 /// requests.
 pub fn draft_pull_requests(env: Settings) -> Bool {
-  pull_requests(env) && value(env, "DRAFT_PULL_REQUESTS") == Ok("yes")
+  pull_requests(env) && value(env, "draft_pull_requests") == Ok(is_true)
 }
 
 /// emrys pushes the branches of a decision to the remote of main (engine
 /// record 0036).
 pub fn hand_off(env: Settings) -> Bool {
-  value(env, "HAND_OFF") == Ok("yes")
+  value(env, "hand_off") == Ok(is_true)
 }
 
 /// A branch of a brief, in the folder of the branches of the root, if the
@@ -699,7 +631,7 @@ pub fn in_folder(prefix: Option(String), branch: String) -> String {
 /// The folder of the branches of the briefs, with no "/" at its end, or
 /// none. emrys does not check the name: git checks a branch.
 pub fn branch_prefix(env: Settings) -> Option(String) {
-  case value(env, "BRANCH_PREFIX") |> result.map(without_end_slashes) {
+  case value(env, "branch_prefix") |> result.map(without_end_slashes) {
     Ok("") | Error(Nil) -> None
     Ok(prefix) -> Some(prefix)
   }
@@ -712,9 +644,7 @@ fn without_end_slashes(text: String) -> String {
   }
 }
 
-/// The words of the command of a setting with this name of
-/// tools/settings.env, or none.
-pub fn command(env: Settings, name: String) -> List(String) {
+fn command(env: Settings, name: String) -> List(String) {
   value(env, name) |> result.unwrap("") |> words
 }
 
@@ -727,16 +657,10 @@ fn number(env: Settings, name: String, other: Int) -> Int {
   value(env, name) |> result.try(int.parse) |> result.unwrap(other)
 }
 
-/// The last value with this name of tools/settings.env, with no quotes
-/// around it. A setting of a table of emrys.toml is not found here.
-pub fn value(env: Settings, name: String) -> Result(String, Nil) {
-  list.filter_map(env.lines, fn(line) {
-    case line {
-      #(found, value) if found == name -> Ok(value)
-      _ -> Error(Nil)
-    }
-  })
-  |> list.last
+/// The text of a setting with one name for the repository, or none. A setting
+/// of a table is not found here.
+fn value(env: Settings, name: String) -> Result(String, Nil) {
+  list.key_find(env.lines, name)
 }
 
 fn without_quotes(value: String) -> String {
@@ -768,7 +692,7 @@ pub type MigrationFault {
 
 /// The words of a fault of the migration, as a person reads them.
 pub fn describe_migration_fault(fault: MigrationFault) -> String {
-  path
+  old_path
   <> ": "
   <> case fault {
     NotASetting(name) ->

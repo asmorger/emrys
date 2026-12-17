@@ -190,22 +190,6 @@ pub fn tests() {
         },
       ),
       it(
-        "map check, with NOW_LIMIT=1 in tools/settings.env, no emrys.toml and 2 features at \"now\": gives the fault of before, with \"(tools/settings.env)\"",
-        fn() {
-          cli.run(
-            ["map", "check"],
-            files([#("tools/settings.env", "NOW_LIMIT=1\n"), map(["a", "b"])]),
-          )
-          |> should
-          |> have_exit_code(1)
-          |> be_a_report()
-          |> be_equal(one_fault(
-            "docs/feature-map.yml: 2 features have the horizon \"now\". The limit is 1 (tools/settings.env). Move a feature to \"next\".",
-          ))
-          |> or_fail_with("the fault should stay as before")
-        },
-      ),
-      it(
         "check, with emrys.toml and tools/settings.env: gives the fault \"emrys.toml and tools/settings.env are two settings files. emrys reads emrys.toml. Delete tools/settings.env.\", with exit code 1",
         fn() {
           cli.run(

@@ -10,7 +10,10 @@ const map = #(
   "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: s\n    name: S\n    horizon: shipped\n",
 )
 
-const settings = #("tools/settings.env", "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n")
+const settings = #(
+  "emrys.toml",
+  "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+)
 
 pub fn tests() {
   describe(

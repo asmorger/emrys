@@ -7,10 +7,11 @@ Gleam, Go, Rust, C# or anything else that has tests.
 
 ## Where the adapter is named
 
-The settings give the command of each stack's adapter, for example
-`ENGINE_ADAPTER='node tools/adapters/engine.mjs'`. emrys adds the words of
+The settings give the command of each stack's adapter. The table of the
+stack in `emrys.toml` has a line for it, for example
+`adapter = "node tools/adapters/engine.mjs"`. emrys adds the words of
 its question to the command, and starts it from the root of the
-repository, with no shell. With `<NAME>_ROOT`, it starts the command in
+repository, with no shell. With a line `root`, it starts the command in
 that folder: for example, `gleam run` must start in the folder of its
 project. See [Settings](/reference/settings).
 

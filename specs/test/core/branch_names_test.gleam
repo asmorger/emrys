@@ -13,7 +13,7 @@ pub fn tests() {
     "The names of the branches of a brief",
     feature("branch-names", [
       it(
-        "emrys brief advance, with no BRANCH_PREFIX: a draft on main creates the branch plan/x, as today",
+        "emrys brief advance, with no branch_prefix: a draft on main creates the branch plan/x, as today",
         fn() {
           propose(None, "plan/x")
           |> should
@@ -24,9 +24,12 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief advance, with BRANCH_PREFIX=samples/demo: a draft on main creates the branch samples/demo/plan/x, and commits \"Brief x: proposed (decided by A Person)\" on it",
+        "emrys brief advance, with branch_prefix = \"samples/demo\": a draft on main creates the branch samples/demo/plan/x, and commits \"Brief x: proposed (decided by A Person)\" on it",
         fn() {
-          propose(Prefix("BRANCH_PREFIX=samples/demo"), "samples/demo/plan/x")
+          propose(
+            Prefix("branch_prefix = 'samples/demo'\n"),
+            "samples/demo/plan/x",
+          )
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
@@ -37,10 +40,10 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief advance, with BRANCH_PREFIX='samples/demo/' and a \"/\" at the end: a draft on main creates the same branch samples/demo/plan/x",
+        "emrys brief advance, with branch_prefix = \"samples/demo/\" and a \"/\" at the end: a draft on main creates the same branch samples/demo/plan/x",
         fn() {
           propose(
-            Prefix("BRANCH_PREFIX='samples/demo/'"),
+            Prefix("branch_prefix = 'samples/demo/'\n"),
             "samples/demo/plan/x",
           )
           |> should
@@ -51,14 +54,16 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief advance, with BRANCH_PREFIX=samples/demo and PULL_REQUESTS=no: an accepted brief on samples/demo/plan/x is merged into main with \"merged samples/demo/plan/x into main\", and then \"created the branch samples/demo/impl/x from main\"",
+        "emrys brief advance, with branch_prefix = \"samples/demo\" and pull_requests = false: an accepted brief on samples/demo/plan/x is merged into main with \"merged samples/demo/plan/x into main\", and then \"created the branch samples/demo/impl/x from main\"",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "A Person"],
             Files(
               ..files_and_git(
                 [
-                  settings("BRANCH_PREFIX=samples/demo\nPULL_REQUESTS=no\n"),
+                  settings(
+                    "branch_prefix = 'samples/demo'\npull_requests = false\n",
+                  ),
                   map(),
                   brief("accepted"),
                 ],
@@ -110,13 +115,13 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief advance, with BRANCH_PREFIX=samples/demo: a proposed brief on the branch plan/x is refused with \"The planning of this brief belongs on the branch samples/demo/plan/x. You are on \"plan/x\".\", and nothing changes",
+        "emrys brief advance, with branch_prefix = \"samples/demo\": a proposed brief on the branch plan/x is refused with \"The planning of this brief belongs on the branch samples/demo/plan/x. You are on \"plan/x\".\", and nothing changes",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "A Person"],
             files_and_git(
               [
-                settings("BRANCH_PREFIX=samples/demo\n"),
+                settings("branch_prefix = 'samples/demo'\n"),
                 map(),
                 brief("proposed"),
               ],
@@ -146,12 +151,12 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys brief advance, with BRANCH_PREFIX='bad name': a draft on main is refused with \"Could not create the branch bad name/plan/x.\" and what git said, and the status stays draft",
+        "emrys brief advance, with branch_prefix = \"bad name\": a draft on main is refused with \"Could not create the branch bad name/plan/x.\" and what git said, and the status stays draft",
         fn() {
           cli.run(
             ["brief", "advance", "x", "--by", "A Person"],
             files_and_git(
-              [settings("BRANCH_PREFIX='bad name'\n"), map(), brief("draft")],
+              [settings("branch_prefix = 'bad name'\n"), map(), brief("draft")],
               [
                 #("rev-parse --is-inside-work-tree", Ok("true\n")),
                 #("rev-parse --verify -q main", Ok("abc\n")),
@@ -230,7 +235,7 @@ fn propose(setting: Setting, branch: String) {
 }
 
 fn settings(text: String) -> #(String, String) {
-  #("tools/settings.env", text)
+  #("emrys.toml", text)
 }
 
 fn map() -> #(String, String) {

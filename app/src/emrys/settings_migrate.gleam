@@ -1,9 +1,9 @@
 //// `emrys settings migrate`: write emrys.toml from the old file of the
 //// settings, and delete the old file. The module of the settings knows the
-//// two files, and the two names of each setting (engine record 0045).
+//// two files, and the two names of each setting (engine record 0048).
 
 import emrys/files.{type Files}
-import emrys/report.{type Said, Done, Failed, Text}
+import emrys/report.{type Said, Done, Failed, Noted, Text}
 import emrys/settings.{type MigrationFault}
 import gleam/list
 
@@ -34,15 +34,15 @@ pub fn plan(toml: Result(String, Nil), env: Result(String, Nil)) -> Plan {
 
 /// What the command says: an answer, or a report with faults.
 pub fn run(files: Files) -> Result(List(Said), List(Said)) {
-  case plan(files.read(settings.toml_path), files.read(settings.path)) {
+  case plan(files.read(settings.path), files.read(settings.old_path)) {
     TomlExists ->
       Error([
-        Failed(settings.toml_path <> " exists already. emrys migrates nothing."),
+        Failed(settings.path <> " exists already. emrys migrates nothing."),
       ])
     NothingToMigrate ->
       Error([
         Failed(
-          settings.path <> " does not exist. emrys has nothing to migrate.",
+          settings.old_path <> " does not exist. emrys has nothing to migrate.",
         ),
       ])
     Faults(faults) ->
@@ -52,19 +52,24 @@ pub fn run(files: Files) -> Result(List(Said), List(Said)) {
         }),
       )
     Migrate(toml) ->
-      case files.write(settings.toml_path, toml) {
-        Error(Nil) -> Error([Failed("could not write " <> settings.toml_path)])
+      case files.write(settings.path, toml) {
+        Error(Nil) -> Error([Failed("could not write " <> settings.path)])
         Ok(Nil) -> {
           let wrote =
-            Done("wrote " <> settings.toml_path <> " from " <> settings.path)
-          case files.remove(settings.path) {
+            Done("wrote " <> settings.path <> " from " <> settings.old_path)
+          case files.remove(settings.old_path) {
             Ok(Nil) ->
               Ok([
                 wrote,
-                Done("deleted " <> settings.path),
+                Done("deleted " <> settings.old_path),
+                Noted(
+                  "emrys 0.9.0 and earlier do not read "
+                  <> settings.path
+                  <> ". Each person of the team needs a later version before you commit.",
+                ),
                 Text(
                   "Next: read "
-                  <> settings.toml_path
+                  <> settings.path
                   <> ", run emrys check, and commit.",
                 ),
               ])
@@ -73,7 +78,7 @@ pub fn run(files: Files) -> Result(List(Said), List(Said)) {
                 wrote,
                 Failed(
                   "could not delete "
-                  <> settings.path
+                  <> settings.old_path
                   <> ". "
                   <> settings.two_files_fault,
                 ),

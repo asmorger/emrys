@@ -88,9 +88,9 @@ stubs.
 
 On their explicit word, run
 `emrys brief advance <name> --by "<their name>"`. It sets
-"specified" and commits with their name. Then, with `PULL_REQUESTS=no`
-in `tools/settings.env`, it merges the planning into the main branch and
-creates the branch `impl/<name>`. With `PULL_REQUESTS=yes`, it names the
+"specified" and commits with their name. Then, with `pull_requests = false`
+in `emrys.toml`, or with no value, it merges the planning into the main branch and
+creates the branch `impl/<name>`. With `pull_requests = true`, it names the
 pull request to open, and a person merges it.
 
 The command prints the next step, its skill, and who does it. If the

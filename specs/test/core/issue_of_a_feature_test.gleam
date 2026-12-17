@@ -11,7 +11,7 @@ import support/files.{files_and_git} as _
 import support/spec.{feature}
 
 const settings =
-  "TICKET_SYSTEM=github-issues\nCREATE_TICKETS=yes\nPULL_REQUESTS=yes\nENGINE_ADAPTER=adapter\n"
+  "ticket_system = 'github-issues'\ncreate_tickets = true\npull_requests = true\n\n[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n"
 
 /// The map: the feature fees, with no ticket.
 const map =
@@ -263,7 +263,7 @@ fn decide(
         ..files_and_git(
           [
             #("docs/feature-map.yml", map),
-            #("tools/settings.env", settings),
+            #("emrys.toml", settings),
             #(
               "docs/briefs/x.md",
               brief_text.written()

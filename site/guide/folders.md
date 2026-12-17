@@ -48,17 +48,14 @@ the records where they are.
 
 No command moves the files. Do these steps on a branch:
 
-1. Run `emrys settings migrate`, if the root has `tools/settings.env`.
-   It writes `emrys.toml` and deletes the old file
-   ([the settings](./settings)). Only `emrys.toml` can move a folder.
-2. Move each folder with git, for example
+1. Move each folder with git, for example
    `git mv docs 30-specifications/33-emrys`.
-3. Add the table `[paths]` to `emrys.toml`, with one line for each
+2. Add the table `[paths]` to `emrys.toml`, with one line for each
    folder that you moved.
-4. Correct each setting that names a path in a moved folder: the
+3. Correct each setting that names a path in a moved folder: the
    adapter and the install command of each stack, the gate, and
    `model_folder`.
-5. Run `emrys check` and `emrys ready`. Then commit.
+4. Run `emrys check` and `emrys ready`. Then commit.
 
 `emrys init` writes the three folders at the root. For a new root with
 another order, run `emrys init`, and then do the steps above.

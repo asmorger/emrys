@@ -87,10 +87,10 @@ pub fn tests() {
         },
       ),
       it(
-        "MODEL_DIR=design in tools/settings.env, and an edit of design/model.c4 with Architecture: no: one fault that names it",
+        "model_folder = \"design\" in emrys.toml, and an edit of design/model.c4 with Architecture: no: one fault that names it",
         fn() {
           close("no", "design", "design/model.c4\n", "", [
-            #("tools/settings.env", "MODEL_DIR=design\n"),
+            #("emrys.toml", "model_folder = 'design'\n"),
           ])
           |> should
           |> be_equal(Report(fault("design/model.c4")))

@@ -16,7 +16,7 @@ ok    wrote templates/discovery.md
 ok    wrote templates/foundation-stack.md
 ok    wrote templates/foundation-project.md
 ok    wrote templates/report.html
-ok    wrote tools/settings.env
+ok    wrote emrys.toml
 ok    wrote docs/briefs/.gitkeep
 ok    wrote docs/findings/.gitkeep
 ok    wrote docs/discovery/.gitkeep
@@ -31,6 +31,7 @@ fn started() -> List(#(String, String)) {
     #("docs/discovery/.gitkeep", ""),
     #("docs/feature-map.yml", starting_files.map),
     #("docs/findings/.gitkeep", ""),
+    #("emrys.toml", starting_files.settings),
     #("templates/brief.md", starting_files.brief),
     #("templates/discovery.md", starting_files.discovery),
     #("templates/finding.md", starting_files.finding),
@@ -38,7 +39,6 @@ fn started() -> List(#(String, String)) {
     #("templates/foundation-stack.md", starting_files.foundation_stack),
     #("templates/record.md", starting_files.record),
     #("templates/report.html", starting_files.report),
-    #("tools/settings.env", starting_files.settings),
   ]
 }
 
@@ -56,7 +56,7 @@ pub fn tests() {
     "The start of a root of emrys",
     feature("init", [
       it(
-        "init, in an empty folder: writes docs/feature-map.yml, templates/brief.md, templates/record.md, templates/finding.md, templates/discovery.md, templates/foundation-stack.md, templates/foundation-project.md, templates/report.html, tools/settings.env, docs/briefs/.gitkeep, docs/findings/.gitkeep, docs/discovery/.gitkeep and AGENTS.md, with one ok line for each file, then \"Next: emrys ready\", with exit code 0",
+        "init, in an empty folder: writes docs/feature-map.yml, templates/brief.md, templates/record.md, templates/finding.md, templates/discovery.md, templates/foundation-stack.md, templates/foundation-project.md, templates/report.html, emrys.toml, docs/briefs/.gitkeep, docs/findings/.gitkeep, docs/discovery/.gitkeep and AGENTS.md, with one ok line for each file, then \"Next: emrys ready\", with exit code 0",
         fn() {
           let Runs(outcomes:, files:) = in_new_folder([], [["init"]])
           #(list.map(outcomes, result), files)
@@ -111,7 +111,7 @@ pub fn tests() {
           |> should
           |> be_equal([
             #(
-              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  tools/settings.env has no ENGINE_ADAPTER.\ntodo  tools/settings.env has no CLIENT_ADAPTER.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set MODEL_DIR in tools/settings.env.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.",
+              "The repository\nok    git is installed\ntodo  This folder is not a git repository. Run: git init -b main\ntodo  No commit on a branch named main.\nThe specifications\ntodo  No specification file in specs/test/core or specs/test/command.\nThe adapters\ntodo  emrys.toml has no adapter for the stack engine.\ntodo  emrys.toml has no adapter for the stack client.\nThe records\ntodo  docs/records/engine has no record.\ntodo  No record in docs/records/engine says how to write a feature id and a pending specification. The skill emrys-specify needs it.\ntodo  docs/records/client has no record.\ntodo  No record in docs/records/client says how to write a feature id and a pending specification. The skill emrys-specify needs it.\nThe architecture model\ntodo  docs/architecture has no file of the architecture model. Write the model, or set model_folder in emrys.toml.\nThe gate\n      The gate is not run until the items above are complete.\n\n10 item(s) to do.",
               1,
             ),
           ])

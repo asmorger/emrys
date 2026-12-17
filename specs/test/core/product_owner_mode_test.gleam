@@ -96,7 +96,7 @@ pub fn tests() {
               "ok    docs/feature-map.yml",
               "ok    templates/brief.md",
               "ok    templates/discovery.md",
-              "ok    tools/settings.env",
+              "ok    emrys.toml",
               "The skills of a Product Owner",
               "ok    the skills emrys-brief, emrys-fast-forward, emrys-discover are installed",
               "The gate and the adapters",
@@ -184,7 +184,10 @@ pub fn tests() {
               ..files_to_write(
                 [
                   #("docs/feature-map.yml", map),
-                  #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+                  #(
+                    "emrys.toml",
+                    "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+                  ),
                   #(
                     "docs/briefs/x.md",
                     brief_text <> "\n" <> kept_page("- an older stub"),
@@ -214,7 +217,10 @@ pub fn tests() {
               Files(
                 ..files([
                   #("docs/feature-map.yml", map),
-                  #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+                  #(
+                    "emrys.toml",
+                    "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+                  ),
                 ]),
                 run: adapter,
               ),
@@ -224,7 +230,10 @@ pub fn tests() {
             files([
               #(role_file, "product-owner\n"),
               #("docs/feature-map.yml", map),
-              #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+              ),
               #("docs/briefs/x.md", brief_text <> "\n" <> kept_page("- a stub")),
             ]),
           )
@@ -241,7 +250,10 @@ pub fn tests() {
             files([
               #(role_file, "product-owner\n"),
               #("docs/feature-map.yml", map),
-              #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+              ),
             ]),
           )
           |> should
@@ -398,7 +410,7 @@ pub const brief_text =
 
 /// The section of a brief that `emrys brief sync` writes, with this stub.
 pub fn kept_page(stub: String) -> String {
-  "## Pending specifications\n<!-- Written by emrys brief sync, from the adapters, for a Product Owner. Do not edit it: run the command again. -->\n\n    warn  No adapter for the client: tools/settings.env has no CLIENT_ADAPTER.\n    # Pending specifications of \"f\"\n\n    These specifications are written and the code is not. Read each sentence and each row.\n    The Product Owner changes Part 1 of the brief if one is wrong.\n\n    ## Core: x\n\n    "
+  "## Pending specifications\n<!-- Written by emrys brief sync, from the adapters, for a Product Owner. Do not edit it: run the command again. -->\n\n    warn  No adapter for the client: emrys.toml has no adapter for the stack client.\n    # Pending specifications of \"f\"\n\n    These specifications are written and the code is not. Read each sentence and each row.\n    The Product Owner changes Part 1 of the brief if one is wrong.\n\n    ## Core: x\n\n    "
   <> stub
   <> "\n\n"
 }
@@ -417,7 +429,10 @@ fn process() -> List(#(String, String)) {
     #("docs/feature-map.yml", "features: []\n"),
     #("templates/brief.md", "t"),
     #("templates/discovery.md", "t"),
-    #("tools/settings.env", "ENGINE_ADAPTER=e\nGATE='g all'\n"),
+    #(
+      "emrys.toml",
+      "gate = 'g all'\n\n[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\n",
+    ),
   ]
 }
 
@@ -468,7 +483,10 @@ fn advancing_with_page(
       [
         #(role_file, "product-owner\n"),
         #("docs/feature-map.yml", map),
-        #("tools/settings.env", "ENGINE_ADAPTER=adapter\n"),
+        #(
+          "emrys.toml",
+          "[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
+        ),
         #("docs/briefs/x.md", text),
       ],
       list.append(git, [

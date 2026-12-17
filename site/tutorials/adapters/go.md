@@ -170,16 +170,22 @@ there, and prints `feature`, a tab, and the path of the page.
 
 ## 4. The settings
 
-```sh
-ENGINE_DIR=greet
-CLIENT_DIR=cmd/greet
-ENGINE_SPEC_FILES='*spec_test.go'
-CLIENT_SPEC_FILES='*spec_test.go'
-ENGINE_FEATURE_ID='spec.Feature(t, "{id}"'
-CLIENT_FEATURE_ID='spec.Feature(t, "{id}"'
-ENGINE_ADAPTER='tools/adapter/adapter engine'
-CLIENT_ADAPTER='tools/adapter/adapter client'
-GATE='sh tools/precommit'
+```toml
+gate = "sh tools/precommit"
+
+[[stacks]]
+name = "engine"
+folder = "greet"
+spec_files = "*spec_test.go"
+feature_id = 'spec.Feature(t, "{id}"'
+adapter = "tools/adapter/adapter engine"
+
+[[stacks]]
+name = "client"
+folder = "cmd/greet"
+spec_files = "*spec_test.go"
+feature_id = 'spec.Feature(t, "{id}"'
+adapter = "tools/adapter/adapter client"
 ```
 
 The gate builds the adapter before it runs the tests, so the adapter is

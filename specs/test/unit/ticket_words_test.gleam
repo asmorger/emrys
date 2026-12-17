@@ -32,10 +32,7 @@ pub fn tests() {
           let env =
             settings.read(
               files([
-                #(
-                  "tools/settings.env",
-                  "PLANNING_TICKET_STATE='In Progress'\nIMPLEMENTATION_TICKET_STATE=\n",
-                ),
+                #("emrys.toml", "planning_ticket_state = 'In Progress'\n"),
               ]),
             )
           #(
@@ -49,7 +46,7 @@ pub fn tests() {
             ),
             string.contains(
               starting_files.settings,
-              "\n# PLANNING_TICKET_STATE=\n# IMPLEMENTATION_TICKET_STATE=\n",
+              "\n# planning_ticket_state =\n# implementation_ticket_state =\n",
             ),
           )
           |> should
@@ -67,7 +64,7 @@ pub fn tests() {
         fn() {
           string.contains(
             starting_files.settings,
-            "With no value, the words are the ticket only. A start: Active and Resolved for the process\n# Agile, Committed and Done for the process Scrum.\n# PLANNING_TICKET_STATE=\n",
+            "With no value, the words are the ticket only. A start: Active and Resolved for the process\n# Agile, Committed and Done for the process Scrum.\n# planning_ticket_state =\n",
           )
           |> should
           |> be_equal(True)

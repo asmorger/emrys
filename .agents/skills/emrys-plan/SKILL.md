@@ -59,14 +59,14 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    line of its stack. A sentence can go wrong while its rows still
    pass: no gate finds that. The Specify step changes the sentence and
    adds an example that fails under the old meaning.
-3. Fill "Stacks": one line for each stack that `STACKS` in
-   `tools/settings.env` names, or Engine and Client when it names none
+3. Fill "Stacks": one line for each table `[[stacks]]` of
+   `emrys.toml`, or Engine and Client when it names none
    (engine record 0020). Each line starts with yes or no, and says which
    specifications of that stack change. `AGENTS.md` and the stack records
    say what each stack is here.
    - Contract: the API between the engine and the client, when the brief
-     has this line. Write "no" when `CONTRACT_COMPARE` in
-     `tools/settings.env` is "no".
+     has this line. Write "no" when `contract_compare` in
+     `emrys.toml` is not `true`.
 4. If "Contract" is yes, fill "Contract changes": one row for each
    change that you expect to the API. The architect owns this table.
 
@@ -94,7 +94,7 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    Product Owner must judge.
    - Architecture: yes when the change needs a new record in
      `docs/records/engine` or `docs/records/client`, or changes the
-     architecture model (`MODEL_DIR` in `tools/settings.env`, by
+     architecture model (`model_folder` in `emrys.toml`, by
      default `docs/architecture/`). A change of the model needs a
      record too, with the reason of the change: the record is where
      the architect says yes. With yes, write that record now, in the

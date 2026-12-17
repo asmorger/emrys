@@ -8,30 +8,38 @@ import gleam/list
 
 pub fn tests() {
   describe("trackers", [
-    it("no tracker with no TRACKERS", fn() {
+    it("no tracker with no table [[trackers]]", fn() {
       trackers.all(settings.parse(""))
       |> should
       |> be_equal([])
-      |> or_fail_with("no tracker with no TRACKERS")
+      |> or_fail_with("no tracker with no table [[trackers]]")
     }),
-    it("a tracker with a hyphen has its command in a setting with _", fn() {
+    it("a tracker with a hyphen has the command of its table", fn() {
       trackers.all(settings.parse(
-        "TRACKERS=' azure-boards  beads '\nAZURE_BOARDS_TRACKER='ab check-it'\n",
+        "[[trackers]]\nname = 'azure-boards'\ncommand = 'ab check-it'\n\n[[trackers]]\nname = 'beads'\n",
       ))
       |> should
       |> be_equal([
         Tracker("azure-boards", Command(["ab", "check-it"])),
-        Tracker("beads", NoCommand("tools/settings.env has no BEADS_TRACKER")),
+        Tracker(
+          "beads",
+          NoCommand("emrys.toml has no command for the tracker beads"),
+        ),
       ])
       |> or_fail_with("each tracker, in order, with its command or none")
     }),
     it("a stack setting is not the command of a tracker", fn() {
-      trackers.all(settings.parse("TRACKERS=beads\nBEADS_ADAPTER=bd\n"))
+      trackers.all(settings.parse(
+        "[[trackers]]\nname = 'beads'\n\n[[stacks]]\nname = 'beads'\nadapter = 'bd'\n",
+      ))
       |> should
       |> be_equal([
-        Tracker("beads", NoCommand("tools/settings.env has no BEADS_TRACKER")),
+        Tracker(
+          "beads",
+          NoCommand("emrys.toml has no command for the tracker beads"),
+        ),
       ])
-      |> or_fail_with("only <NAME>_TRACKER is the command of a tracker")
+      |> or_fail_with("only command of its table is the command of a tracker")
     }),
     it("a line with <link> or no value holds no link", fn() {
       #(
@@ -43,11 +51,11 @@ pub fn tests() {
       |> be_equal(#(Error(Nil), Error(Nil), Ok("AB#1")))
       |> or_fail_with("a placeholder is no link")
     }),
-    it("with no TRACKERS, a line of a tracker is a fault", fn() {
+    it("with no table [[trackers]], a line of a tracker is a fault", fn() {
       trackers.rule(settings.parse(""))("Tracker beads: bd-1\n")
       |> should
       |> be_equal([
-        trackers.UnknownTracker("beads", "TRACKERS", "tools/settings.env"),
+        trackers.UnknownTracker("beads", "[[trackers]]", "emrys.toml"),
       ])
       |> or_fail_with("a line of no tracker of the settings")
     }),
@@ -55,7 +63,7 @@ pub fn tests() {
       trackers.rule(settings.parse(""))("Tracker x: 1\nTracker x: 2\n")
       |> should
       |> be_equal([
-        trackers.UnknownTracker("x", "TRACKERS", "tools/settings.env"),
+        trackers.UnknownTracker("x", "[[trackers]]", "emrys.toml"),
       ])
       |> or_fail_with("one fault for each unknown tracker")
     }),

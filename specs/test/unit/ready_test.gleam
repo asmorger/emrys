@@ -16,19 +16,25 @@ pub fn tests() {
       |> be_equal(Refusal("Use: emrys ready"))
       |> or_fail_with("a word too many")
     }),
-    it("no GATE", fn() {
+    it("no gate", fn() {
       cli.run(
         ["ready"],
-        with_programs(content(good, "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n"), [
-          #("e results none", Ok("")),
-          #("c results none", Ok("")),
-        ]),
+        with_programs(
+          content(
+            good,
+            "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+          ),
+          [
+            #("e results none", Ok("")),
+            #("c results none", Ok("")),
+          ],
+        ),
       )
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\ntodo  tools/settings.env has no GATE.\n\n1 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\nok    the engine adapter runs\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\ntodo  emrys.toml has no gate.\n\n1 item(s) to do.",
       ))
-      |> or_fail_with("no GATE")
+      |> or_fail_with("no gate")
     }),
     it("an adapter that ends with a fault", fn() {
       cli.run(
@@ -40,7 +46,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set ENGINE_INSTALL in tools/settings.env.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set install for the stack engine in emrys.toml.\nok    the client adapter runs\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n1 item(s) to do.",
       ))
       |> or_fail_with("an adapter that ends with a fault")
     }),
@@ -54,7 +60,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Report(
-        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set ENGINE_INSTALL in tools/settings.env.\ntodo  c results none did not run.\n      client names no install command. Set CLIENT_INSTALL in tools/settings.env.\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n2 item(s) to do.",
+        "The repository\nok    git is installed\nok    git repository\nok    branch main exists\nThe specifications\nok    1 specification file(s) in specs/test/core and specs/test/command\nThe adapters\ntodo  e results none did not run.\n      engine names no install command. Set install for the stack engine in emrys.toml.\ntodo  c results none did not run.\n      client names no install command. Set install for the stack client in emrys.toml.\nThe records\nok    1 record(s) in docs/records/engine\nok    a record in docs/records/engine gives the form of a feature id and of a pending specification\nok    1 record(s) in docs/records/client\nok    a record in docs/records/client gives the form of a feature id and of a pending specification\nThe architecture model\nok    1 file(s) in docs/architecture\nThe gate\n      The gate is not run until the items above are complete.\n\n2 item(s) to do.",
       ))
       |> or_fail_with("two adapters that end with a fault")
     }),
@@ -131,7 +137,18 @@ pub fn tests() {
             #("e/a_test.gleam", "f"),
             #("docs/records/engine/1.md", good),
             #("docs/records/client/1.md", good),
-            #("tools/settings.env", settings <> "ENGINE_DIR=e\nCLIENT_DIR=c\n"),
+            #(
+              "emrys.toml",
+              settings
+                |> string.replace(
+                  "name = 'engine'\n",
+                  "name = 'engine'\nfolder = 'e'\n",
+                )
+                |> string.replace(
+                  "name = 'client'\n",
+                  "name = 'client'\nfolder = 'c'\n",
+                ),
+            ),
             #("docs/architecture/model.c4", "model {}"),
           ],
           Ok(""),
@@ -160,13 +177,13 @@ pub fn tests() {
       |> or_fail_with("Windows line endings")
     }),
     it("a command in the settings with no value", fn() {
-      emrys_settings.command(emrys_settings.parse("GATE=\n"), "GATE")
+      emrys_settings.gate(emrys_settings.parse(""))
       |> should
       |> be_equal([])
       |> or_fail_with("a command in the settings with no value")
     }),
     it("a command in the settings, with quotes", fn() {
-      emrys_settings.command(emrys_settings.parse("GATE=\"a  b\"\n"), "GATE")
+      emrys_settings.gate(emrys_settings.parse("gate = 'a  b'\n"))
       |> should
       |> be_equal(["a", "b"])
       |> or_fail_with("a command in the settings, with quotes")

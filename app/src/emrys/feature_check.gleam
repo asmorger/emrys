@@ -43,7 +43,7 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
           "feature verify for \""
           <> id
           <> "\": no adapters in "
-          <> settings.file(settings.read(files))
+          <> settings.path
           <> ".",
         )),
       ])

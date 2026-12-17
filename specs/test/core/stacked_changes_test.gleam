@@ -21,9 +21,9 @@ pub fn tests() {
     "A brief that starts on the brief before it",
     feature("stacked-changes", [
       it(
-        "brief advance z --by D, with PULL_REQUESTS=yes, on impl/y where the brief y of the queue y, z is closed and main still has it: \"note  y is closed on impl/y, and main does not have it yet. z builds on impl/y.\", \"ok    created the branch impl/z from impl/y\", then the step of z with \"next    Write code until the specifications pass.\"",
+        "brief advance z --by D, with pull_requests = true, on impl/y where the brief y of the queue y, z is closed and main still has it: \"note  y is closed on impl/y, and main does not have it yet. z builds on impl/y.\", \"ok    created the branch impl/z from impl/y\", then the step of z with \"next    Write code until the specifications pass.\"",
         fn() {
-          start("yes", [], [
+          start("true", [], [
             closed_on_its_branch("y"),
             #("checkout -q -b impl/z impl/y", Ok("")),
           ])
@@ -36,10 +36,10 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by D, with PULL_REQUESTS=yes, when impl/y still has the brief y: \"note  z waits in the queue of the feature \"a\", after y. When y is closed and merged: emrys brief advance z --by <developer>\", and creates no branch, as today",
+        "brief advance z --by D, with pull_requests = true, when impl/y still has the brief y: \"note  z waits in the queue of the feature \"a\", after y. When y is closed and merged: emrys brief advance z --by <developer>\", and creates no branch, as today",
         fn() {
           // git has no answer for a new branch: a try stops this test.
-          start("yes", [#("docs/briefs/y.md", specified)], [
+          start("true", [#("docs/briefs/y.md", specified)], [
             #("cat-file -e impl/y:./docs/briefs/y.md", Ok("")),
           ])
           |> should
@@ -51,17 +51,17 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by D, with PULL_REQUESTS=no, on impl/y where the brief y is closed: the note \"z waits in the queue of the feature \"a\", after y.\", and creates no branch",
+        "brief advance z --by D, with pull_requests = false, on impl/y where the brief y is closed: the note \"z waits in the queue of the feature \"a\", after y.\", and creates no branch",
         fn() {
           // git has no answer for a file of impl/y, or for a new branch.
-          start("no", [], [])
+          start("false", [], [])
           |> should
           |> be_equal(Answer(waits <> step_of_z))
           |> or_fail_with("without pull requests, nothing waits for a merge")
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes, on impl/z where the brief z is closed, when main still has the brief y: \"next    Open the implementation pull request for the branch impl/z, with the base impl/y: main does not have impl/y yet. The architect or the lead developer approves it.\"",
+        "brief advance z --by A, with pull_requests = true, on impl/z where the brief z is closed, when main still has the brief y: \"next    Open the implementation pull request for the branch impl/z, with the base impl/y: main does not have impl/y yet. The architect or the lead developer approves it.\"",
         fn() {
           approve("docs/briefs/y.md\ndocs/briefs/z.md\n", [
             #("show main:./docs/briefs/y.md", Ok(specified)),
@@ -76,7 +76,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes, on impl/z where the brief z is closed, when main does not have the brief y: \"next    Open the implementation pull request for the branch impl/z. The architect or the lead developer approves it.\", as today",
+        "brief advance z --by A, with pull_requests = true, on impl/z where the brief z is closed, when main does not have the brief y: \"next    Open the implementation pull request for the branch impl/z. The architect or the lead developer approves it.\", as today",
         fn() {
           approve("docs/briefs/z.md\n", [])
           |> should
@@ -87,14 +87,14 @@ pub fn tests() {
         },
       ),
       it(
-        "brief next z, with PULL_REQUESTS=yes, on main, when impl/y has the brief y closed: the step with \"next    Write code until the specifications pass.\", and no line \"Wait for the brief y\"",
+        "brief next z, with pull_requests = true, on main, when impl/y has the brief y closed: the step with \"next    Write code until the specifications pass.\", and no line \"Wait for the brief y\"",
         fn() {
           cli.run(
             ["brief", "next", "z"],
             files_and_git(
               [
                 #("docs/feature-map.yml", map),
-                #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+                #("emrys.toml", "pull_requests = true\n"),
                 #("docs/briefs/y.md", specified),
                 #("docs/briefs/z.md", specified),
               ],
@@ -116,7 +116,7 @@ pub fn tests() {
 }
 
 /// `emrys brief advance z --by D` on impl/y, with this answer of the setting
-/// PULL_REQUESTS. The folder has the brief z, and these other briefs. Main
+/// pull_requests. The folder has the brief z, and these other briefs. Main
 /// has the briefs y and z of the queue y, z. git answers these words first.
 fn start(
   pull_requests: String,
@@ -128,7 +128,7 @@ fn start(
     files_and_git(
       [
         #("docs/feature-map.yml", map),
-        #("tools/settings.env", "PULL_REQUESTS=" <> pull_requests <> "\n"),
+        #("emrys.toml", "pull_requests = " <> pull_requests <> "\n"),
         #("docs/briefs/z.md", specified),
         ..briefs
       ],
@@ -146,7 +146,7 @@ fn start(
   )
 }
 
-/// `emrys brief advance z --by A` on impl/z, with PULL_REQUESTS=yes, where
+/// `emrys brief advance z --by A` on impl/z, with pull_requests = true, where
 /// the brief z is closed. Main has these briefs.
 fn approve(
   briefs_of_main: String,
@@ -157,7 +157,7 @@ fn approve(
     files_and_git(
       [
         #("docs/feature-map.yml", map),
-        #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+        #("emrys.toml", "pull_requests = true\n"),
       ],
       list.append(answers, [
         #("rev-parse --is-inside-work-tree", Ok("true\n")),

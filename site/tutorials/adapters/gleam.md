@@ -156,15 +156,20 @@ a failed specification is an answer, not a fault of the adapter.
 
 ## 5. The settings
 
-```sh
-ENGINE_DIR=specs/test/core
-CLIENT_DIR=specs/test/command
-ENGINE_SPEC_FILES='*_test.gleam'
-CLIENT_SPEC_FILES='*_test.gleam'
-ENGINE_FEATURE_ID='feature("{id}"'
-CLIENT_FEATURE_ID='feature("{id}"'
-ENGINE_ADAPTER='node tools/adapters/emrys.mjs engine'
-CLIENT_ADAPTER='node tools/adapters/emrys.mjs client'
+```toml
+[[stacks]]
+name = "engine"
+folder = "specs/test/core"
+spec_files = "*_test.gleam"
+feature_id = 'feature("{id}"'
+adapter = "node tools/adapters/emrys.mjs engine"
+
+[[stacks]]
+name = "client"
+folder = "specs/test/command"
+spec_files = "*_test.gleam"
+feature_id = 'feature("{id}"'
+adapter = "node tools/adapters/emrys.mjs client"
 ```
 
 ## 6. Check it

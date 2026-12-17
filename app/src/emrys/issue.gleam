@@ -18,7 +18,7 @@ pub type Create {
   NotPossible
 }
 
-/// The create, from the ticket system and the setting CREATE_TICKETS.
+/// The create, from the ticket system and the setting create_tickets.
 pub fn create(system: System, asked: Bool) -> Create {
   case asked, system {
     False, _ -> NoCreate
@@ -31,14 +31,14 @@ pub fn create(system: System, asked: Bool) -> Create {
 /// of the settings.
 pub fn not_possible(file: String) -> String {
   file
-  <> ": CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues."
+  <> ": create_tickets is true, but emrys creates a ticket only with ticket_system = \"github-issues\"."
 }
 
 /// The fault of `emrys check` for a first status with no create, in the
 /// file of the settings.
 pub fn status_with_no_create(file: String) -> String {
   file
-  <> ": FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes."
+  <> ": first_ticket_status has a value, but emrys sets a status only on a ticket that it creates. Set create_tickets = true."
 }
 
 /// The title of the issue: the title of the brief, from its first line

@@ -3,7 +3,7 @@
 You are an agent. emrys wrote the adapter of the stack @@stack@@, its record and one example
 specification. Create the specification project that they need. Do not change
 `tools/adapters/@@stack@@.cs`, and do not change the settings of @@stack@@ in
-`tools/settings.env`.
+`emrys.toml`.
 
 Read `docs/records/@@stack@@/0001-bobcat-specifications.md` first. It says how a
 specification carries its feature id, and how a pending specification is written.

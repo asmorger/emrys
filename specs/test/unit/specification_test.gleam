@@ -1,7 +1,6 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cli
-import emrys/settings
 import emrys/specification
 import support/files.{files}
 
@@ -108,66 +107,6 @@ pub fn tests() {
       |> should
       |> be_equal(True)
       |> or_fail_with("ab and the pattern **b")
-    }),
-    it("a value", fn() {
-      settings.value(settings.parse("A=x"), "A")
-      |> should
-      |> be_equal(Ok("x"))
-      |> or_fail_with("a value")
-    }),
-    it("an absent value", fn() {
-      settings.value(settings.parse("A=x"), "B")
-      |> should
-      |> be_equal(Error(Nil))
-      |> or_fail_with("an absent value")
-    }),
-    it("single quotes", fn() {
-      settings.value(settings.parse("A='x y'"), "A")
-      |> should
-      |> be_equal(Ok("x y"))
-      |> or_fail_with("single quotes")
-    }),
-    it("double quotes", fn() {
-      settings.value(settings.parse("A=\"x\""), "A")
-      |> should
-      |> be_equal(Ok("x"))
-      |> or_fail_with("double quotes")
-    }),
-    it("one quote stays", fn() {
-      settings.value(settings.parse("A='"), "A")
-      |> should
-      |> be_equal(Ok("'"))
-      |> or_fail_with("one quote stays")
-    }),
-    it("quotes that differ stay", fn() {
-      settings.value(settings.parse("A='x\""), "A")
-      |> should
-      |> be_equal(Ok("'x\""))
-      |> or_fail_with("quotes that differ stay")
-    }),
-    it("an equals sign in the value", fn() {
-      settings.value(settings.parse("A=b=c"), "A")
-      |> should
-      |> be_equal(Ok("b=c"))
-      |> or_fail_with("an equals sign in the value")
-    }),
-    it("an empty value", fn() {
-      settings.value(settings.parse("A="), "A")
-      |> should
-      |> be_equal(Ok(""))
-      |> or_fail_with("an empty value")
-    }),
-    it("the last value", fn() {
-      settings.value(settings.parse("A=x\nA=y"), "A")
-      |> should
-      |> be_equal(Ok("y"))
-      |> or_fail_with("the last value")
-    }),
-    it("a comment", fn() {
-      settings.value(settings.parse("# A=x"), "A")
-      |> should
-      |> be_equal(Error(Nil))
-      |> or_fail_with("a comment")
     }),
     it("node_modules is left out", fn() {
       specification.files(

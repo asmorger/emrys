@@ -32,7 +32,7 @@ export async function actions(built, decision, pullRequests) {
   let head = s.head;
   const files = new Map([
     ["docs/feature-map.yml", map],
-    ["tools/settings.env", `PULL_REQUESTS=${pullRequests ? "yes" : "no"}\n`],
+    ["emrys.toml", `pull_requests = ${pullRequests}\n`],
   ]);
   if (s.status) files.set("docs/briefs/x.md", brief(s.status));
   const git = (words) => {

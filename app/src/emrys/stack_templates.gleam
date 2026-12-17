@@ -2,7 +2,6 @@
 //// `emrys stack new` writes, and the block of its settings. Only the files of
 //// a template know its test tool: the core knows its name.
 
-import emrys/stacks
 import emrys/template_texts
 import gleam/list
 import gleam/string
@@ -41,7 +40,7 @@ pub fn tool(template: Template) -> String {
 }
 
 /// The name of the file of the settings in the folder of a template.
-const settings_file = "settings.env"
+const settings_file = "settings.toml"
 
 /// The name of the file of the prompt, after the name of the stack.
 pub fn prompt(stack: String) -> String {
@@ -65,7 +64,7 @@ pub fn files(
   })
 }
 
-/// The block of the settings of the stack, with no STACKS line.
+/// The table of the stack in the settings, below its notes.
 pub fn settings(template: Template, stack: String) -> String {
   case list.key_find(texts(template), settings_file) {
     Ok(text) -> for_stack(text, stack)
@@ -81,11 +80,10 @@ fn texts(template: Template) -> List(#(String, String)) {
   }
 }
 
-/// A text of a template for a stack: its name, the names of its settings,
-/// and its name as a Gleam module.
+/// A text of a template for a stack: its name, and its
+/// name as a Gleam module.
 fn for_stack(text: String, stack: String) -> String {
   text
-  |> string.replace("@@STACK@@_", stacks.setting(stack, ""))
   |> string.replace("@@module@@", string.replace(stack, "-", "_"))
   |> string.replace("@@stack@@", stack)
 }

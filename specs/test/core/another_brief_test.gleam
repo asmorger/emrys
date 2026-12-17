@@ -99,7 +99,7 @@ pub fn tests() {
 }
 
 /// What `emrys brief advance x --by P` answers on main for the draft x,
-/// with these more arguments. PULL_REQUESTS=yes: nothing merges. The folder
+/// with these more arguments. pull_requests = true: nothing merges. The folder
 /// shows these paths as changed, and git has these answers for the commits.
 fn decide(
   more: List(String),
@@ -116,8 +116,8 @@ fn decide(
           [
             #("docs/feature-map.yml", "features: []\n"),
             #(
-              "tools/settings.env",
-              "ENGINE_ADAPTER=adapter\nPULL_REQUESTS=yes\n",
+              "emrys.toml",
+              "pull_requests = true\n\n[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
             ),
             #("docs/briefs/x.md", brief),
             #("docs/briefs/y.md", brief),

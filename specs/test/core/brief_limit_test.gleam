@@ -9,16 +9,16 @@ import support/files.{files, files_and_git, files_changed} as _
 import support/spec.{feature}
 
 const above =
-  "docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts."
+  "docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts."
 
 pub fn tests() {
   describe(
     "A limit for the briefs of the folder",
     feature("briefs-at-their-turn", [
       it(
-        "check, with BRIEF_LIMIT=2, when the folder has the specified briefs a and b and the draft c: \"FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\"",
+        "check, with brief_limit = 2, when the folder has the specified briefs a and b and the draft c: \"FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts.\"",
         fn() {
-          cli.run(["check"], files(folder("BRIEF_LIMIT=2\n", "draft")))
+          cli.run(["check"], files(folder("brief_limit = 2\n", "draft")))
           |> lines_about_the_limit
           |> should
           |> be_equal(#(1, ["FAIL  " <> above]))
@@ -26,11 +26,11 @@ pub fn tests() {
         },
       ),
       it(
-        "check --changed, with BRIEF_LIMIT=2, when the folder has the specified briefs a and b and the draft c, and git shows no brief as changed: \"warn  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\", and no fault",
+        "check --changed, with brief_limit = 2, when the folder has the specified briefs a and b and the draft c, and git shows no brief as changed: \"warn  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts.\", and no fault",
         fn() {
           cli.run(
             ["check", "--changed"],
-            files_changed(folder("BRIEF_LIMIT=2\n", "draft"), []),
+            files_changed(folder("brief_limit = 2\n", "draft"), []),
           )
           |> lines_about_the_limit
           |> should
@@ -39,7 +39,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance c --by P, with BRIEF_LIMIT=2, for the draft c when the folder has the specified briefs a and b: the fault \"docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\", then \"FAIL  The checks fail, so nothing was committed and the status is \"draft\" again. Correct the faults, then run this command again.\"",
+        "brief advance c --by P, with brief_limit = 2, for the draft c when the folder has the specified briefs a and b: the fault \"docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (emrys.toml). Close a brief before this one starts.\", then \"FAIL  The checks fail, so nothing was committed and the status is \"draft\" again. Correct the faults, then run this command again.\"",
         fn() {
           // The files take no write, and git has no answer for a commit:
           // each of them stops this test.
@@ -47,7 +47,7 @@ pub fn tests() {
             cli.run(
               ["brief", "advance", "c", "--by", "P"],
               Files(
-                ..files_and_git(folder("BRIEF_LIMIT=2\n", "draft"), [
+                ..files_and_git(folder("brief_limit = 2\n", "draft"), [
                   #("rev-parse --is-inside-work-tree", Ok("true\n")),
                   #("rev-parse --verify -q main", Ok("abc\n")),
                   #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
@@ -69,24 +69,24 @@ pub fn tests() {
         },
       ),
       it(
-        "check, with BRIEF_LIMIT=2, when the folder has the specified briefs a, b and c: \"warn  docs/briefs: The folder has 3 briefs. The limit is 2 (tools/settings.env).\", and no fault",
+        "check, with brief_limit = 2, when the folder has the specified briefs a, b and c: \"warn  docs/briefs: The folder has 3 briefs. The limit is 2 (emrys.toml).\", and no fault",
         fn() {
-          cli.run(["check"], files(folder("BRIEF_LIMIT=2\n", "specified")))
+          cli.run(["check"], files(folder("brief_limit = 2\n", "specified")))
           |> lines_about_the_limit
           |> should
           |> be_equal(
             #(0, [
-              "warn  docs/briefs: The folder has 3 briefs. The limit is 2 (tools/settings.env).",
+              "warn  docs/briefs: The folder has 3 briefs. The limit is 2 (emrys.toml).",
             ]),
           )
           |> or_fail_with("no brief starts, so nothing stops")
         },
       ),
       it(
-        "check, when the folder has the specified briefs a and b and the draft c: has no line about a limit with BRIEF_LIMIT=3, and none with no BRIEF_LIMIT in the settings, as today",
+        "check, when the folder has the specified briefs a and b and the draft c: has no line about a limit with brief_limit = 3, and none with no brief_limit in the settings, as today",
         fn() {
           [
-            cli.run(["check"], files(folder("BRIEF_LIMIT=3\n", "draft"))),
+            cli.run(["check"], files(folder("brief_limit = 3\n", "draft"))),
             cli.run(["check"], files(folder("", "draft"))),
           ]
           |> list.map(lines_about_the_limit)
@@ -134,7 +134,7 @@ fn folder(settings: String, status_of_c: String) -> List(#(String, String)) {
   }
   [
     #("docs/feature-map.yml", "features: []\n"),
-    #("tools/settings.env", settings),
+    #("emrys.toml", settings),
     brief("a", "specified"),
     brief("b", "specified"),
     brief("c", status_of_c),

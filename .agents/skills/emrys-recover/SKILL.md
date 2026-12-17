@@ -64,8 +64,8 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    the code does now, in the words of the domain, with its values.
 6. Give each sentence its evidence: the test that checks it now, or
    "no test". Name the file and the line of the code.
-7. If the note has more sentences than `PO_LOAD_LIMIT` in
-   `tools/settings.env`, propose a smaller part to the person.
+7. If the note has more sentences than `po_load_limit` in
+   `emrys.toml`, propose a smaller part to the person.
 8. Run `emrys check`. Correct each fault of the note.
 
 ## Stop

@@ -32,12 +32,17 @@ pub fn tests() {
         },
       ),
       it(
-        "brief drop x --by P --reason \"Too costly\", with TICKET_SYSTEM=github-issues, for a brief with the line \"Ticket: #12\": the step names the command gh issue close 12 --reason \"not planned\", and emrys does not start gh",
+        "brief drop x --by P --reason \"Too costly\", with ticket_system = \"github-issues\", for a brief with the line \"Ticket: #12\": the step names the command gh issue close 12 --reason \"not planned\", and emrys does not start gh",
         fn() {
           // No program has an answer: a start of gh stops this test.
-          drop("TICKET_SYSTEM=github-issues\n", "proposed", "Ticket: #12\n", [
-            dropped("Refs #12\n\n"),
-          ])
+          drop(
+            "ticket_system = 'github-issues'\n",
+            "proposed",
+            "Ticket: #12\n",
+            [
+              dropped("Refs #12\n\n"),
+            ],
+          )
           |> should
           |> be_equal(Answer(
             deleted
@@ -49,9 +54,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief drop x --by P --reason \"Too costly\", with PULL_REQUESTS=yes: the step says \"Close the planning pull request of plan/x, if there is one, with no merge.\"",
+        "brief drop x --by P --reason \"Too costly\", with pull_requests = true: the step says \"Close the planning pull request of plan/x, if there is one, with no merge.\"",
         fn() {
-          drop("PULL_REQUESTS=yes\n", "specified", "", [dropped("")])
+          drop("pull_requests = true\n", "specified", "", [dropped("")])
           |> should
           |> be_equal(Answer(
             deleted
@@ -63,9 +68,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief drop x --by P --reason \"Too costly\", with HAND_OFF=yes and the remote origin: after the commit, \"ok    pushed plan/x to origin\"",
+        "brief drop x --by P --reason \"Too costly\", with hand_off = true and the remote origin: after the commit, \"ok    pushed plan/x to origin\"",
         fn() {
-          drop("HAND_OFF=yes\n", "proposed", "", [
+          drop("hand_off = true\n", "proposed", "", [
             dropped(""),
             #("config --get branch.main.remote", Ok("origin\n")),
             #("push -q origin plan/x", Ok("")),
@@ -161,7 +166,7 @@ fn drop(
           "docs/feature-map.yml",
           "features:\n  - id: a\n    name: A\n    horizon: now\n",
         ),
-        #("tools/settings.env", settings),
+        #("emrys.toml", settings),
         #(
           "docs/briefs/x.md",
           "# Brief: x\n\nStatus: " <> status <> "\nFeature: a\n" <> lines,

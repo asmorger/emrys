@@ -8,4 +8,4 @@ site is built, so they cannot drift from the code.
 - [Features](./features/): the specifications of each feature, as the
   Product Owner reads them, from `emrys spec list <feature>`.
 - [Settings](./settings): the settings that emrys reads, from
-  `tools/settings.env`.
+  `emrys.toml`.

@@ -130,7 +130,7 @@ Each `todo` line names one item. In short, a repository has:
 - **The templates** of a brief, a record, a finding, a discovery note,
   a cycle report and the two foundation checklists, in `templates/`.
   `emrys init` writes them.
-- **The settings**, `tools/settings.env`: the stacks, where their
+- **The settings**, `emrys.toml`: the stacks, where their
   specifications are, and the command of each test adapter. `emrys init`
   writes each setting with no value, and explains it. See
   [Settings](/reference/settings).

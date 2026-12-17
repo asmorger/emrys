@@ -80,7 +80,7 @@ says so. See [the process](./process#the-fast-forward).
 ## The hand-off
 
 A Product Owner and a developer often work on two computers. With
-`HAND_OFF=yes` in `tools/settings.env`, `emrys brief advance` pushes each
+`hand_off = true` in `emrys.toml`, `emrys brief advance` pushes each
 branch that a decision changed to the remote of main. A brief that the
 Product Owner proposes is then on the remote, and the agent says that the
 developers can see it. On another computer, `emrys brief next <name>`

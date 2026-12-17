@@ -35,14 +35,16 @@ belongs to the team, and emrys does not update it. The architect accepts this re
 ",
   ),
   #(
-    "settings.env",
+    "settings.toml",
     "# The stack @@stack@@: Bobcat specifications on xUnit v3, from the template bobcat of emrys. Its
 # record is in docs/records/@@stack@@, and tools/adapters/@@stack@@.md says how to create its project.
-@@STACK@@_DIR='specs/@@stack@@'
-@@STACK@@_SPEC_FILES='*Specs.cs'
-@@STACK@@_FEATURE_ID='Trait(\"feature\", \"{id}\")'
-@@STACK@@_ADAPTER='dotnet run tools/adapters/@@stack@@.cs --'
-@@STACK@@_INSTALL='dotnet run tools/adapters/@@stack@@.cs -- install'
+[[stacks]]
+name = '@@stack@@'
+folder = 'specs/@@stack@@'
+spec_files = '*Specs.cs'
+feature_id = 'Trait(\"feature\", \"{id}\")'
+adapter = 'dotnet run tools/adapters/@@stack@@.cs --'
+install = 'dotnet run tools/adapters/@@stack@@.cs -- install'
 ",
   ),
   #(
@@ -217,7 +219,7 @@ record Spec(string Result, string Sentence, string Group, int Line);
 You are an agent. emrys wrote the adapter of the stack @@stack@@, its record and one example
 specification. Create the specification project that they need. Do not change
 `tools/adapters/@@stack@@.cs`, and do not change the settings of @@stack@@ in
-`tools/settings.env`.
+`emrys.toml`.
 
 Read `docs/records/@@stack@@/0001-bobcat-specifications.md` first. It says how a
 specification carries its feature id, and how a pending specification is written.
@@ -322,15 +324,17 @@ accepts this record.
 ",
   ),
   #(
-    "settings.env",
+    "settings.toml",
     "# The stack @@stack@@: Serenity/JS specifications on Playwright Test, from the template serenity-js of
 # emrys. Its record is in docs/records/@@stack@@, and tools/adapters/@@stack@@.md says how to create
 # its project.
-@@STACK@@_DIR='specs/@@stack@@/specifications'
-@@STACK@@_SPEC_FILES='*.spec.ts'
-@@STACK@@_FEATURE_ID=\"tag: '@{id}'\"
-@@STACK@@_ADAPTER='node tools/adapters/@@stack@@.ts'
-@@STACK@@_INSTALL='node tools/adapters/@@stack@@.ts install'
+[[stacks]]
+name = '@@stack@@'
+folder = 'specs/@@stack@@/specifications'
+spec_files = '*.spec.ts'
+feature_id = \"tag: '@{id}'\"
+adapter = 'node tools/adapters/@@stack@@.ts'
+install = 'node tools/adapters/@@stack@@.ts install'
 ",
   ),
   #(
@@ -352,7 +356,7 @@ describe('An example', { tag: '@example' }, () => {
 You are an agent. emrys wrote the adapter of the stack @@stack@@, its record and one example
 specification. Create the specification project that they need. Do not change
 `tools/adapters/@@stack@@.ts`, and do not change the settings of @@stack@@ in
-`tools/settings.env`.
+`emrys.toml`.
 
 Read `docs/records/@@stack@@/0001-serenity-js-specifications.md` first. It says how a
 specification carries its feature id, and how a pending specification is written.
@@ -593,16 +597,18 @@ record.
 ",
   ),
   #(
-    "settings.env",
+    "settings.toml",
     "# The stack @@stack@@: dream_test specifications on Erlang, from the template dream_test of emrys.
 # Its adapter is a module of the project in specs/@@stack@@, and starts there. Its record is in
 # docs/records/@@stack@@, and tools/adapters/@@stack@@.md says how to create its project.
-@@STACK@@_ROOT='specs/@@stack@@'
-@@STACK@@_DIR='specs/@@stack@@/test/specifications'
-@@STACK@@_SPEC_FILES='*_test.gleam'
-@@STACK@@_FEATURE_ID='feature(\"{id}\"'
-@@STACK@@_ADAPTER='gleam run --no-print-progress --module emrys/adapter'
-@@STACK@@_INSTALL='gleam deps download'
+[[stacks]]
+name = '@@stack@@'
+folder = 'specs/@@stack@@/test/specifications'
+spec_files = '*_test.gleam'
+feature_id = 'feature(\"{id}\"'
+adapter = 'gleam run --no-print-progress --module emrys/adapter'
+install = 'gleam deps download'
+root = 'specs/@@stack@@'
 ",
   ),
   #(
@@ -799,7 +805,7 @@ pub fn tests() {
 
 You are an agent. emrys wrote the adapter of the stack @@stack@@, its record and one example
 specification. Create the specification project that they need. Do not change the files in
-`specs/@@stack@@/test`, and do not change the settings of @@stack@@ in `tools/settings.env`.
+`specs/@@stack@@/test`, and do not change the settings of @@stack@@ in `emrys.toml`.
 
 Read `docs/records/@@stack@@/0001-dream-test-specifications.md` first. It says how a
 specification carries its feature id, and how a pending specification is written.

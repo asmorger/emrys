@@ -25,7 +25,7 @@ pub fn tests() {
     "The approval of an implementation with pull requests",
     feature("advance", [
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes, on impl/z where the brief z of the feature a is closed: makes a commit with no file on impl/z, \"Brief z: approved (decided by A)\" with the trailers \"Emrys-Event: a/z implementation-approved\", \"Emrys-Decided-By: A\" and \"Emrys-Format: 1\", then names the pull request to open, as today",
+        "brief advance z --by A, with pull_requests = true, on impl/z where the brief z of the feature a is closed: makes a commit with no file on impl/z, \"Brief z: approved (decided by A)\" with the trailers \"Emrys-Event: a/z implementation-approved\", \"Emrys-Decided-By: A\" and \"Emrys-Format: 1\", then names the pull request to open, as today",
         fn() {
           approve("", "", [commit(""), last("close z")])
           |> should
@@ -34,11 +34,11 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and TICKET_SYSTEM=github-issues, on impl/z where the brief of main has the line \"Ticket: #12\": the message of the approval has the paragraph \"Refs #12\" before the trailers, and no \"Closes\"",
+        "brief advance z --by A, with pull_requests = true and ticket_system = \"github-issues\", on impl/z where the brief of main has the line \"Ticket: #12\": the message of the approval has the paragraph \"Refs #12\" before the trailers, and no \"Closes\"",
         fn() {
           // git has an answer only for a message with "Refs #12".
           let assert Answer(shown) =
-            approve("TICKET_SYSTEM=github-issues\n", "Ticket: #12\n", [
+            approve("ticket_system = 'github-issues'\n", "Ticket: #12\n", [
               commit("Refs #12\n\n"),
               last("close z"),
             ])
@@ -49,9 +49,9 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and HAND_OFF=yes and the remote origin, on impl/z where the brief z is closed: after the commit of the approval, \"ok    pushed impl/z to origin\"",
+        "brief advance z --by A, with pull_requests = true and hand_off = true and the remote origin, on impl/z where the brief z is closed: after the commit of the approval, \"ok    pushed impl/z to origin\"",
         fn() {
-          approve("HAND_OFF=yes\n", "", [
+          approve("hand_off = true\n", "", [
             commit(""),
             last("close z"),
             #("config --get branch.main.remote", Ok("origin\n")),
@@ -65,7 +65,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes and no HAND_OFF, on impl/z where the brief z is closed: \"note  Push impl/z before a person merges the pull request: its last commit is the approval.\"",
+        "brief advance z --by A, with pull_requests = true and no hand_off, on impl/z where the brief z is closed: \"note  Push impl/z before a person merges the pull request: its last commit is the approval.\"",
         fn() {
           let assert Answer(shown) =
             approve("", "", [commit(""), last("close z")])
@@ -77,7 +77,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A a second time, with PULL_REQUESTS=yes, when the last commit of impl/z is the approval of z: makes no second commit, and names the pull request again",
+        "brief advance z --by A a second time, with pull_requests = true, when the last commit of impl/z is the approval of z: makes no second commit, and names the pull request again",
         fn() {
           // git has no answer for a commit: a second one stops this test.
           approve("", "", [
@@ -91,7 +91,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=yes, when git refuses the commit of the approval: \"FAIL  The approval was not recorded: the commit failed.\" with exit code 1, and names no pull request",
+        "brief advance z --by A, with pull_requests = true, when git refuses the commit of the approval: \"FAIL  The approval was not recorded: the commit failed.\" with exit code 1, and names no pull request",
         fn() {
           let #(words, _) = commit("")
           let assert Report(shown) =
@@ -127,7 +127,7 @@ fn last(message: String) -> #(String, Result(String, String)) {
   #("log -1 --format=%B", Ok(message))
 }
 
-/// `emrys brief advance z --by A` on impl/z, with PULL_REQUESTS=yes and
+/// `emrys brief advance z --by A` on impl/z, with pull_requests = true and
 /// these settings, where the brief z is closed. The brief of main has these
 /// lines after its feature.
 fn approve(
@@ -140,7 +140,7 @@ fn approve(
     files_and_git(
       [
         #("docs/feature-map.yml", map),
-        #("tools/settings.env", "PULL_REQUESTS=yes\n" <> settings),
+        #("emrys.toml", "pull_requests = true\n" <> settings),
       ],
       list.append(answers, [
         #("rev-parse --is-inside-work-tree", Ok("true\n")),

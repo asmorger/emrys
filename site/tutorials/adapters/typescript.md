@@ -170,11 +170,13 @@ files in `client/src`, are not specifications.
 
 ## 5. The settings
 
-```sh
-CLIENT_DIR=client/spec
-CLIENT_SPEC_FILES='*.spec.ts'
-CLIENT_FEATURE_ID="'@{id}'"
-CLIENT_ADAPTER='bash tools/adapters/client'
+```toml
+[[stacks]]
+name = "client"
+folder = "client/spec"
+spec_files = "*.spec.ts"
+feature_id = "'@{id}'"
+adapter = "bash tools/adapters/client"
 ```
 
 emrys looks for the text `'@checklist-progress'` in a file, with the

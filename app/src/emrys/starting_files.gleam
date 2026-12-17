@@ -1,6 +1,5 @@
 //// The texts that emrys init writes into a new root. Written by node
-//// tools/starting-files from templates/ and tools/settings.env (engine record
-//// 0030): do not change this file, change the files and run the tool.
+//// tools/starting-files from templates/ (engine record 0030): do not change this file, change the files and run the tool.
 
 /// docs/feature-map.yml, with no feature.
 pub const map =
@@ -56,7 +55,7 @@ Opened: <YYYY-MM-DD>
 
 ## Review triggers
 <A yes calls the architect into the review. `emrys brief check` compares these lines with the table and the records.>
-- Architecture: <yes or no. Yes when the change needs a new record of a stack, in docs/records/<stack>, or changes the architecture model (`MODEL_DIR` in `tools/settings.env`). A change of the model needs a record too: the reason of the change. Write that record now, as proposed: the architect accepts it before \"specified\".>
+- Architecture: <yes or no. Yes when the change needs a new record of a stack, in docs/records/<stack>, or changes the architecture model (`model_folder` in `emrys.toml`). A change of the model needs a record too: the reason of the change. Write that record now, as proposed: the architect accepts it before \"specified\".>
 - Breaking: <yes or no. Yes when a row of \"Contract changes\" is breaking: a remove, a rename, a retype, or a new request field that cannot be absent on an endpoint that exists.>
 
 ## Contract changes
@@ -306,23 +305,27 @@ pub const report =
 </html>
 "
 
-/// tools/settings.env, with each setting and no value.
+/// emrys.toml, with each setting and no value.
 pub const settings =
-  "# Settings of the emrys commands. The team changes these values; the commands read them.
+  "# The settings of emrys. The team changes these values, and the commands read them.
+#
+# To give a setting a value, remove the \"#\" before its name, and write the value after \"=\". A
+# text is in quotes, a number is not, and a setting for yes or no is true or false. Keep each
+# setting above the first table \"[[...]]\": a line below a table belongs to that table.
 
-# The largest number of features that can have the horizon \"now\".
-# NOW_LIMIT=
+# A number: the largest number of features that can have the horizon \"now\".
+# now_limit =
 
-# The Product Owner's load of a brief: its example rows, non-goals, and open questions. Above
-# this number, \"emrys brief check\" warns and the agent proposes a split.
-# PO_LOAD_LIMIT=
+# A number: the Product Owner's load of a brief, which is its example rows, non-goals, and open
+# questions. Above it, \"emrys brief check\" warns and the agent proposes a split.
+# po_load_limit =
 
-# The largest number of briefs in the folder of the briefs. Above it, a brief that is not
-# specified cannot get a status. With no value, there is no limit.
-# BRIEF_LIMIT=
+# A number: the largest number of briefs in the folder of the briefs. Above it, a brief that is
+# not specified cannot get a status. With no value, there is no limit.
+# brief_limit =
 
-# \"yes\" when each brief must have a line \"Ticket: AB#<number>\" from the status \"proposed\".
-# REQUIRE_TICKET=
+# true when each brief must have a line \"Ticket: AB#<number>\" from the status \"proposed\".
+# require_ticket =
 
 # The ticket system of the team: \"azure-boards\" or \"github-issues\". It gives the form of a
 # ticket: \"AB#<number>\" for Azure Boards, and \"#<number>\" for GitHub Issues. With no value, it is
@@ -330,19 +333,19 @@ pub const settings =
 # the step of an implementation pull request names \"Closes\" and the ticket, and a commit of a
 # decision names \"Refs\" and the ticket. In the map, write a ticket of GitHub in quotes:
 # ticket: \"#12\".
-# TICKET_SYSTEM=
+# ticket_system =
 
-# \"yes\", with TICKET_SYSTEM=github-issues: \"emrys brief advance\" creates the issue of a brief that
-# has no line \"Ticket\", with the program gh, and writes the line \"Ticket: #<number>\" into the
+# true, with ticket_system = \"github-issues\": \"emrys brief advance\" creates the issue of a brief
+# that has no line \"Ticket\", with the program gh, and writes the line \"Ticket: #<number>\" into the
 # brief. When gh fails, the decision stays, and the next decision tries again. \"emrys ready\" then
 # checks that gh is installed and signed in. With no value, emrys does not start gh.
-# CREATE_TICKETS=
+# create_tickets =
 
-# A status of an issue of GitHub, such as 'In progress', with CREATE_TICKETS=yes: emrys sets it on
-# each issue that it creates, in the same decision. A new issue of GitHub starts at \"Backlog\".
+# A status of an issue of GitHub, such as \"In progress\", with create_tickets = true: emrys sets it
+# on each issue that it creates, in the same decision. A new issue of GitHub starts at \"Backlog\".
 # When gh does not set it, the decision stays, and emrys names the status to set by hand. The
 # status of an issue is a public preview of GitHub. With no value, emrys sets no status.
-# FIRST_TICKET_STATUS=
+# first_ticket_status =
 
 # The state that a merge gives the ticket of a brief, for a board of Azure Boards. For GitHub
 # Issues, these two settings are not read. With a value,
@@ -350,86 +353,88 @@ pub const settings =
 # merge of the pull request then moves the ticket \"Ticket: AB#12\" of the brief to that state.
 # With no value, the words are the ticket only. A start: Active and Resolved for the process
 # Agile, Committed and Done for the process Scrum.
-# PLANNING_TICKET_STATE=
-# IMPLEMENTATION_TICKET_STATE=
+# planning_ticket_state =
+# implementation_ticket_state =
 
-# The names of the trackers of the briefs, separated by spaces, for example 'ado beads'. With no
-# value, a brief has no tracker. A tracker <name> gives the command of its adapter in
-# <NAME>_TRACKER, in capitals, \"_\" for \"-\", with the rules of an adapter below. From the status
-# \"proposed\", a brief has one line \"Tracker <name>: <link>\" for each tracker. emrys adds
-# \"check <link>\" to the command when it checks the brief, and \"done <link>\" when it closes it, and
-# reads only whether the command ends with a fault. emrys writes nothing to a tracker.
-# TRACKERS=
+# The command of the gate, for \"emrys ready\". emrys starts it from the repository root with no
+# shell. A word cannot have a space in it.
+# gate =
 
-# The names of the stacks, separated by spaces. With no value, they are engine and client. A
-# stack <name> gives its settings with its name in capitals, \"_\" for \"-\": <NAME>_DIR,
-# <NAME>_SPEC_FILES, <NAME>_FEATURE_ID and <NAME>_ADAPTER, and two that it can leave out:
-# <NAME>_INSTALL, the command that installs the tools of the stack, with the rules of an
-# adapter, and <NAME>_ROOT, the folder from the repository root where emrys starts the adapter
-# and the install command, the root with no value. \"emrys stack install <name>\" runs the install
-# command, and \"emrys ready\" names it when the adapter or the gate fails. \"emrys stack new <name>
-# <template>\" writes these settings for a known test tool. Its records are in
-# docs/records/<name>, and a brief has a Stacks line for it.
-# STACKS='engine client'
-# The stack whose adapter gives the page of the tests. With no value, the first stack.
-# TESTS_STACK=engine
+# true when the briefs have a line \"Contract\" and a table \"Contract changes\". emrys does not
+# compare the table with the code yet (feature contract): with true, \"emrys brief close\" stops.
+# contract_compare =
 
-# The folder of each stack, from the repository root.
-# ENGINE_DIR=
-# CLIENT_DIR=
+# false: \"emrys brief advance\" merges the planning branch and the implementation branch into main,
+# because the word of the person is the approval. true: it stops and names the pull request to open.
+# pull_requests =
 
-# The file name pattern of a specification file in each stack. \"emrys check\" confirms that
-# each one carries a feature id of the map, and \"emrys context\" lists them by feature.
-# ENGINE_SPEC_FILES=
-# CLIENT_SPEC_FILES=
-
-# The form of the feature id in a specification file of each stack, with the mark {id} for the
-# id. With no {id}, the id follows the form. With no value, the form is feature(\"{id}\".
-# \"emrys check\" and \"emrys context\" read it. A \"(test: <name>)\" ending of a brief is checked
-# against the full page of the feature, from the engine adapter.
-# ENGINE_FEATURE_ID=
-# CLIENT_FEATURE_ID=
-
-# The command of the test adapter of each stack. emrys adds \"results <feature>\" or
-# \"render <feature> pending|all\" to it, and starts it from the repository root with no shell.
-# A word cannot have a space in it.
-# ENGINE_ADAPTER=
-# CLIENT_ADAPTER=
-
-# The command of the gate, for \"emrys ready\". The rules of the adapters apply.
-# GATE=
-
-# \"yes\" when the briefs have a line \"Contract\" and a table \"Contract changes\". emrys does not
-# compare the table with the code yet (feature contract): with \"yes\", \"emrys brief close\" stops.
-# CONTRACT_COMPARE=
-
-# \"no\": \"emrys brief advance\" merges the planning branch and the implementation branch into main,
-# because the word of the person is the approval. \"yes\": it stops and names the pull request to open.
-# PULL_REQUESTS=
-
-# \"yes\", with PULL_REQUESTS=yes: the step of a decision names a draft pull request when a planning
+# true, with pull_requests = true: the step of a decision names a draft pull request when a planning
 # starts, and when an implementation has its first commit. At \"specified\" and at the approval, the
 # step says to mark the pull request ready for review. emrys opens no pull request: a person or
-# their agent does. The branch must be on the host: HAND_OFF pushes it. Not each plan of a host
+# their agent does. The branch must be on the host: hand_off pushes it. Not each plan of a host
 # has draft pull requests. With no value, the steps name a pull request only at its end.
-# DRAFT_PULL_REQUESTS=
+# draft_pull_requests =
 
-# \"yes\": \"emrys brief advance\" pushes each branch that it committed to or merged into, to the remote
+# true: \"emrys brief advance\" pushes each branch that it committed to or merged into, to the remote
 # of main (git config branch.main.remote), so that the developers find a brief that a Product Owner
 # decided. It never forces a push. A push that fails is a warning, and the decision stays.
 # \"emrys brief next\" fetches that remote for a brief that is not in the files of the current branch.
 # With no value, emrys pushes nothing.
-# HAND_OFF=
+# hand_off =
 
 # A folder of branches for the briefs of this root, for a repository with more than one root of
-# emrys: with 'samples/demo', \"emrys brief advance\" names the branches samples/demo/plan/<name>
+# emrys: with \"samples/demo\", \"emrys brief advance\" names the branches samples/demo/plan/<name>
 # and samples/demo/impl/<name>. A \"/\" at its end is ignored. With no value, plan/<name> and
 # impl/<name>. It is a folder: no branch can have its name.
-# BRANCH_PREFIX=
+# branch_prefix =
 
 # The folder of the architecture model. \"emrys brief close\" asks for \"Architecture: yes\"
 # when a change modifies a file there.
-# MODEL_DIR=
+# model_folder =
+
+# The stack whose adapter gives the page of the tests. With no value, the first stack.
+# tests_stack =
+
+# The folders of emrys, when they are not at the root: each one is a path from the root. With no
+# value, they are docs, templates and tools.
+# [paths]
+# docs =
+# templates =
+# tools =
+
+# One table for each stack, in their order. With no table, the stacks are engine and client. The
+# records of a stack are in docs/records/<name>, and a brief has a Stacks line for it. \"emrys stack
+# new <name> <template>\" writes the table for a known test tool.
+#
+# folder: the folder of the specification files, from the repository root.
+# spec_files: the file name pattern of a specification file. \"emrys check\" confirms that each one
+#   carries a feature id of the map, and \"emrys context\" lists them by feature.
+# feature_id: the form of the feature id in a specification file, with the mark {id} for the id.
+#   With no {id}, the id follows the form. With no value, the form is feature(\"{id}\".
+# adapter: the command of the test adapter. emrys adds \"results <feature>\" or \"render <feature>
+#   pending|all\" to it, and starts it from the repository root with no shell. A word cannot have a
+#   space in it. A \"(test: <name>)\" ending of a brief is checked against its full page.
+# install: the command that installs the tools of the stack, with the rules of the adapter.
+#   \"emrys stack install <name>\" runs it, and \"emrys ready\" names it when the adapter or the gate
+#   fails. A stack can leave it out.
+# root: the folder from the repository root where emrys starts the adapter and the install command.
+#   With no value, the repository root.
+# [[stacks]]
+# name =
+# folder =
+# spec_files =
+# feature_id =
+# adapter =
+# install =
+# root =
+
+# One table for each tracker of the briefs, such as beads. With no table, a brief has no tracker.
+# From the status \"proposed\", a brief has one line \"Tracker <name>: <link>\" for each tracker. emrys
+# adds \"check <link>\" to the command when it checks the brief, and \"done <link>\" when it closes it,
+# and reads only whether the command ends with a fault. emrys writes nothing to a tracker.
+# [[trackers]]
+# name =
+# command =
 "
 
 /// AGENTS.md, which names the instructions that emrys prints.

@@ -13,6 +13,7 @@ import emrys/stacks
 import emrys/trackers.{Command, NoCommand, Tracker}
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/result
 import gleam/string
 import support/ready.{with_programs}
 import support/spec.{feature}
@@ -25,7 +26,7 @@ pub fn tests() {
     "the settings of emrys.toml",
     feature("base-folder", [
       it("each setting with one name has the meaning of its old name", fn() {
-        let env = settings.parse_toml(all_plain)
+        let env = settings.parse(all_plain)
         #(
           #(
             settings.now_limit(env),
@@ -56,25 +57,21 @@ pub fn tests() {
         ))
         |> or_fail_with("each name of record 0045 should be read")
       }),
-      it(
-        "an empty file gives the defaults, as an empty tools/settings.env",
-        fn() {
-          let env = settings.parse_toml("")
-          #(
-            settings.now_limit(env),
-            settings.pull_requests(env),
-            settings.stack_names(env),
-            stacks.names(env),
-            trackers.all(env),
-            settings.file(env),
-          )
-          |> should
-          |> be_equal(#(3, False, None, ["engine", "client"], [], "emrys.toml"))
-          |> or_fail_with("no setting should be the default")
-        },
-      ),
+      it("an empty file gives the defaults", fn() {
+        let env = settings.parse("")
+        #(
+          settings.now_limit(env),
+          settings.pull_requests(env),
+          settings.stack_names(env),
+          stacks.names(env),
+          trackers.all(env),
+        )
+        |> should
+        |> be_equal(#(3, False, None, ["engine", "client"], []))
+        |> or_fail_with("no setting should be the default")
+      }),
       it("false is the same as no value", fn() {
-        settings.parse_toml("pull_requests = false\nhand_off = false\n")
+        settings.parse("pull_requests = false\nhand_off = false\n")
         |> fn(env) { #(settings.pull_requests(env), settings.hand_off(env)) }
         |> should
         |> be_equal(#(False, False))
@@ -82,7 +79,7 @@ pub fn tests() {
       }),
       it("the stacks are the tables, in the order of the file", fn() {
         let env =
-          settings.parse_toml(
+          settings.parse(
             "[[stacks]]\nname = \"web-app\"\nfolder = \"web/specs\"\nspec_files = \"*.spec.ts\"\nfeature_id = \"tag: '@{id}'\"\nadapter = \"node web.ts\"\ninstall = \"npm ci\"\nroot = \"web\"\n\n[[stacks]]\nname = \"api\"\n",
           )
         stacks.all(env)
@@ -110,34 +107,23 @@ pub fn tests() {
         |> or_fail_with("each table should be a stack, the first one first")
       }),
       it(
-        "a stack \"model\" and model_folder are two settings, and the old name of a stack is not read",
+        "a stack \"model\" and model_folder are two settings, which do not meet",
         fn() {
           let env =
-            settings.parse_toml(
+            settings.parse(
               "model_folder = \"docs/architecture\"\n\n[[stacks]]\nname = \"model\"\nfolder = \"specs/model\"\n",
             )
           #(
             settings.model_folder(env),
             settings.of_stack(env, "model", settings.Folder),
-            settings.value(env, "MODEL_ADAPTER"),
           )
           |> should
-          |> be_equal(#(Ok("docs/architecture"), Ok("specs/model"), Error(Nil)))
+          |> be_equal(#(Ok("docs/architecture"), Ok("specs/model")))
           |> or_fail_with("the two settings should not meet")
         },
       ),
-      it("in tools/settings.env, a stack \"model\" still reads MODEL_DIR", fn() {
-        let env = settings.parse("STACKS=model\nMODEL_DIR=specs/model\n")
-        #(
-          settings.model_folder(env),
-          settings.of_stack(env, "model", settings.Folder),
-        )
-        |> should
-        |> be_equal(#(Ok("specs/model"), Ok("specs/model")))
-        |> or_fail_with("the old file should stay as it was")
-      }),
       it("the trackers are the tables, with and with no command", fn() {
-        trackers.all(settings.parse_toml(
+        trackers.all(settings.parse(
           "[[trackers]]\nname = \"ado\"\ncommand = \"ado-adapter  x\"\n\n[[trackers]]\nname = \"beads\"\n",
         ))
         |> should
@@ -150,39 +136,31 @@ pub fn tests() {
         ])
         |> or_fail_with("each table should be a tracker")
       }),
-      it("a line of emrys names a setting in the words of its file", fn() {
-        let toml = settings.parse_toml("")
-        let env = settings.parse("")
+      it("a line of emrys names a setting in the words of emrys.toml", fn() {
         [
-          settings.lacks(toml, settings.Gate),
-          settings.lacks(env, settings.Gate),
-          settings.named(toml, settings.ModelFolder),
-          settings.named(env, settings.ModelFolder),
-          settings.named(toml, settings.OfStack("web-app", settings.Install)),
-          settings.named(env, settings.OfStack("web-app", settings.Install)),
-          settings.lacks(env, settings.OfTracker("beads")),
-          settings.trackers_name(toml),
-          settings.trackers_name(env),
+          settings.lacks(settings.Gate),
+          settings.named(settings.ModelFolder),
+          settings.named(settings.OfStack("web-app", settings.Install)),
+          settings.lacks(settings.OfTracker("beads")),
+          settings.trackers_name,
         ]
         |> should
         |> be_equal([
-          "emrys.toml has no gate", "tools/settings.env has no GATE",
-          "model_folder in emrys.toml", "MODEL_DIR in tools/settings.env",
+          "emrys.toml has no gate", "model_folder in emrys.toml",
           "install for the stack web-app in emrys.toml",
-          "WEB_APP_INSTALL in tools/settings.env",
-          "tools/settings.env has no BEADS_TRACKER", "[[trackers]]", "TRACKERS",
+          "emrys.toml has no command for the tracker beads", "[[trackers]]",
         ])
-        |> or_fail_with("each file should have its own words")
+        |> or_fail_with("the words of emrys.toml")
       }),
       it("a text that is not TOML gives no setting and one fault", fn() {
-        let env = settings.parse_toml("now_limit = 9\nx =\n")
+        let env = settings.parse("now_limit = 9\nx =\n")
         #(settings.faults(env), settings.is_known(env), settings.now_limit(env))
         |> should
         |> be_equal(#([NotToml], False, 3))
         |> or_fail_with("a broken file should be one fault")
       }),
       it("one name two times is not TOML", fn() {
-        settings.parse_toml("now_limit = 1\nnow_limit = 2\n")
+        settings.parse("now_limit = 1\nnow_limit = 2\n")
         |> settings.faults
         |> should
         |> be_equal([NotToml])
@@ -192,7 +170,7 @@ pub fn tests() {
         "each value of a wrong kind is a fault, and the setting keeps its default",
         fn() {
           let env =
-            settings.parse_toml(
+            settings.parse(
               "gate = 3\nnow_limit = \"three\"\npo_load_limit = 2.5\npull_requests = \"yes\"\n",
             )
           #(
@@ -217,7 +195,7 @@ pub fn tests() {
         },
       ),
       it("a name that emrys does not know is a fault, at each level", fn() {
-        settings.parse_toml(
+        settings.parse(
           "NOW_LIMIT = 3\n\n[folders]\ndocs = \"a\"\n\n[[stacks]]\nname = \"a\"\ndir = \"x\"\n\n[[trackers]]\nname = \"b\"\nadapter = \"x\"\n",
         )
         |> settings.faults
@@ -241,7 +219,7 @@ pub fn tests() {
             "[[stacks]]\nname = \"a\"\nfolder = 3\n",
             "[stacks.engine]\nfolder = \"x\"\n",
           ]
-          |> list.map(fn(text) { settings.faults(settings.parse_toml(text)) })
+          |> list.map(fn(text) { settings.faults(settings.parse(text)) })
           |> should
           |> be_equal([
             [NotTables("stacks")],
@@ -276,28 +254,31 @@ pub fn tests() {
         |> or_fail_with("the words of a fault")
       }),
       it(
-        "stack new, for each template: the new text of emrys.toml is TOML, and it gives the same stack as the new text of tools/settings.env",
+        "stack new, for each template: the new text of emrys.toml is TOML with no fault, and the stack has its folder, its adapter and its install command",
         fn() {
           [Bobcat, SerenityJs, DreamTest]
           |> list.map(fn(template) {
             let in_toml =
-              settings.parse_toml(stack_add.with_stack_in_toml(
+              settings.parse(stack_add.with_stack(
                 "now_limit = 3\n",
                 "web-app",
                 template,
               ))
-            let in_env =
-              settings.parse(stack_add.with_stack("", "web-app", template))
             #(
               settings.faults(in_toml),
               stacks.names(in_toml),
-              stacks.find(in_toml, "web-app") == stacks.find(in_env, "web-app"),
+              stacks.find(in_toml, "web-app")
+                |> result.map(fn(stack) {
+                  string.starts_with(stack.folder, "specs/web-app")
+                  && stack.adapter != []
+                  && stack.install != []
+                }),
               settings.now_limit(in_toml),
             )
           })
           |> list.unique
           |> should
-          |> be_equal([#([], ["engine", "client", "web-app"], True, 3)])
+          |> be_equal([#([], ["engine", "client", "web-app"], Ok(True), 3)])
           |> or_fail_with("the table of a template should be correct TOML")
         },
       ),
@@ -305,10 +286,10 @@ pub fn tests() {
         "stack new, when emrys.toml lists its stacks: only the new table is added, after one empty line",
         fn() {
           let before = "[[stacks]]\nname = \"go\"\n"
-          let after = stack_add.with_stack_in_toml(before, "api", Bobcat)
+          let after = stack_add.with_stack(before, "api", Bobcat)
           #(
             string.starts_with(after, before <> "\n#"),
-            stacks.names(settings.parse_toml(after)),
+            stacks.names(settings.parse(after)),
           )
           |> should
           |> be_equal(#(True, ["go", "api"]))
@@ -320,13 +301,13 @@ pub fn tests() {
           settings.stack_table("a", [
             #(settings.FeatureId, "tag: '@{id}' \\ \"x\""),
           ])
-        settings.of_stack(settings.parse_toml(text), "a", settings.FeatureId)
+        settings.of_stack(settings.parse(text), "a", settings.FeatureId)
         |> should
         |> be_equal(Ok("tag: '@{id}' \\ \"x\""))
         |> or_fail_with("the value should be read back as it was")
       }),
       it(
-        "ready, for a Product Owner, with no file of the settings: the todo line names tools/settings.env and emrys init, the file that emrys init writes",
+        "ready, for a Product Owner, with no file of the settings: the todo line names emrys.toml and emrys init, the file that emrys init writes",
         fn() {
           let assert cli.Report(text) =
             cli.run(
@@ -338,7 +319,7 @@ pub fn tests() {
             )
           string.contains(
             text,
-            "todo  tools/settings.env does not exist. A developer writes it with: emrys init\n",
+            "todo  emrys.toml does not exist. A developer writes it with: emrys init\n",
           )
           |> should
           |> be_equal(True)

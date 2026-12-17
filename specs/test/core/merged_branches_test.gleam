@@ -154,9 +154,9 @@ pub fn tests() {
         },
       ),
       it(
-        "branch prune, with BRANCH_PREFIX=team, when main has team/plan/a and plan/a in full and the brief a is closed: \"ok    deleted team/plan/a (was 1111111): main has its commits\", and no line for plan/a",
+        "branch prune, with branch_prefix = \"team\", when main has team/plan/a and plan/a in full and the brief a is closed: \"ok    deleted team/plan/a (was 1111111): main has its commits\", and no line for plan/a",
         fn() {
-          prune("BRANCH_PREFIX=team\n", [
+          prune("branch_prefix = 'team'\n", [
             merged("main\nplan/a\nteam/plan/a\n"),
             closed("a"),
             #("worktree list --porcelain", Ok("")),
@@ -221,7 +221,7 @@ fn prune(
     files_and_git(
       [
         #("docs/feature-map.yml", "features: []\n"),
-        #("tools/settings.env", settings),
+        #("emrys.toml", settings),
       ],
       [#("rev-parse --is-inside-work-tree", Ok("true\n")), ..git],
     ),

@@ -19,7 +19,7 @@ pub fn tests() {
         "brief advance x --by P, for the draft x on main with the line \"Ticket: AB#12\": git gets the message \"Brief x: proposed (decided by P)\", an empty line, \"AB#12\", an empty line, and the three trailers, and the answer is the answer of today",
         fn() {
           // git has an answer only for a commit with this message.
-          decide([], "draft", "Ticket: AB#12\n", "PULL_REQUESTS=yes\n", [
+          decide([], "draft", "Ticket: AB#12\n", "pull_requests = true\n", [
             #(
               "commit -q -m Brief x: proposed (decided by P)\n\nAB#12\n\nEmrys-Event: none/x proposed\nEmrys-Decided-By: P\nEmrys-Format: 1",
               Ok(""),
@@ -42,7 +42,7 @@ pub fn tests() {
           ]
           ["", "Ticket: 12\n"]
           |> list.map(fn(line) {
-            decide([], "draft", line, "PULL_REQUESTS=yes\n", today)
+            decide([], "draft", line, "pull_requests = true\n", today)
             |> before("\n\n")
           })
           |> should
@@ -51,7 +51,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance x --by P, with PULL_REQUESTS=no, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": the commit \"Brief x: specified (decided by P)\" and the merge \"Merge the planning of x (specified by P)\" each have the paragraph \"AB#12\" before the trailers",
+        "brief advance x --by P, with pull_requests = false, for the accepted brief x on plan/x with the line \"Ticket: AB#12\": the commit \"Brief x: specified (decided by P)\" and the merge \"Merge the planning of x (specified by P)\" each have the paragraph \"AB#12\" before the trailers",
         fn() {
           decide([], "accepted", "Ticket: AB#12\n", "", [
             #(
@@ -76,7 +76,7 @@ pub fn tests() {
         },
       ),
       it(
-        "brief advance z --by A, with PULL_REQUESTS=no, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: AB#12\": the merge \"Merge the implementation of z (approved by A)\" has the paragraph \"AB#12\" before the trailers",
+        "brief advance z --by A, with pull_requests = false, on impl/z where the brief z is closed and the brief of main has the line \"Ticket: AB#12\": the merge \"Merge the implementation of z (approved by A)\" has the paragraph \"AB#12\" before the trailers",
         fn() {
           let assert Answer(shown) =
             cli.run(
@@ -84,7 +84,7 @@ pub fn tests() {
               files_and_git(
                 [
                   #("docs/feature-map.yml", "features: []\n"),
-                  #("tools/settings.env", ""),
+                  #("emrys.toml", ""),
                 ],
                 [
                   #("rev-parse --is-inside-work-tree", Ok("true\n")),
@@ -122,7 +122,7 @@ pub fn tests() {
             ["--fast-forward"],
             "draft",
             "Ticket: AB#12\n",
-            "ENGINE_ADAPTER=adapter\nPULL_REQUESTS=yes\n",
+            "pull_requests = true\n\n[[stacks]]\nname = 'engine'\nadapter = 'adapter'\n\n[[stacks]]\nname = 'client'\n",
             list.map(["proposed", "accepted", "specified"], fn(status) {
               #(
                 "commit -q -m Brief x: "
@@ -161,7 +161,7 @@ fn decide(
         ..files_and_git(
           [
             #("docs/feature-map.yml", "features: []\n"),
-            #("tools/settings.env", settings),
+            #("emrys.toml", settings),
             #(
               "docs/briefs/x.md",
               brief_text.written()

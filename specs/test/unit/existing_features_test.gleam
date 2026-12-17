@@ -67,7 +67,10 @@ pub fn tests() {
                 "docs/feature-map.yml",
                 "features:\n  - id: a\n    name: A\n    horizon: built\n",
               ),
-              #("tools/settings.env", "ENGINE_ADAPTER=e\nCLIENT_ADAPTER=c\n"),
+              #(
+                "emrys.toml",
+                "[[stacks]]\nname = 'engine'\nadapter = 'e'\n\n[[stacks]]\nname = 'client'\nadapter = 'c'\n",
+              ),
             ],
             [#("e results a", Ok("passed\tone\n")), #("c results a", Ok(""))],
           ),

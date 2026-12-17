@@ -130,8 +130,8 @@ pub fn tests() {
                 ..files_and_runs(
                   [
                     #(
-                      "tools/settings.env",
-                      "TICKET_SYSTEM=github-issues\nCREATE_TICKETS=yes\n",
+                      "emrys.toml",
+                      "ticket_system = 'github-issues'\ncreate_tickets = true\n",
                     ),
                   ],
                   [#("gh --version", Error(files.NotFound))],

@@ -105,8 +105,8 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 Stop and ask one question: "Does the architect or the lead developer
 approve this implementation?" On their word, run
 `emrys brief advance <name> --by "<their name>"`. With
-`PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
-`PULL_REQUESTS=yes`, it records the approval in a commit on
+`pull_requests = false` or no value, it merges `impl/<name>` into the main branch. With
+`pull_requests = true`, it records the approval in a commit on
 `impl/<name>`, and names the pull request to open. That commit must be
 on the host before a person merges. Push the branch when the command
 says so.

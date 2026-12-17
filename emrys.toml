@@ -1,0 +1,38 @@
+# The settings of emrys for this repository. The page "Settings" of the site
+# (site/guide/settings.md) gives the name of each one, and
+# templates/settings.toml explains what each one does.
+
+now_limit = 10
+# A first guess: the largest brief of the smoke run had 15.
+po_load_limit = 20
+require_ticket = false
+contract_compare = false
+# The word of the person is the approval, so emrys merges into main.
+pull_requests = false
+# Engine record 0047.
+create_tickets = true
+ticket_system = 'github-issues'
+first_ticket_status = 'In progress'
+gate = 'bash tools/precommit'
+model_folder = 'docs/architecture'
+
+# Engine records 0019, 0020 and 0040.
+[[stacks]]
+name = 'engine'
+folder = 'specs/test/core'
+spec_files = '*_test.gleam'
+feature_id = 'feature("{id}"'
+adapter = 'node tools/adapters/emrys.mjs engine'
+
+[[stacks]]
+name = 'client'
+folder = 'specs/test/command'
+spec_files = '*_test.gleam'
+feature_id = 'feature("{id}"'
+adapter = 'node tools/adapters/emrys.mjs client'
+
+# This repository names no tracker. It keeps an adapter of beads, which is
+# not in the package of npm (engine record 0029):
+# [[trackers]]
+# name = 'beads'
+# command = 'node tools/trackers/beads.mjs'

@@ -23,7 +23,7 @@ pub fn all(files: Files) -> List(Adapter) {
   let env = settings.read(files)
   list.map(stacks.all(env), fn(stack) {
     case stack.adapter {
-      [] -> NoAdapter(stack.name, lacks(env, stack.name))
+      [] -> NoAdapter(stack.name, lacks(stack.name))
       command -> Adapter(stack.name, command, stack.root)
     }
   })
@@ -34,7 +34,7 @@ pub fn of_tests(files: Files) -> Adapter {
   let env = settings.read(files)
   let name = stacks.tests_stack(env)
   list.find(all(files), fn(one) { one.stack == name })
-  |> result.unwrap(NoAdapter(name, lacks(env, name)))
+  |> result.unwrap(NoAdapter(name, lacks(name)))
 }
 
 /// The warning for a stack with no command, with no mark.
@@ -42,8 +42,8 @@ pub fn missing(stack: String, lacks: String) -> String {
   "No adapter for the " <> stack <> ": " <> lacks <> "."
 }
 
-fn lacks(env: settings.Settings, stack: String) -> String {
-  settings.lacks(env, settings.OfStack(stack, settings.Adapter))
+fn lacks(stack: String) -> String {
+  settings.lacks(settings.OfStack(stack, settings.Adapter))
 }
 
 /// What the adapter prints for these words, or the command that did not run.

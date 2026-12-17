@@ -23,7 +23,7 @@ then lists each item that is still to do, one `todo` line for each.
 The architect, or a developer in that role, supplies what emrys cannot
 write for you. A person builds it, outside the brief process:
 
-- **The stacks** of the project in `tools/settings.env`: where the
+- **The stacks** of the project in `emrys.toml`: where the
   specifications of each stack are, and the command of its test adapter.
   See [Settings](/reference/settings).
 - **A test adapter for each stack**, a small script that tells emrys

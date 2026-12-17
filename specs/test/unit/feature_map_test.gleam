@@ -1045,7 +1045,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal([
-        "docs/feature-map.yml: 3 features have the horizon \"now\". The limit is 2 (tools/settings.env). Move a feature to \"next\".",
+        "docs/feature-map.yml: 3 features have the horizon \"now\". The limit is 2 (emrys.toml). Move a feature to \"next\".",
       ])
       |> or_fail_with("one above the limit")
     }),
@@ -1666,7 +1666,7 @@ pub fn tests() {
         |> be_equal([
           "docs/feature-map.yml: feature \"a\" has no area. The map has areas, so each feature names one.",
           "docs/feature-map.yml: 2 features of the area \"Set up\" have the horizon \"now\". The limit of the area is 1. Move a feature to \"next\".",
-          "docs/feature-map.yml: 3 features have the horizon \"now\". The limit is 2 (tools/settings.env). Move a feature to \"next\".",
+          "docs/feature-map.yml: 3 features have the horizon \"now\". The limit is 2 (emrys.toml). Move a feature to \"next\".",
         ])
         |> or_fail_with("the order of the faults")
       },

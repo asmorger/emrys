@@ -21,22 +21,22 @@ pub fn tests() {
     "the moments of a draft pull request",
     feature("draft-pull-requests", [
       it(
-        "the setting is yes only with PULL_REQUESTS=yes, and emrys init writes it with no value",
+        "the setting is yes only with pull_requests = true, and emrys init writes it with no value",
         fn() {
           #(
             [
-              "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=yes\n",
-              "PULL_REQUESTS=no\nDRAFT_PULL_REQUESTS=yes\n",
-              "DRAFT_PULL_REQUESTS=yes\n", "PULL_REQUESTS=yes\n",
-              "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=no\n",
+              "pull_requests = true\ndraft_pull_requests = true\n",
+              "pull_requests = false\ndraft_pull_requests = true\n",
+              "draft_pull_requests = true\n", "pull_requests = true\n",
+              "pull_requests = true\ndraft_pull_requests = false\n",
             ]
               |> list.map(fn(text) {
-                settings.read(files([#("tools/settings.env", text)]))
+                settings.read(files([#("emrys.toml", text)]))
                 |> settings.draft_pull_requests
               }),
             string.contains(
               starting_files.settings,
-              "\n# DRAFT_PULL_REQUESTS=\n",
+              "\n# draft_pull_requests =\n",
             ),
           )
           |> should
@@ -100,8 +100,8 @@ pub fn tests() {
               [
                 #("docs/feature-map.yml", map),
                 #(
-                  "tools/settings.env",
-                  "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=yes\n",
+                  "emrys.toml",
+                  "pull_requests = true\ndraft_pull_requests = true\n",
                 ),
               ],
               [

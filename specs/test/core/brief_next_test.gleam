@@ -49,12 +49,12 @@ pub fn tests() {
         },
       ),
       it(
-        "says to open the planning pull request for a specified brief that is not on the main branch, in a repository with PULL_REQUESTS=yes",
+        "says to open the planning pull request for a specified brief that is not on the main branch, in a repository with pull_requests = true",
         fn() {
           cli.run(
             ["brief", "next", "x"],
             files_not_on_main([
-              #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+              #("emrys.toml", "pull_requests = true\n"),
               ..brief("specified")
             ]),
           )

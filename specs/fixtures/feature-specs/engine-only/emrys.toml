@@ -1,0 +1,7 @@
+[[stacks]]
+name = 'engine'
+adapter = 'tools/adapters/engine'
+
+[[stacks]]
+name = 'client'
+adapter = 'tools/adapters/client'

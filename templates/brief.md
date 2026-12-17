@@ -42,7 +42,7 @@ Opened: <YYYY-MM-DD>
 
 ## Review triggers
 <A yes calls the architect into the review. `emrys brief check` compares these lines with the table and the records.>
-- Architecture: <yes or no. Yes when the change needs a new record of a stack, in docs/records/<stack>, or changes the architecture model (`MODEL_DIR` in `tools/settings.env`). A change of the model needs a record too: the reason of the change. Write that record now, as proposed: the architect accepts it before "specified".>
+- Architecture: <yes or no. Yes when the change needs a new record of a stack, in docs/records/<stack>, or changes the architecture model (`model_folder` in `emrys.toml`). A change of the model needs a record too: the reason of the change. Write that record now, as proposed: the architect accepts it before "specified".>
 - Breaking: <yes or no. Yes when a row of "Contract changes" is breaking: a remove, a rename, a retype, or a new request field that cannot be absent on an endpoint that exists.>
 
 ## Contract changes

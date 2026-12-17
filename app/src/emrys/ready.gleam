@@ -147,8 +147,8 @@ fn process_files(files: Files) -> List(Condition) {
   ]
   |> list.append([
     when(
-      exists(files, settings.toml_path) || exists(files, settings.path),
-      settings.file(settings.read(files)),
+      exists(files, settings.path),
+      settings.path,
       settings.path <> " does not exist. A developer writes it with: emrys init",
     ),
   ])
@@ -294,7 +294,7 @@ fn installs(files: Files, names: List(String)) -> List(Condition) {
   let env = settings.read(files)
   list.filter_map(names, fn(name) {
     stacks.find(env, name)
-    |> result.map(stack_install.line(env, _))
+    |> result.map(stack_install.line)
     |> result.map(Below)
   })
 }
@@ -342,7 +342,7 @@ fn model(files: Files) -> Condition {
     int.to_string(count) <> " file(s) in " <> folder,
     folder
       <> " has no file of the architecture model. Write the model, or set "
-      <> settings.named(settings.read(files), settings.ModelFolder)
+      <> settings.named(settings.ModelFolder)
       <> ".",
   )
 }
@@ -372,7 +372,7 @@ fn foundation_section(files: Files) -> List(#(String, List(Condition))) {
 fn gate(files: Files) -> List(Condition) {
   let env = settings.read(files)
   case settings.gate(env) {
-    [] -> [ToDo(settings.lacks(env, settings.Gate) <> ".")]
+    [] -> [ToDo(settings.lacks(settings.Gate) <> ".")]
     command -> {
       let name = string.join(command, " ")
       case files.run(files.root, command) {

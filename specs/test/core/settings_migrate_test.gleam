@@ -61,14 +61,14 @@ pub fn tests() {
         },
       ),
       it(
-        "settings migrate, with the same tools/settings.env: deletes tools/settings.env, and answers \"ok    deleted tools/settings.env\" and then \"Next: read emrys.toml, run emrys check, and commit.\"",
+        "settings migrate, with the same tools/settings.env: deletes tools/settings.env, and answers \"ok    deleted tools/settings.env\", the note about older versions of emrys, and then \"Next: read emrys.toml, run emrys check, and commit.\"",
         fn() {
           let run = migrated(full)
           #(run.env, run.text)
           |> should
           |> be_equal(#(
             Error(Nil),
-            "ok    wrote emrys.toml from tools/settings.env\nok    deleted tools/settings.env\nNext: read emrys.toml, run emrys check, and commit.",
+            "ok    wrote emrys.toml from tools/settings.env\nok    deleted tools/settings.env\nnote  emrys 0.9.0 and earlier do not read emrys.toml. Each person of the team needs a later version before you commit.\nNext: read emrys.toml, run emrys check, and commit.",
           ))
           |> or_fail_with("the old file should be deleted")
         },

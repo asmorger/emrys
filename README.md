@@ -9,7 +9,7 @@ next, which files to read, the checks, and the bookkeeping after each
 decision.
 
 emrys does not depend on a language or a test tool. A repository names
-its stacks in `tools/settings.env`, and each stack has a test adapter: a
+its stacks in its settings, and each stack has a test adapter: a
 command that answers which specifications of a feature pass, and prints
 their sentences (engine records 0009, 0011 and 0020).
 
@@ -28,7 +28,7 @@ release runs both on Linux and on Windows first. It does not compare an API cont
 | `specs/` | The specifications and tests: Gleam files with `describe` and `it`, run with dream_test on Erlang, and the recorded cases in `specs/fixtures` |
 | `tools/precommit`, `tools/precommit.d/` | The gate: one command, and its steps |
 | `tools/adapters/` | The test adapter of this repository, for Gleam and dream_test |
-| `tools/settings.env` | The settings that emrys reads |
+| `emrys.toml` | The settings that emrys reads |
 | `AGENTS.md`, `.agents/skills/` | The instructions and the five skills for agents |
 | `templates/` | The templates of a brief, a record and a finding |
 | `site/` | The documentation site: VitePress, with written pages, and reference pages generated from emrys when it is built |

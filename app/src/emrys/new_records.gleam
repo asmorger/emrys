@@ -40,8 +40,8 @@ fn added_in(
   |> list.sort(string.compare)
 }
 
-/// The folder of the architecture model: MODEL_DIR in the settings. An empty
-/// MODEL_DIR is the same as none.
+/// The folder of the architecture model: model_folder in the settings. An empty
+/// model_folder is the same as none.
 pub fn model_folder(files: Files) -> String {
   case
     settings.read(files)

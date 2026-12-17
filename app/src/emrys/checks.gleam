@@ -87,8 +87,8 @@ fn ticket_system(env: settings.Settings) -> List(Printed) {
   case ticket_words.system(settings.ticket_system(env)) {
     ticket_words.UnknownSystem(text:) -> [
       Fault(
-        settings.file(env)
-        <> ": TICKET_SYSTEM is \""
+        settings.path
+        <> ": ticket_system is \""
         <> text
         <> "\". Use "
         <> ticket_words.systems
@@ -104,14 +104,14 @@ fn ticket_system(env: settings.Settings) -> List(Printed) {
         settings.create_tickets(env),
       )
     {
-      issue.NotPossible -> [Fault(issue.not_possible(settings.file(env)))]
+      issue.NotPossible -> [Fault(issue.not_possible(settings.path))]
       issue.WithGh | issue.NoCreate -> []
     },
   )
   |> list.append(
     case settings.first_ticket_status(env), settings.create_tickets(env) {
       option.Some(_), False -> [
-        Fault(issue.status_with_no_create(settings.file(env))),
+        Fault(issue.status_with_no_create(settings.path)),
       ]
       _, _ -> []
     },
@@ -145,8 +145,7 @@ pub fn map(files: Files) -> List(Printed) {
       let features = map.features
       let env = settings.read(files)
       let paths = paths.of(env)
-      let limit =
-        feature_map.NowLimit(settings.now_limit(env), settings.file(env))
+      let limit = feature_map.NowLimit(settings.now_limit(env), settings.path)
       let tickets =
         feature_map.ticket_faults(
           map,
@@ -424,7 +423,7 @@ fn above_limit(files: Files, paths: List(String)) -> List(Printed) {
     brief_limit.above(
       list.length(briefs),
       option.unwrap(limit, 0),
-      settings.file(env),
+      settings.path,
     )
   case brief_limit.verdict(briefs, limit) {
     brief_limit.Within -> []

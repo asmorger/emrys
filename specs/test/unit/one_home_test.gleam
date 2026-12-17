@@ -39,16 +39,31 @@ pub fn tests() {
       |> or_fail_with("say a line as a report.Said")
     }),
     it(
-      "only the module settings, the modules of the starting files, and the help of settings migrate, name tools/settings.env",
+      "only the module settings and the help of settings migrate name the old settings file",
       fn() {
         modules_that(string.contains(_, "tools/settings.env"))
+        |> should
+        |> be_equal(["commands.gleam", "settings.gleam"])
+        |> or_fail_with("emrys.toml is the settings file (engine record 0048)")
+      },
+    ),
+    it(
+      "only the module settings, the starting files, the templates, the files of init and the help name emrys.toml",
+      fn() {
+        modules_that(fn(text) {
+          string.split(text, "\n")
+          |> list.filter(fn(line) {
+            !string.starts_with(string.trim_start(line), "//")
+          })
+          |> list.any(string.contains(_, "emrys.toml"))
+        })
         |> should
         |> be_equal([
           "commands.gleam", "init.gleam", "settings.gleam",
           "starting_files.gleam", "template_texts.gleam",
         ])
         |> or_fail_with(
-          "name the file of the settings with settings.file, settings.lacks or settings.named",
+          "name the file of the settings with settings.path, settings.lacks or settings.named",
         )
       },
     ),

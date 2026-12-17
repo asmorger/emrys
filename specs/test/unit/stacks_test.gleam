@@ -63,7 +63,7 @@ pub fn tests() {
         fn() {
           let places =
             specification.places(settings.parse(
-              "ENGINE_DIR=e\nCLIENT_DIR=c\nENGINE_FEATURE_ID='E({id}'\nCLIENT_FEATURE_ID='C({id}'\n",
+              "[[stacks]]\nname = 'engine'\nfolder = 'e'\nfeature_id = 'E({id}'\n\n[[stacks]]\nname = 'client'\nfolder = 'c'\nfeature_id = 'C({id}'\n",
             ))
           #(
             specification.form_of(places, "e/x_test.gleam"),
@@ -88,29 +88,16 @@ pub fn tests() {
       it(
         "no list of stacks: the stacks are engine and client, and the settings do not list them",
         fn() {
-          #(
-            stacks.names(settings.parse("")),
-            stacks.listed(settings.parse("")),
-            stacks.listed(settings.parse("STACKS=\n")),
-          )
+          #(stacks.names(settings.parse("")), stacks.listed(settings.parse("")))
           |> should
-          |> be_equal(#(["engine", "client"], False, False))
+          |> be_equal(#(["engine", "client"], False))
           |> or_fail_with("the stacks of today")
-        },
-      ),
-      it(
-        "a stack with a hyphen, web-app: its settings are WEB_APP_ADAPTER and the others in capitals with an underscore",
-        fn() {
-          stacks.setting("web-app", "ADAPTER")
-          |> should
-          |> be_equal("WEB_APP_ADAPTER")
-          |> or_fail_with("capitals and an underscore")
         },
       ),
       it(
         "a stack with no settings but its name: its folder is its name, its pattern is a star, and its form is the form of this repository",
         fn() {
-          stacks.all(settings.parse("STACKS=go\n"))
+          stacks.all(settings.parse("[[stacks]]\nname = 'go'\n"))
           |> should
           |> be_equal([
             stacks.Stack("go", "go", "*", stacks.default_form, [], [], "."),
@@ -119,11 +106,13 @@ pub fn tests() {
         },
       ),
       it(
-        "no TESTS_STACK: the page of the tests comes from the first stack, engine here",
+        "no tests_stack: the page of the tests comes from the first stack, engine here",
         fn() {
           #(
             stacks.tests_stack(settings.parse("")),
-            stacks.tests_stack(settings.parse("STACKS='b a'\n")),
+            stacks.tests_stack(settings.parse(
+              "[[stacks]]\nname = 'b'\n\n[[stacks]]\nname = 'a'\n",
+            )),
           )
           |> should
           |> be_equal(#("engine", "b"))
@@ -151,11 +140,14 @@ pub fn tests() {
         },
       ),
       it(
-        "a list of stacks and CONTRACT_COMPARE=yes: brief new writes the Contract line after the stacks",
+        "a list of stacks and contract_compare = true: brief new writes the Contract line after the stacks",
         fn() {
           new_brief.new(
             files([
-              #("tools/settings.env", "STACKS=go\nCONTRACT_COMPARE=yes\n"),
+              #(
+                "emrys.toml",
+                "contract_compare = true\n\n[[stacks]]\nname = 'go'\n",
+              ),
               #("templates/brief.md", "# Brief: x\n\n## Stacks\n- Engine: e\n"),
             ]),
             "x",

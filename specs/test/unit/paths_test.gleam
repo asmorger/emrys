@@ -15,7 +15,7 @@ import support/files.{files}
 import support/spec.{feature}
 
 fn of(toml: String) -> paths.Paths {
-  paths.of(settings.parse_toml(toml))
+  paths.of(settings.parse(toml))
 }
 
 fn three(places: paths.Paths) -> List(String) {
@@ -72,7 +72,7 @@ pub fn tests() {
         fn() {
           ["../other", "/etc", "a/../b", "./a", "", "C:/a", "a//b"]
           |> list.map(fn(value) {
-            let env = settings.parse_toml("[paths]\ndocs = '" <> value <> "'\n")
+            let env = settings.parse("[paths]\ndocs = '" <> value <> "'\n")
             #(
               settings.faults(env) == [NotInTheRepository("paths.docs", value)],
               settings.moved(env, Docs),
@@ -85,26 +85,26 @@ pub fn tests() {
         },
       ),
       it("a value that is not a text: a fault of the kind", fn() {
-        settings.parse_toml("[paths]\ntools = 3\n")
+        settings.parse("[paths]\ntools = 3\n")
         |> fn(env) { #(settings.faults(env), settings.moved(env, Tools)) }
         |> should
         |> be_equal(#([NotAText("paths.tools")], Error(Nil)))
         |> or_fail_with("a number should not be a folder")
       }),
       it("paths that is not a table: one fault", fn() {
-        settings.parse_toml("paths = \"a\"\n")
+        settings.parse("paths = \"a\"\n")
         |> settings.faults
         |> list.length
         |> should
         |> be_equal(1)
         |> or_fail_with("paths should be a table")
       }),
-      it("the table [paths] in tools/settings.env has no meaning", fn() {
-        settings.parse("PATHS_DOCS=a\nDOCS=a\n")
+      it("a name outside the table [paths] moves no folder", fn() {
+        settings.parse("paths_docs = \"a\"\ndocs = \"a\"\n")
         |> settings.moved(Templates)
         |> should
         |> be_equal(Error(Nil))
-        |> or_fail_with("only emrys.toml moves a folder")
+        |> or_fail_with("only the table [paths] moves a folder")
       }),
       it("the parts of a path below the folder of the documents", fn() {
         let places = of("[paths]\ndocs = \"a/b\"\n")
@@ -163,13 +163,7 @@ pub fn tests() {
           ["bobcat", "serenity-js", "dream_test"]
           |> list.map(fn(word) {
             let assert stack_add.Add(files:, settings:, next:) =
-              stack_add.plan_in_toml(
-                toml,
-                fn(_) { False },
-                "api",
-                word,
-                "2026-12-02",
-              )
+              stack_add.plan(toml, fn(_) { False }, "api", word, "2026-12-02")
             #(
               list.filter(files, fn(file) { at_root(file.0) || at_root(file.1) })
                 |> list.map(fn(file) { file.0 }),
