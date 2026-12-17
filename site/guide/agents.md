@@ -47,8 +47,8 @@ them as a plugin, from the package of npm
 
 Each skill sends the agent to `emrys help --agent` before its first
 command, so that the agent asks the installed emrys and does not guess. A
-new version of the skills reaches each repository at its next
-`emrys skills install`. The skills of the Product Owner, `emrys-brief`,
+new version of the skills reaches your agent when you
+[update them](./harnesses#after-each-update-of-emrys). The skills of the Product Owner, `emrys-brief`,
 `emrys-fast-forward` and `emrys-discover`, show the brief formatted for
 reading and say a result in plain words, with no command and no word of
 git ([Skills that speak plainly](/reference/features/plain-skills)).

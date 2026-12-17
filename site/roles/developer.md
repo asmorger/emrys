@@ -21,10 +21,10 @@ reasons, and [Concepts](/guide/concepts) gives each kind of file.
 
 ## Set up
 
-1. [Getting started](/guide/getting-started): install emrys, give your
-   agent the skills, and run `emrys init` and `emrys ready`.
-2. [Install in your harness](/guide/harnesses): Claude Code, Codex, Pi
-   or another agent.
+1. [Getting started](/guide/getting-started): your computer, then your
+   repository.
+2. [Install in your harness](/guide/harnesses): update the skills, or
+   share them with your team.
 3. [Test adapters](/guide/adapters), and the
    [tutorials](/tutorials/adapters/) for C#, Gleam, Go and TypeScript:
    connect your test tool.

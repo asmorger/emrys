@@ -7,16 +7,10 @@ outside git. Each step names the person who does it.
 
 ## 1. The files of the process
 
-In the root of the repository, run:
-
-```sh
-emrys init
-emrys ready
-```
-
-`emrys init` writes the feature map, the templates, the settings and the
-instructions of an agent. It keeps each file that exists. `emrys ready`
-then lists each item that is still to do, one `todo` line for each.
+Do the part [Your repository](./getting-started#your-repository) of
+Getting started: `emrys init`, `emrys stack new` and `emrys ready`. Then
+`emrys ready` lists each item that is still to do, one `todo` line for
+each.
 
 ## 2. The foundation that emrys needs
 
@@ -27,7 +21,8 @@ write for you. A person builds it, outside the brief process:
   specifications of each stack are, and the command of its test adapter.
   See [Settings](/reference/settings).
 - **A test adapter for each stack**, a small script that tells emrys
-  which specifications pass. See [Test adapters](./adapters), and the
+  which specifications pass. `emrys stack new` writes it from a template.
+  For another test tool, see [Test adapters](./adapters), and the
   [tutorials](/tutorials/adapters/) for C#, Gleam, Go and TypeScript.
 - **A record for each stack** that says how a specification carries its
   feature id, and how a pending specification is written.
@@ -144,7 +139,7 @@ commits it, and the next cycle starts there. See
 
 | Step | Who | Command |
 | --- | --- | --- |
-| The files of the process | Anybody | `emrys init` |
+| The files of the process | Anybody | `emrys init`, then `emrys stack new <name> <template>` |
 | The foundation that emrys needs | Architect | `emrys ready` |
 | The foundation checklist | Architect | `emrys foundation new <stack>` |
 | The first requests | Anybody, then the Product Owner | `emrys discovery new <name>` |
