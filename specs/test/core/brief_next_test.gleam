@@ -49,9 +49,15 @@ pub fn tests() {
         },
       ),
       it(
-        "says to open the planning pull request for a specified brief that is not on the main branch",
+        "says to open the planning pull request for a specified brief that is not on the main branch, in a repository with PULL_REQUESTS=yes",
         fn() {
-          cli.run(["brief", "next", "x"], files_not_on_main(brief("specified")))
+          cli.run(
+            ["brief", "next", "x"],
+            files_not_on_main([
+              #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+              ..brief("specified")
+            ]),
+          )
           |> should
           |> have_exit_code(0)
           |> be_an_answer()

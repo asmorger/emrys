@@ -317,8 +317,41 @@ pub const settings =
 # this number, \"emrys brief check\" warns and the agent proposes a split.
 # PO_LOAD_LIMIT=
 
+# The largest number of briefs in the folder of the briefs. Above it, a brief that is not
+# specified cannot get a status. With no value, there is no limit.
+# BRIEF_LIMIT=
+
 # \"yes\" when each brief must have a line \"Ticket: AB#<number>\" from the status \"proposed\".
 # REQUIRE_TICKET=
+
+# The ticket system of the team: \"azure-boards\" or \"github-issues\". It gives the form of a
+# ticket: \"AB#<number>\" for Azure Boards, and \"#<number>\" for GitHub Issues. With no value, it is
+# \"azure-boards\". For GitHub Issues, the step of a planning pull request names the ticket alone,
+# the step of an implementation pull request names \"Closes\" and the ticket, and a commit of a
+# decision names \"Refs\" and the ticket. In the map, write a ticket of GitHub in quotes:
+# ticket: \"#12\".
+# TICKET_SYSTEM=
+
+# \"yes\", with TICKET_SYSTEM=github-issues: \"emrys brief advance\" creates the issue of a brief that
+# has no line \"Ticket\", with the program gh, and writes the line \"Ticket: #<number>\" into the
+# brief. When gh fails, the decision stays, and the next decision tries again. \"emrys ready\" then
+# checks that gh is installed and signed in. With no value, emrys does not start gh.
+# CREATE_TICKETS=
+
+# A status of an issue of GitHub, such as 'In progress', with CREATE_TICKETS=yes: emrys sets it on
+# each issue that it creates, in the same decision. A new issue of GitHub starts at \"Backlog\".
+# When gh does not set it, the decision stays, and emrys names the status to set by hand. The
+# status of an issue is a public preview of GitHub. With no value, emrys sets no status.
+# FIRST_TICKET_STATUS=
+
+# The state that a merge gives the ticket of a brief, for a board of Azure Boards. For GitHub
+# Issues, these two settings are not read. With a value,
+# the step of a pull request names the words for its description, such as \"Active AB#12\": the
+# merge of the pull request then moves the ticket \"Ticket: AB#12\" of the brief to that state.
+# With no value, the words are the ticket only. A start: Active and Resolved for the process
+# Agile, Committed and Done for the process Scrum.
+# PLANNING_TICKET_STATE=
+# IMPLEMENTATION_TICKET_STATE=
 
 # The names of the trackers of the briefs, separated by spaces, for example 'ado beads'. With no
 # value, a brief has no tracker. A tracker <name> gives the command of its adapter in
@@ -373,6 +406,13 @@ pub const settings =
 # \"no\": \"emrys brief advance\" merges the planning branch and the implementation branch into main,
 # because the word of the person is the approval. \"yes\": it stops and names the pull request to open.
 # PULL_REQUESTS=
+
+# \"yes\", with PULL_REQUESTS=yes: the step of a decision names a draft pull request when a planning
+# starts, and when an implementation has its first commit. At \"specified\" and at the approval, the
+# step says to mark the pull request ready for review. emrys opens no pull request: a person or
+# their agent does. The branch must be on the host: HAND_OFF pushes it. Not each plan of a host
+# has draft pull requests. With no value, the steps name a pull request only at its end.
+# DRAFT_PULL_REQUESTS=
 
 # \"yes\": \"emrys brief advance\" pushes each branch that it committed to or merged into, to the remote
 # of main (git config branch.main.remote), so that the developers find a brief that a Product Owner

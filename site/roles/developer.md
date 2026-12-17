@@ -63,6 +63,11 @@ which skill the agent follows at each step.
   [finding](/guide/concepts#findings).
 - **The agent never decides.** It stops at each decision and asks the
   person who owns it.
+- **Name the ticket in each commit.** For a brief with a line `Ticket`,
+  write "Refs #12" for GitHub Issues, or "AB#12" for Azure Boards, and
+  no closing keyword. When a step names a pull request, open it or mark
+  it, with the words that the step gives.
+  [Tickets and boards](/guide/tickets#what-emrys-does-with-a-ticket).
 
 ## Reference
 

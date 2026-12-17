@@ -37,7 +37,9 @@ The first word of most commands is one of these nouns.
 | Section of emrys | The lines of `AGENTS.md` between the two marks of emrys. emrys owns them, and no other line. |
 | Report | One page for a person. The word after `report` is its kind: `cycle` or `tests`. |
 | Cycle | The time between two cycle reports. |
-| Root | A folder with a map. emrys works in the nearest root. |
+| Root | A folder with a map, or with the settings file `emrys.toml`. emrys works in the nearest root. |
+| Settings | The values that a team gives to the commands, in one file: `emrys.toml` at the root, or `tools/settings.env`. |
+| Folders of emrys | The three folders that hold the files of emrys: `docs`, `templates` and `tools`. They are at the root, or where the table `[paths]` of `emrys.toml` puts them. |
 | Gate | The checks that a change must pass before a person approves it. |
 
 ## The verbs
@@ -54,6 +56,9 @@ each group.
 | `verify` | Compare the results of the specifications of a feature with the map. | No |
 | `new` | Create a file, or a stack, from a template. A person or an agent fills it. | Yes |
 | `sync` | Write again a part of a file that emrys owns, from its source. | Yes |
+| `migrate` | Write a file of emrys again in its new format, and delete the old file. | Yes |
+| `queue` | Write the order of the briefs of a feature in the map. | Yes |
+| `prune` | Delete the branches of closed briefs that the main branch has in full. It changes no file: the commits stay in the main branch. | No |
 | `advance` | Do the bookkeeping of a decision of a person: the status, the commit, the branch. | Yes |
 | `close` | Check the endings of a brief, and delete it. | Yes |
 | `install` | Put tools or skills on this computer or in this repository. | Yes |
@@ -102,6 +107,11 @@ whole: `ready`, `check`, `context`, `init`, `role`, `help` and `version`.
 | Ending | Where a line of a brief lives after the close: a specification, a test, a record, or "expires". |
 | Fast-forward | One review of the Product Owner for the three statuses. |
 | Planning, implementation | The two merges of a change: first the brief and the stubs, then the code and the records. |
+| Collision | A branch of a brief and the main branch changed the same lines of a file. `advance` finds it before the merge, names each file, and changes nothing on main. A person corrects it on the branch of the brief. |
+| Harness | A tool that runs an agent, and makes a worktree for it on a branch with a name of its own. `advance` starts a planning from that branch: it creates the planning branch there, when the branch has no commit that main does not have. |
+| Worktree | A second folder of one git repository, with its own branch: the word of git. When another worktree holds main, `advance` makes the merge in that worktree, and names it. |
+| Trailer | A line for a program, in the last paragraph of the message of a commit that `advance` makes: `Emrys-Event`, `Emrys-Decided-By` and `Emrys-Format`. |
+| Event | What a commit of `advance` records: a status, `planning-merged` or `implementation-merged`. In a fast-forward, the word `fast-forward` comes after it. |
 
 ## The words of the map
 
@@ -112,7 +122,11 @@ whole: `ready`, `check`, `context`, `init`, `role`, `help` and `version`.
 | `built` | The feature worked before the team used emrys, and has no specification yet. |
 | `dropped` | The team does not build the feature. |
 | After | The features that a feature waits for. |
+| Join | The merge of the main branch into a planning branch or an implementation branch, before that branch lands. `advance` makes it when main has commits that the branch does not have. Then it runs the checks on the joined files of a planning, and the gate on the joined files of an implementation. |
+| Queue | The names of the briefs of one feature, in the order of their work: the line `queue` of the feature. A person decides it, and `emrys map queue` writes it. A feature with one brief needs none. |
+| Turn | The place of a brief at the start of its queue. `advance` creates the implementation branch of a brief only at its turn: it is the first open brief of the queue, and no other brief of the feature has an implementation branch. When a brief merges, `advance` starts the next one. |
 | Outcome | What a person can do when the feature exists. |
+| Ticket | The card of a board for a feature or for a brief, in the form of the ticket system of the settings, `AB#<number>` for Azure Boards or `#<number>` for GitHub Issues: the line `ticket` of a feature of the map, and the line `Ticket` of a brief. A person makes the card. With `CREATE_TICKETS=yes`, emrys creates the issue of a brief and of its feature for GitHub Issues, and writes each line. emrys changes no card. |
 
 ## The people
 

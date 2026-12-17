@@ -22,7 +22,7 @@ pub fn run(words: List(String), files: Files) -> Outcome {
 }
 
 fn move(files: Files, name: String, new: String) -> Outcome {
-  let path = checks.brief_path(name)
+  let path = checks.brief_path(files, name)
   let change =
     brief.read(files, path)
     |> result.replace_error([path <> " does not exist."])

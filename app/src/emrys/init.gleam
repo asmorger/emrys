@@ -3,7 +3,6 @@
 //// folder, and not in a root that it finds above: the root that it starts
 //// does not exist yet. It writes no file of the technical foundation.
 
-import emrys/feature_map
 import emrys/files.{type Files}
 import emrys/report
 import emrys/starting_files
@@ -14,7 +13,7 @@ import gleam/string
 /// The starting files, by their path from the new root, in the order of the
 /// lines.
 pub const all = [
-  #(feature_map.path, starting_files.map),
+  #(map_path, starting_files.map),
   #("templates/brief.md", starting_files.brief),
   #("templates/record.md", starting_files.record),
   #("templates/finding.md", starting_files.finding),
@@ -28,6 +27,10 @@ pub const all = [
   #("docs/discovery/.gitkeep", ""),
   #(agents_path, starting_files.agents),
 ]
+
+/// The map of a new root. `emrys init` writes the three folders at the root,
+/// with their own names (engine record 0046).
+const map_path = "docs/feature-map.yml"
 
 /// The instructions file of an agent, at the top of the root.
 pub const agents_path = "AGENTS.md"
@@ -59,7 +62,7 @@ pub type Ending {
 
 /// The decision, from the paths of the starting files that exist.
 pub fn plan(existing: List(String)) -> Plan {
-  case list.contains(existing, feature_map.path) {
+  case list.contains(existing, map_path) {
     True -> IsARoot
     False ->
       Actions(
@@ -87,7 +90,7 @@ pub fn run(files: Files) -> Ending {
     IsARoot ->
       Failed(
         report.render(report.Failed(
-          feature_map.path <> " exists: this folder is a root of emrys already.",
+          map_path <> " exists: this folder is a root of emrys already.",
         )),
       )
     Actions(actions) -> {

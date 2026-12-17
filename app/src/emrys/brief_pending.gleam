@@ -111,7 +111,7 @@ pub fn missing(found: Brief) -> String {
 /// `emrys brief sync <name>`: ask the adapters for the page of the feature
 /// of the brief, and write it into the brief.
 pub fn run(files: Files, name: String) -> Result(List(Said), List(Said)) {
-  let path = checks.brief_path(name)
+  let path = checks.brief_path(files, name)
   case brief.read(files, path) {
     Error(Nil) -> Error([Failed(path <> " does not exist.")])
     Ok(found) ->
@@ -151,7 +151,7 @@ pub fn stale(files: Files, names: List(String)) -> List(Said) {
     [] -> checks.brief_texts(files)
     _ ->
       list.filter_map(names, fn(name) {
-        brief.read(files, checks.brief_path(name))
+        brief.read(files, checks.brief_path(files, name))
       })
   }
   list.filter_map(briefs, fn(found) {

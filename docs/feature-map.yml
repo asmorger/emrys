@@ -190,7 +190,7 @@ features:
   - id: stack-templates
     name: Add a known stack from a template
     outcome: A team adds a known stack, such as Bobcat, Serenity/JS or dream_test, from a tested adapter template in the language of the stack, and each stack names the command that installs its tools.
-    horizon: next
+    horizon: shipped
     area: set-up
     after: [stacks, ready, init]
   - id: stack-languages
@@ -241,3 +241,89 @@ features:
     horizon: later
     area: intake
     after: [statement-ledger]
+  - id: brief-queue
+    name: Queue the briefs of a feature
+    outcome: A feature holds more than one specified brief, in an order, and one implementation in work.
+    horizon: shipped
+    area: run-a-change
+  - id: parallel-planning
+    name: Plan several changes at the same time
+    outcome: The planning branches of one day merge into main one after the other, with no collision.
+    horizon: shipped
+    area: run-a-change
+  - id: merge-gate
+    name: Approve the result of the merge
+    outcome: A person approves an implementation that passed the gate together with the main branch of that moment.
+    horizon: shipped
+    area: run-a-change
+  - id: parallel-features
+    name: Implement the features at the same time
+    outcome: A team works one implementation worktree for each feature, and each one takes the briefs of its feature in order.
+    horizon: shipped
+    area: run-a-change
+  - id: stacked-changes
+    name: Stack the changes of a feature
+    outcome: One worktree builds each brief of a feature on the brief before it, with one pull request for each.
+    horizon: shipped
+    area: run-a-change
+  - id: briefs-at-their-turn
+    name: Keep a brief only for work that starts now
+    outcome: A team has a brief only for work that starts now, so that no backlog of briefs grows.
+    horizon: shipped
+    area: run-a-change
+  - id: ticket-in-pull-requests
+    name: Move a ticket with a pull request
+    outcome: When emrys names a pull request, it gives the line for its description, with the link to the ticket and the state that the merge gives the card.
+    horizon: shipped
+    area: run-a-change
+  - id: ticket-in-commits
+    name: Name the ticket of a brief in its commits
+    outcome: Each commit of a decision names the ticket of its brief, so that the card shows the history of the brief.
+    horizon: shipped
+    area: run-a-change
+  - id: feature-tickets
+    name: Link a feature to its ticket
+    outcome: A feature of the map names its ticket, and the list of the map and the cycle report show it.
+    horizon: shipped
+    area: run-a-change
+  - id: ticket-forms
+    name: Write a ticket in the form of the board
+    outcome: A team with GitHub Issues writes a ticket as "#<number>", and emrys names the words of that board for a pull request and a commit.
+    horizon: shipped
+    area: run-a-change
+  - id: draft-pull-requests
+    name: Open a pull request when the work starts
+    outcome: emrys names a draft pull request when a planning and an implementation start, and names "ready for review" at the decision.
+    horizon: shipped
+    area: run-a-change
+  - id: ticket-create
+    name: Create the card of a brief and of a feature
+    outcome: emrys creates the issue with gh, and writes its number into the brief or the map.
+    horizon: shipped
+    area: run-a-change
+  - id: ticket-status
+    name: Set the status of a card
+    outcome: emrys starts a command of the team that sets the status of a card when a planning starts, so that the work is visible to everyone.
+    horizon: shipped
+    area: run-a-change
+    ticket: "#7"
+  - id: worktree-branches
+    name: Start a planning on a branch with another name
+    outcome: A person starts a planning in a worktree that a harness made, on a branch with a name of the harness.
+    horizon: shipped
+    area: run-a-change
+  - id: plan-refresh
+    name: Read a plan again at its turn
+    outcome: When the turn of a brief comes, the developer learns which facts of its plan are not true now.
+    horizon: shipped
+    area: run-a-change
+  - id: branch-cleanup
+    name: Remove the branches and the worktrees of a merged change
+    outcome: After a change merges, no branch and no worktree of that change remains, and a person does not delete them by hand.
+    horizon: shipped
+    area: run-a-change
+  - id: worktree-overview
+    name: See the work of each worktree
+    outcome: From any folder of the repository, a person sees each brief in work, with its status, its branch and the folder that holds it.
+    horizon: shipped
+    area: run-a-change

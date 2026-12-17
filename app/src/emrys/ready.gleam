@@ -4,16 +4,21 @@
 
 import emrys/adapter.{Adapter, NoAdapter}
 import emrys/checks
+import emrys/feature_map
 import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/foundation
+import emrys/gh
 import emrys/git
+import emrys/issue
 import emrys/new_records
+import emrys/paths
 import emrys/record
 import emrys/report
 import emrys/settings
 import emrys/stack_install
 import emrys/stacks
+import emrys/ticket_words
 import gleam/int
 import gleam/list
 import gleam/result
@@ -41,7 +46,7 @@ pub fn lines(files: Files) -> Result(List(String), List(String)) {
       )),
     ),
     #("The architecture model", [model(files)]),
-    ..foundation_section(files)
+    ..list.append(tickets_section(files), foundation_section(files))
   ]
   let before = list.flat_map(sections, fn(section) { section.1 })
   let gate = case to_do(before) {
@@ -91,6 +96,7 @@ pub fn lines_for_product_owner(
     #("The repository", repository(files)),
     #("The files of the process", process_files(files)),
     #("The skills of a Product Owner", [skills(files)]),
+    ..tickets_section(files)
   ]
   let conditions = list.flat_map(sections, fn(section) { section.1 })
   let shown =
@@ -120,13 +126,18 @@ pub fn lines_for_product_owner(
 }
 
 fn process_files(files: Files) -> List(Condition) {
+  let places = paths.read(files)
+  let map = feature_map.path(places)
   [
     when(
-      exists(files, "docs/feature-map.yml"),
-      "docs/feature-map.yml",
-      "This folder has no docs/feature-map.yml, so it is not the root of a repository of emrys. Go to the root of the repository, or ask a developer to set up emrys with: emrys init",
+      exists(files, map),
+      map,
+      "This folder has no "
+        <> map
+        <> ", so it is not the root of a repository of emrys. Go to the root of the repository, or ask a developer to set up emrys with: emrys init",
     ),
-    ..list.map(["templates/brief.md", "templates/discovery.md"], fn(path) {
+    ..list.map(["brief.md", "discovery.md"], fn(name) {
+      let path = paths.templates(places, name)
       when(
         exists(files, path),
         path,
@@ -136,9 +147,9 @@ fn process_files(files: Files) -> List(Condition) {
   ]
   |> list.append([
     when(
-      exists(files, "tools/settings.env"),
-      "tools/settings.env",
-      "tools/settings.env does not exist. A developer writes it with: emrys init",
+      exists(files, settings.toml_path) || exists(files, settings.path),
+      settings.file(settings.read(files)),
+      settings.path <> " does not exist. A developer writes it with: emrys init",
     ),
   ])
 }
@@ -221,6 +232,35 @@ fn repository(files: Files) -> List(Condition) {
   ]
 }
 
+/// The program gh, only when the settings ask emrys to create the tickets
+/// (engine record 0047). With no such setting, emrys does not start gh.
+fn tickets_section(files: Files) -> List(#(String, List(Condition))) {
+  let env = settings.read(files)
+  case
+    issue.create(
+      ticket_words.system(settings.ticket_system(env)),
+      settings.create_tickets(env),
+    )
+  {
+    issue.NoCreate | issue.NotPossible -> []
+    issue.WithGh -> [
+      #("The tickets", case gh.is_installed(files) {
+        False -> [
+          ToDo("gh is not on the PATH. Install it from https://cli.github.com"),
+        ]
+        True -> [
+          Complete("gh is installed"),
+          when(
+            gh.is_signed_in(files),
+            "gh is signed in",
+            "gh is not signed in. Run: gh auth login",
+          ),
+        ]
+      }),
+    ]
+  }
+}
+
 fn specifications(files: Files) -> List(Condition) {
   let count = list.length(checks.specification_paths(files))
   let folders = checks.specification_folders(files)
@@ -240,9 +280,7 @@ fn specifications(files: Files) -> List(Condition) {
 /// record 0040).
 fn adapter_runs(files: Files, adapter: adapter.Adapter) -> List(Condition) {
   case adapter {
-    NoAdapter(setting:, ..) -> [
-      ToDo(settings.path <> " has no " <> setting <> "."),
-    ]
+    NoAdapter(lacks:, ..) -> [ToDo(lacks <> ".")]
     Adapter(stack:, command:, folder:) ->
       case adapter.ask(files, command, folder, ["results", "none"]) {
         Ok(_) -> [Complete("the " <> stack <> " adapter runs")]
@@ -256,13 +294,13 @@ fn installs(files: Files, names: List(String)) -> List(Condition) {
   let env = settings.read(files)
   list.filter_map(names, fn(name) {
     stacks.find(env, name)
-    |> result.map(stack_install.line)
+    |> result.map(stack_install.line(env, _))
     |> result.map(Below)
   })
 }
 
 fn records(files: Files, level: String) -> List(Condition) {
-  let folder = record.folder <> "/" <> level
+  let folder = record.folder(paths.read(files)) <> "/" <> level
   let found =
     files.in_folder(files, folder)
     |> list.map(fn(path) { #(path, files.read(path) |> result.unwrap("")) })
@@ -303,8 +341,8 @@ fn model(files: Files) -> Condition {
     count > 0,
     int.to_string(count) <> " file(s) in " <> folder,
     folder
-      <> " has no file of the architecture model. Write the model, or set MODEL_DIR in "
-      <> settings.path
+      <> " has no file of the architecture model. Write the model, or set "
+      <> settings.named(settings.read(files), settings.ModelFolder)
       <> ".",
   )
 }
@@ -333,8 +371,8 @@ fn foundation_section(files: Files) -> List(#(String, List(Condition))) {
 /// gate runs the tools of each stack.
 fn gate(files: Files) -> List(Condition) {
   let env = settings.read(files)
-  case settings.command(env, "GATE") {
-    [] -> [ToDo(settings.path <> " has no GATE.")]
+  case settings.gate(env) {
+    [] -> [ToDo(settings.lacks(env, settings.Gate) <> ".")]
     command -> {
       let name = string.join(command, " ")
       case files.run(files.root, command) {

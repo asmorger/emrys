@@ -12,6 +12,7 @@ import gleam/string
 /// One command of the table. `cli.gleam` gives each one its handler.
 pub type Id {
   AgentsSync
+  BranchPrune
   BriefAdvance
   BriefCheck
   BriefClose
@@ -32,12 +33,14 @@ pub type Id {
   MapCheck
   MapList
   MapNext
+  MapQueue
   Ready
   RecordCheck
   RecordNew
   ReportCycle
   ReportTests
   Role
+  SettingsMigrate
   SkillsInstall
   SkillsRemove
   SkillsSync
@@ -135,6 +138,7 @@ pub const help_flags = ["--help", "-h"]
 
 pub const groups = [
   Group("agents", "the instructions for an agent, in AGENTS.md", HelpOfGroup),
+  Group("branch", "the branches of the briefs", HelpOfGroup),
   Group("brief", "start and follow a brief", HelpOfGroup),
   Group("discovery", "the requests before they are features", HelpOfGroup),
   Group("feature", "a feature and the map", HelpOfGroup),
@@ -143,6 +147,7 @@ pub const groups = [
   Group("map", "the Feature Map", HelpOfGroup),
   Group("record", "the records of reasons", HelpOfGroup),
   Group("report", "the reports for a person, by kind", HelpOfGroup),
+  Group("settings", "the settings of emrys", HelpOfGroup),
   Group("skills", "the skills of emrys for your agent", HelpOfGroup),
   Group("spec", "the specifications", HelpOfGroup),
   Group("stack", "the stacks of the specifications", FormsOfGroup),
@@ -184,6 +189,18 @@ pub fn all() -> List(Command) {
       ],
       "emrys agents sync",
       ShowForm,
+    ),
+    Command(
+      BranchPrune,
+      ["branch", "prune"],
+      [],
+      [],
+      [
+        "Delete the branches of closed briefs that the main",
+        "branch has in full.",
+      ],
+      "emrys branch prune",
+      NotACommand,
     ),
     Command(
       BriefAdvance,
@@ -425,6 +442,21 @@ pub fn all() -> List(Command) {
       NotACommand,
     ),
     Command(
+      MapQueue,
+      ["map", "queue"],
+      [
+        required("feature", "The id of a feature of the map."),
+        some("name", "The names of its briefs, in the order of their work."),
+      ],
+      [],
+      [
+        "Write the order of the briefs of a feature in",
+        "the map: its line \"queue\".",
+      ],
+      "emrys map queue invoices late-fees card-form",
+      ShowForm,
+    ),
+    Command(
       Ready,
       ["ready"],
       [],
@@ -514,6 +546,18 @@ pub fn all() -> List(Command) {
         "or product-owner, which needs no tool of a stack.",
       ],
       "emrys role product-owner",
+      ShowForm,
+    ),
+    Command(
+      SettingsMigrate,
+      ["settings", "migrate"],
+      [],
+      [],
+      [
+        "Write emrys.toml from tools/settings.env, and",
+        "delete tools/settings.env.",
+      ],
+      "emrys settings migrate",
       ShowForm,
     ),
     Command(

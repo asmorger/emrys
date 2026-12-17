@@ -345,8 +345,9 @@ pub fn tests() {
         },
       ),
       it("the line of a stack's install, with and with no command", fn() {
-        stacks.all(settings.parse("STACKS='a b'\nA_INSTALL='x y'\n"))
-        |> list.map(stack_install.line)
+        let env = settings.parse("STACKS='a b'\nA_INSTALL='x y'\n")
+        stacks.all(env)
+        |> list.map(stack_install.line(env, _))
         |> should
         |> be_equal([
           "To install the tools of a, run: emrys stack install a (x y)",

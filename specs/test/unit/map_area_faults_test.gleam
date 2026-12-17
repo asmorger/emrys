@@ -96,6 +96,8 @@ fn faults(areas: List(feature_map.Area), area: String) -> List(String) {
         option.Some(feature_map.AreaId(area)),
         [],
         option.None,
+        [],
+        feature_map.NoTicket,
       ),
     ]),
     3,

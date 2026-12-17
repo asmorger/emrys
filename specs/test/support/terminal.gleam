@@ -137,6 +137,23 @@ pub fn emrys_and_git(
   })
 }
 
+/// The same on a new branch of main: the first files are committed on main,
+/// and the second files are new on the branch.
+pub fn emrys_on_branch_and_git(
+  branch: String,
+  committed: List(#(String, String)),
+  new: List(#(String, String)),
+  arguments: List(String),
+  words: List(String),
+) -> #(Terminal, String) {
+  on_branch(branch, committed, new, fn(repository) {
+    let terminal = emrys_in(repository, arguments)
+    let assert Ok(output) =
+      shellout.command(run: "git", with: words, in: repository, opt: [])
+    #(terminal, output)
+  })
+}
+
 /// Run emrys in each folder of a new git repository, one after the other,
 /// with git back on main after each, and then git with each of these words,
 /// at its top. Gives what each emrys showed, and what git showed, in order.
@@ -192,6 +209,195 @@ pub fn emrys_in_git_and_file(
       string.trim(id),
       simplifile.read(repository <> "/" <> path) |> result.replace_error(Nil),
     )
+  })
+}
+
+/// Run emrys at the top of a new git repository with these files committed
+/// on main, after git ran with each of the first words. Gives what emrys
+/// showed, and what git shows for the last words after it.
+pub fn emrys_after_git(
+  committed: List(#(String, String)),
+  before: List(List(String)),
+  arguments: List(String),
+  words: List(String),
+) -> #(Terminal, String) {
+  on_branch("main", committed, [], fn(repository) {
+    list.each(before, fn(git) {
+      let assert Ok(_) =
+        shellout.command(
+          run: "git",
+          with: ["-c", "user.name=t", "-c", "user.email=t@example.com", ..git],
+          in: repository,
+          opt: [],
+        )
+    })
+    let terminal = emrys_in(repository, arguments)
+    let assert Ok(output) =
+      shellout.command(run: "git", with: words, in: repository, opt: [])
+    #(terminal, output)
+  })
+}
+
+/// Run emrys in folders of a new git repository with these files committed
+/// on main, after git ran with each of the first words: once for each folder
+/// and list of arguments, one after the other. A folder can be a worktree
+/// that the first words made. Gives what each run showed, and what git shows
+/// at the top for each of the last words.
+pub fn emrys_runs_after_git(
+  committed: List(#(String, String)),
+  before: List(List(String)),
+  runs: List(#(String, List(String))),
+  words: List(List(String)),
+) -> #(List(Terminal), List(String)) {
+  on_branch("main", committed, [], fn(repository) {
+    let git = fn(words) {
+      let assert Ok(output) =
+        shellout.command(run: "git", with: words, in: repository, opt: [])
+      output
+    }
+    list.each(
+      [
+        ["config", "user.name", "t"],
+        ["config", "user.email", "t@example.com"],
+        ..before
+      ],
+      git,
+    )
+    let terminals =
+      list.map(runs, fn(run) { emrys_in(repository <> "/" <> run.0, run.1) })
+    #(terminals, list.map(words, git))
+  })
+}
+
+/// Run emrys at the top of a new git repository with two commits on main:
+/// the first files, and then the second files.
+pub fn emrys_after_two_commits(
+  first: List(#(String, String)),
+  second: List(#(String, String)),
+  arguments: List(String),
+) -> Terminal {
+  on_branch("main", first, second, fn(repository) {
+    list.each(
+      [
+        ["add", "-A"],
+        [
+          "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q",
+          "-m", "y",
+        ],
+      ],
+      fn(git) {
+        let assert Ok(_) =
+          shellout.command(run: "git", with: git, in: repository, opt: [])
+      },
+    )
+    emrys_in(repository, arguments)
+  })
+}
+
+/// Run emrys at the top of a new git repository, on a branch, with new
+/// files that are not committed. Gives what emrys showed, and what git
+/// shows for each of these words after it.
+pub fn emrys_on_branch_and_each_git(
+  branch: String,
+  committed: List(#(String, String)),
+  new: List(#(String, String)),
+  arguments: List(String),
+  words: List(List(String)),
+) -> #(Terminal, List(String)) {
+  on_branch(branch, committed, new, fn(repository) {
+    let terminal = emrys_in(repository, arguments)
+    #(
+      terminal,
+      list.map(words, fn(words) {
+        let assert Ok(output) =
+          shellout.command(run: "git", with: words, in: repository, opt: [])
+        output
+      }),
+    )
+  })
+}
+
+/// Run emrys in a second worktree of a new git repository. The first
+/// worktree holds main, with these files committed. The second one is on
+/// this branch, with these new files. Gives what emrys showed, what git
+/// shows for these words in the first worktree, and the branch of the
+/// second worktree after the run.
+pub fn emrys_in_second_worktree(
+  branch: String,
+  committed: List(#(String, String)),
+  new: List(#(String, String)),
+  arguments: List(String),
+  words: List(String),
+) -> #(Terminal, String, String) {
+  on_branch("main", committed, [], fn(repository) {
+    let second = repository <> " second"
+    let git = fn(folder, words) {
+      let assert Ok(output) =
+        shellout.command(run: "git", with: words, in: folder, opt: [])
+      output
+    }
+    git(repository, ["worktree", "add", "-q", "-b", branch, second, "main"])
+    write_files(second, new)
+    let terminal = emrys_in(second, arguments)
+    let shown = git(repository, words)
+    let now = string.trim(git(second, ["rev-parse", "--abbrev-ref", "HEAD"]))
+    let _ = simplifile.delete(second)
+    #(terminal, shown, now)
+  })
+}
+
+/// What a worktree of a test does with its new files, before emrys runs.
+pub type NewFiles {
+  NotCommitted
+  Committed
+}
+
+/// Run emrys in two worktrees of a new git repository, one after the other:
+/// each is on a new branch, with new files that are not committed, and the
+/// folder of main holds main. Gives what emrys showed in the second one,
+/// and what git shows in the folder of main for each of these words. The
+/// new files stay as they are, or each worktree commits them before emrys
+/// runs.
+pub fn emrys_in_two_worktrees(
+  committed: List(#(String, String)),
+  new_files: NewFiles,
+  first: #(String, List(#(String, String)), List(String)),
+  second: #(String, List(#(String, String)), List(String)),
+  words: List(List(String)),
+) -> #(Terminal, List(String)) {
+  on_branch("main", committed, [], fn(repository) {
+    let git = fn(folder, words) {
+      let assert Ok(output) =
+        shellout.command(run: "git", with: words, in: folder, opt: [])
+      output
+    }
+    // Both worktrees start from the same commit of main, before a landing.
+    let places = [
+      #(repository <> " first", first),
+      #(repository <> " second", second),
+    ]
+    list.each(places, fn(place) {
+      let #(folder, #(branch, new, _)) = place
+      git(repository, ["worktree", "add", "-q", "-b", branch, folder, "main"])
+      write_files(folder, new)
+      case new_files {
+        NotCommitted -> Nil
+        Committed -> {
+          git(folder, ["add", "-A"])
+          git(folder, [
+            "-c", "user.name=t", "-c", "user.email=t@example.com", "commit",
+            "-q", "-m", "x",
+          ])
+          Nil
+        }
+      }
+    })
+    let _ = emrys_in(repository <> " first", first.2)
+    let terminal = emrys_in(repository <> " second", second.2)
+    let shown = list.map(words, git(repository, _))
+    let _ = simplifile.delete(repository <> " first")
+    let _ = simplifile.delete(repository <> " second")
+    #(terminal, shown)
   })
 }
 

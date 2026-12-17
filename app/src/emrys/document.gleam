@@ -73,11 +73,24 @@ fn close(open: String, found: List(String)) -> List(String) {
 }
 
 /// The rows of the table in these lines, with no heading. A row is its cells.
+/// A bar after a backslash, "\\|", is a bar of the text of a cell, as
+/// Markdown reads it, and does not end the cell.
 pub fn rows(lines: List(String)) -> List(List(String)) {
   lines
   |> list.filter(string.starts_with(_, "|"))
   |> list.drop(2)
-  |> list.map(string.split(_, "|"))
+  |> list.map(cells)
+}
+
+/// A character that no line of a file has: it holds the place of a bar of
+/// the text while the line is split.
+const bar_of_text = "\u{0}"
+
+fn cells(line: String) -> List(String) {
+  line
+  |> string.replace("\\|", bar_of_text)
+  |> string.split("|")
+  |> list.map(string.replace(_, bar_of_text, "|"))
 }
 
 /// The text of a cell, with no spaces in it. The first cell is 1.

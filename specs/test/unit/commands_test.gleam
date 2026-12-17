@@ -58,6 +58,7 @@ pub fn tests() {
         commands.Ready,
         commands.RecordNew,
         commands.Role,
+        commands.SettingsMigrate,
         commands.SkillsSync,
         commands.SpecSearch,
         commands.StackNew,
@@ -83,6 +84,7 @@ pub fn tests() {
         "Use: emrys ready",
         "Use: emrys record new <product|engine|client|area|feature> [id] <name>",
         "Use: emrys role [product-owner|developer]",
+        "Use: emrys settings migrate",
         "Use: emrys skills sync [--place <place>] [--structure <structure>]",
         "Use: emrys spec search <word>",
         "Use: emrys stack new <name> <template>",
@@ -95,7 +97,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(21)
+      |> be_equal(23)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -120,6 +122,8 @@ pub fn tests() {
 
   emrys agents sync               Write again the section of AGENTS.md that emrys owns,
                                   between its two marks. No other line of the file changes.
+  emrys branch prune              Delete the branches of closed briefs that the main
+                                  branch has in full.
   emrys brief advance <name> --by <person> [--fast-forward]
                                   Do the bookkeeping of a decision: status, commit, branch.
   emrys brief check [name ...]    Check some briefs, or all briefs.
@@ -150,6 +154,9 @@ pub fn tests() {
   emrys map check                 Check the Feature Map.
   emrys map list                  Print the map as a table.
   emrys map next [area]           Print which work can start now.
+  emrys map queue <feature> [name ...]
+                                  Write the order of the briefs of a feature in
+                                  the map: its line \"queue\".
   emrys ready                     Check that the foundation is in place: the
                                   specifications, the adapters, the stack records, and
                                   the gate.
@@ -162,6 +169,8 @@ pub fn tests() {
   emrys role [product-owner|developer]
                                   Print or set your role on this computer: developer,
                                   or product-owner, which needs no tool of a stack.
+  emrys settings migrate          Write emrys.toml from tools/settings.env, and
+                                  delete tools/settings.env.
   emrys skills install            Write the skills of emrys for your agent. It asks
                                   where, and which folder structure.
   emrys skills remove             Remove the skills of emrys. It asks where, and which

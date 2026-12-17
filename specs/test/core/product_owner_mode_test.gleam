@@ -261,9 +261,20 @@ pub fn tests() {
               ["brief", "advance", "x", "--by", "P"],
               advancing("draft", [
                 #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
+                #(
+                  "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
+                #(
+                  "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
                 #("rev-parse --verify -q plan/x", Error("")),
                 #("checkout -q -b plan/x", Ok("")),
-                #("commit -q -m Brief x: proposed (decided by P)", Ok("")),
+                #(
+                  "commit -q -m Brief x: proposed (decided by P)\n\nEmrys-Event: f/x proposed\nEmrys-Decided-By: P\nEmrys-Format: 1",
+                  Ok(""),
+                ),
               ]),
             )
           let specified =
@@ -271,16 +282,32 @@ pub fn tests() {
               ["brief", "advance", "x", "--by", "P"],
               advancing("accepted", [
                 #("rev-parse --abbrev-ref HEAD", Ok("plan/x\n")),
+                #(
+                  "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
+                #(
+                  "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
                 #("rev-parse --verify -q plan/x", Ok("abc\n")),
                 #("rev-parse --verify -q impl/x", Error("")),
                 #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                #("show main:./docs/feature-map.yml", Error("")),
+                #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+                #("rev-list --count HEAD..main", Ok("0\n")),
+                #("branch --merged main --format=%(refname:short)", Ok("")),
+                #("worktree list --porcelain", Ok("")),
                 #("checkout -q main", Ok("")),
                 #(
-                  "merge -q --no-ff plan/x -m Merge the planning of x (specified by P)",
+                  "merge -q --no-ff plan/x -m Merge the planning of x (specified by P)\n\nEmrys-Event: f/x planning-merged\nEmrys-Decided-By: P\nEmrys-Format: 1",
                   Ok(""),
                 ),
                 #("checkout -q -b impl/x main", Ok("")),
-                #("commit -q -m Brief x: specified (decided by P)", Ok("")),
+                #(
+                  "commit -q -m Brief x: specified (decided by P)\n\nEmrys-Event: f/x specified\nEmrys-Decided-By: P\nEmrys-Format: 1",
+                  Ok(""),
+                ),
               ]),
             )
           #(
@@ -313,13 +340,26 @@ pub fn tests() {
               list.flatten([
                 [
                   #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
+                  #(
+                    "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                    Ok(""),
+                  ),
+                  #(
+                    "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                    Ok(""),
+                  ),
                   #("rev-parse --verify -q plan/x", Error("")),
                   #("checkout -q -b plan/x", Ok("")),
                   #("rev-parse --verify -q impl/x", Error("")),
                   #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                  #("show main:./docs/feature-map.yml", Error("")),
+                  #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+                  #("rev-list --count HEAD..main", Ok("0\n")),
+                  #("branch --merged main --format=%(refname:short)", Ok("")),
+                  #("worktree list --porcelain", Ok("")),
                   #("checkout -q main", Ok("")),
                   #(
-                    "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)",
+                    "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)\n\nEmrys-Event: f/x planning-merged fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
                     Ok(""),
                   ),
                   #("checkout -q -b impl/x main", Ok("")),
@@ -328,7 +368,9 @@ pub fn tests() {
                   #(
                     "commit -q -m Brief x: "
                       <> status
-                      <> " (decided by P, fast-forward)",
+                      <> " (decided by P, fast-forward)\n\nEmrys-Event: f/x "
+                      <> status
+                      <> " fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
                     Ok(""),
                   )
                 }),

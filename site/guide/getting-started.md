@@ -173,6 +173,11 @@ stack, such as `emrys feature verify`, says that a developer runs it.
 `emrys role developer` sets the role back: with no role, you are a
 developer. See [Work as a Product Owner](/reference/features/product-owner-mode).
 
+When your team lets emrys create the issues of GitHub, you also need
+`gh`, the command line of GitHub, signed in: `gh auth login`. `emrys
+ready` tells you when it is missing. See
+[Tickets and boards](/guide/tickets#what-each-person-needs).
+
 ## The first change
 
 1. Give a feature the horizon `now` in the map.

@@ -2,7 +2,9 @@ import argv
 import emrys/cli.{Answer, Refusal, Report}
 import emrys/feature_map
 import emrys/files.{type Files, Files}
+import emrys/paths
 import emrys/root
+import emrys/settings
 import gleam/bool
 import gleam/int
 import gleam/io
@@ -29,7 +31,9 @@ pub fn main() -> Nil {
 fn files() -> Files {
   let before =
     root.prefix(simplifile.current_directory() |> result.unwrap(""), fn(prefix) {
-      simplifile.is_file(prefix <> feature_map.path) == Ok(True)
+      simplifile.is_file(prefix <> settings.toml_path) == Ok(True)
+      || simplifile.is_file(prefix <> feature_map.path(paths.at_root()))
+      == Ok(True)
     })
   let folder = case before {
     "" -> "."

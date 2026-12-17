@@ -69,10 +69,10 @@ pub fn tests() {
     ),
     it("the branch of the planning, from the current branch", fn() {
       [
-        brief_advance.plan_branch("main", "plan/x", False),
-        brief_advance.plan_branch("main", "plan/x", True),
-        brief_advance.plan_branch("plan/x", "plan/x", True),
-        brief_advance.plan_branch("plan/y", "plan/x", False),
+        brief_advance.plan_branch("main", "plan/x", False, None),
+        brief_advance.plan_branch("main", "plan/x", True, None),
+        brief_advance.plan_branch("plan/x", "plan/x", True, None),
+        brief_advance.plan_branch("plan/y", "plan/x", False, None),
       ]
       |> should
       |> be_equal([CreatePlan, PlanExists, OnPlan, WrongBranch])
@@ -138,6 +138,33 @@ pub fn tests() {
       |> be_equal(Awaits("docs/records/engine/2.md", Architect))
       |> or_fail_with("the architect first")
     }),
+    it(
+      "Architecture: no, with the records of the stacks: a proposed one waits for the architect, an accepted one lets the record of an area wait, and none is not a fault",
+      fn() {
+        [
+          brief_advance.acceptance(
+            False,
+            areas(),
+            fn() { [Added(engine, True)] },
+            fn() { [Added(of_run, True)] },
+          ),
+          brief_advance.acceptance(
+            False,
+            areas(),
+            fn() { [Added(engine, False)] },
+            fn() { [Added(of_run, True)] },
+          ),
+          brief_advance.acceptance(False, areas(), fn() { [] }, fn() { [] }),
+        ]
+        |> should
+        |> be_equal([
+          Awaits(engine, Architect),
+          Awaits(of_run, AreaOwner(Some("Ann Lee"), "Run")),
+          NoneWaits,
+        ])
+        |> or_fail_with("the line decides only that a record exists")
+      },
+    ),
     it(
       "with the records of the stacks accepted, a proposed record of an area waits for its owner",
       fn() {
@@ -269,6 +296,8 @@ pub fn tests() {
               Some(feature_map.AreaId("run")),
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
             Feature(
               "b",
@@ -278,8 +307,20 @@ pub fn tests() {
               Some(feature_map.AreaId("set-up")),
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
-            Feature("c", "C", feature_map.Now, [], None, [], option.None),
+            Feature(
+              "c",
+              "C",
+              feature_map.Now,
+              [],
+              None,
+              [],
+              option.None,
+              [],
+              feature_map.NoTicket,
+            ),
           ])
         [
           brief_advance.other_owner(brief.OfFeature("a"), map, "Bo"),

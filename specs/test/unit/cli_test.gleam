@@ -17,7 +17,7 @@ pub fn tests() {
       cli.run(["map"], files([]))
       |> should
       |> be_equal(Answer(
-        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map list                  Print the map as a table.\n  emrys map next [area]           Print which work can start now.\n\nRun \"emrys help map <command>\" for the help of one command.",
+        "emrys map: the Feature Map\n\n  emrys map check                 Check the Feature Map.\n  emrys map list                  Print the map as a table.\n  emrys map next [area]           Print which work can start now.\n  emrys map queue <feature> [name ...]\n                                  Write the order of the briefs of a feature in\n                                  the map: its line \"queue\".\n\nRun \"emrys help map <command>\" for the help of one command.",
       ))
       |> or_fail_with("map alone gives the help of the group map")
     }),

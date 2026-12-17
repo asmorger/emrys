@@ -4,6 +4,7 @@
 
 import emrys/document
 import emrys/files.{type Files}
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -74,9 +75,82 @@ pub fn commit_all(files: Files, message: String) -> Result(Nil, String) {
   act(files, ["commit", "-q", "-m", message])
 }
 
+/// Commit each changed file of the root, but not these paths: they stay as
+/// they are, staged or not. With no such path, git gets the words of
+/// `commit_all`.
+pub fn commit_without(
+  files: Files,
+  message: String,
+  out: List(String),
+) -> Result(Nil, String) {
+  case out {
+    [] -> commit_all(files, message)
+    _ -> {
+      let paths = [".", ..list.map(out, fn(path) { ":(exclude)" <> path })]
+      use _ <- result.try(act(files, ["add", "-A", "--", ..paths]))
+      act(files, ["commit", "-q", "-m", message, "--", ..paths])
+    }
+  }
+}
+
 /// Stage the text of one path as it is now.
 pub fn stage(files: Files, path: String) -> Result(Nil, String) {
   act(files, ["add", "--", path])
+}
+
+/// The number of commits of the current place that a branch does not have.
+pub fn commits_not_in(files: Files, branch: String) -> Result(Int, String) {
+  use text <- result.try(files.git(["rev-list", "--count", branch <> "..HEAD"]))
+  int.parse(string.trim(text)) |> result.replace_error(text)
+}
+
+/// The number of commits of a branch that the current place does not have.
+/// 0 when git gives no number.
+pub fn commits_behind(files: Files, branch: String) -> Int {
+  files.git(["rev-list", "--count", "HEAD.." <> branch])
+  |> result.try(fn(text) {
+    int.parse(string.trim(text)) |> result.replace_error(text)
+  })
+  |> result.unwrap(0)
+}
+
+/// The files where a merge of these two branches collides, with no change
+/// of a folder. None when they merge, and none when git gives an answer
+/// that has no form of a collision: an older git does not know this form.
+pub fn collision(files: Files, into: String, branch: String) -> List(String) {
+  case files.git(["merge-tree", "--write-tree", "--name-only", into, branch]) {
+    Ok(_) -> []
+    Error(text) -> collision_files(text)
+  }
+}
+
+/// The files of a collision, from what `git merge-tree` printed: the id of
+/// a tree, then one line for each file, then an empty line and messages.
+pub fn collision_files(text: String) -> List(String) {
+  case string.replace(text, "\r\n", "\n") |> string.split("\n") {
+    [tree, ..rest] ->
+      case is_id(tree) {
+        True -> list.take_while(rest, fn(line) { line != "" })
+        False -> []
+      }
+    [] -> []
+  }
+}
+
+fn is_id(text: String) -> Bool {
+  string.length(text) >= 40
+  && string.to_graphemes(text)
+  |> list.all(string.contains("0123456789abcdef", _))
+}
+
+/// The paths that differ from a revision, from the root.
+pub fn paths_not_as(files: Files, revision: String) -> List(String) {
+  files.git([
+    "-c", "core.quotepath=off", "diff", "--name-only", "--relative", revision,
+  ])
+  |> result.unwrap("")
+  |> document.lines
+  |> list.filter(fn(line) { line != "" })
 }
 
 /// The number of paths that the last commit changed.
@@ -94,6 +168,76 @@ pub fn merge(
   message: String,
 ) -> Result(Nil, String) {
   act(files, ["merge", "-q", "--no-ff", branch, "-m", message])
+}
+
+/// Merge a branch into the branch of another worktree, in that worktree,
+/// always with a merge commit.
+pub fn merge_in(
+  files: Files,
+  worktree: String,
+  branch: String,
+  message: String,
+) -> Result(Nil, String) {
+  act(files, ["-C", worktree, "merge", "-q", "--no-ff", branch, "-m", message])
+}
+
+/// The folder of the worktree that holds this branch, when one does. git
+/// checks a branch out in one worktree only.
+pub fn worktree_of(files: Files, branch: String) -> Option(String) {
+  files.git(["worktree", "list", "--porcelain"])
+  |> result.unwrap("")
+  |> worktrees
+  |> list.find(fn(each) { each.branch == Some(branch) })
+  |> result.map(fn(each) { each.folder })
+  |> option.from_result
+}
+
+/// The worktrees of the repository. The first one is the first folder of
+/// the repository.
+pub fn worktree_list(files: Files) -> List(Worktree) {
+  files.git(["worktree", "list", "--porcelain"])
+  |> result.unwrap("")
+  |> worktrees
+}
+
+/// The branches that main has in full: each commit of the branch is a
+/// commit of main. A new branch with no commit of its own is one of them.
+pub fn merged_into_main(files: Files) -> List(String) {
+  files.git(["branch", "--merged", "main", "--format=%(refname:short)"])
+  |> result.unwrap("")
+  |> document.lines
+  |> list.map(string.trim)
+  |> list.filter(fn(name) { name != "" })
+}
+
+/// Delete a branch, also when the current branch does not have its commits:
+/// the caller asked first that main has them.
+pub fn delete_branch(files: Files, name: String) -> Result(Nil, String) {
+  files.git(["branch", "-D", name]) |> result.replace(Nil)
+}
+
+/// A worktree of the repository: its folder, and its branch when it is on
+/// one.
+pub type Worktree {
+  Worktree(folder: String, branch: Option(String))
+}
+
+/// The worktrees in the answer of git to "worktree list --porcelain": for
+/// each one a line "worktree <folder>", and a line "branch refs/heads/<name>"
+/// when it is on a branch. An empty line ends a worktree.
+pub fn worktrees(text: String) -> List(Worktree) {
+  document.lines(text)
+  |> list.fold([], fn(found, line) {
+    case line, found {
+      "worktree " <> folder, _ -> [Worktree(folder, None), ..found]
+      "branch refs/heads/" <> name, [Worktree(folder, None), ..rest] -> [
+        Worktree(folder, Some(name)),
+        ..rest
+      ]
+      _, _ -> found
+    }
+  })
+  |> list.reverse
 }
 
 /// git has this path.
@@ -156,6 +300,56 @@ pub fn changed_paths(
   )
 }
 
+/// A file that differs between two commits.
+pub type Change {
+  /// The file is new, or its text changed.
+  Edited(path: String)
+  Deleted(path: String)
+}
+
+/// The path of a changed file.
+pub fn changed_path(change: Change) -> String {
+  change.path
+}
+
+/// The full id of the last commit that changed a path of the root, or none:
+/// no git, or no commit of the path.
+pub fn last_commit_of(files: Files, path: String) -> Result(String, Nil) {
+  case files.git(["log", "-1", "--format=%H", "--", path]) {
+    Ok(text) ->
+      case string.trim(text) {
+        "" -> Error(Nil)
+        id -> Ok(id)
+      }
+    Error(_) -> Error(Nil)
+  }
+}
+
+/// The files of the root that differ between a commit and the last commit,
+/// in the order of git. A renamed file is a deleted one and a new one.
+pub fn changes_since(files: Files, commit: String) -> List(Change) {
+  files.git([
+    "-c", "core.quotepath=off", "diff", "--no-renames", "--name-status",
+    "--relative", commit, "HEAD",
+  ])
+  |> result.unwrap("")
+  |> changes
+}
+
+/// The changes in the lines of git: a mark, a tab and a path in each.
+pub fn changes(text: String) -> List(Change) {
+  text
+  |> string.replace("\r\n", "\n")
+  |> string.split("\n")
+  |> list.filter_map(fn(line) {
+    case string.split_once(line, "\t") {
+      Ok(#(_, "")) | Error(Nil) -> Error(Nil)
+      Ok(#("D", path)) -> Ok(Deleted(path))
+      Ok(#(_, path)) -> Ok(Edited(path))
+    }
+  })
+}
+
 /// The full id of the commit of a revision, if git has that commit. "HEAD"
 /// gives the last commit.
 pub fn commit_of(files: Files, revision: String) -> Result(String, Nil) {
@@ -176,6 +370,19 @@ pub fn file_at(
   path: String,
 ) -> Result(String, Nil) {
   files.git(["show", revision <> ":./" <> path]) |> result.replace_error(Nil)
+}
+
+/// The paths of the files of a folder of the root, as a revision has them.
+/// None for a folder that the revision does not have.
+pub fn files_at(
+  files: Files,
+  revision: String,
+  folder: String,
+) -> List(String) {
+  files.git(["ls-tree", "--name-only", revision, "./" <> folder <> "/"])
+  |> result.unwrap("")
+  |> document.lines
+  |> list.filter(fn(line) { line != "" })
 }
 
 /// The paths of a folder of the root that a commit deleted, each with the

@@ -4,6 +4,7 @@ import emrys/brief
 import emrys/cli.{Answer, Refusal, Report}
 import emrys/feature_map.{Feature}
 import emrys/map_next
+import emrys/paths
 import gleam/list
 import gleam/option
 import support/files.{files}
@@ -69,7 +70,7 @@ pub fn tests() {
       ])
       |> or_fail_with("no features and no briefs")
     }),
-    it("the last of three briefs, in their order", fn() {
+    it("two briefs of a feature with no queue have no order", fn() {
       lines_of([a()], [
         #("docs/briefs/x.md", "Feature: a"),
         #("docs/briefs/y.md", "Feature: b"),
@@ -77,9 +78,9 @@ pub fn tests() {
       ])
       |> should
       |> be_equal([
-        "work   a (A): docs/briefs/z.md is \"\". Run: emrys brief next z",
+        "wait   a (A): the briefs x and z have no order. The Product Owner decides it. Then: emrys map queue a <names in order>",
       ])
-      |> or_fail_with("the last of three briefs, in their order")
+      |> or_fail_with("two briefs of a feature with no queue")
     }),
     it("a brief on Windows", fn() {
       lines_of([a()], [
@@ -103,6 +104,8 @@ fn a() -> feature_map.Feature {
     area: option.None,
     after_areas: [],
     outcome: option.None,
+    queue: [],
+    ticket: feature_map.NoTicket,
   )
 }
 
@@ -111,7 +114,10 @@ fn lines_of(
   briefs: List(#(String, String)),
 ) -> List(String) {
   map_next.lines(
+    paths.at_root(),
     feature_map.Map([], features),
     list.map(briefs, fn(pair) { brief.parse(pair.0, pair.1) }),
+    [],
+    fn(_) { brief.NoFeature },
   )
 }

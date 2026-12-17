@@ -5,13 +5,15 @@ import emrys/brief.{type Brief}
 import emrys/document
 import emrys/feature_map.{type Feature}
 import emrys/kind.{type NextStep, Kind, NextStep, Status}
+import emrys/paths.{type Paths}
 import emrys/report
 import emrys/settings.{type Settings}
 import emrys/stacks as named_stacks
+import emrys/ticket_words
 import emrys/trackers
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -47,8 +49,9 @@ pub type Fault {
   NoGoals
   NoNonGoals
   NoExamples
-  /// The settings require a ticket, and the line is not "AB#<number>".
-  BadTicket
+  /// The settings require a ticket, and the line does not have this form,
+  /// "AB#<number>" or "#<number>".
+  BadTicket(form: String)
   /// A fault of the lines of the trackers (engine record 0029).
   Link(trackers.LinkFault)
   NoFacts
@@ -56,7 +59,7 @@ pub type Fault {
   /// A line of Part 2 does not start with yes or no.
   NotYesOrNo(line: String, heading: String)
   /// A line of "Stacks" names a stack that the settings do not have.
-  NotAStack(name: String, stacks: List(String))
+  NotAStack(name: String, stacks: List(String), file: String)
   /// "Breaking" is yes, and no row of "Contract changes" is breaking.
   BreakingWithoutRow
 }
@@ -64,10 +67,11 @@ pub type Fault {
 /// The words of the faults of a brief, or of a status that the kind does not
 /// have.
 pub fn describe_faults(
+  paths: Paths,
   faults: Result(List(Fault), kind.NotAStatus),
 ) -> List(String) {
   case faults {
-    Ok(faults) -> list.map(faults, describe_fault)
+    Ok(faults) -> list.map(faults, describe_fault_at(paths, _))
     Error(kind.NotAStatus(status:, names:)) -> [
       "Status is \""
       <> status
@@ -80,6 +84,11 @@ pub fn describe_faults(
 
 /// The words of a fault, as a person reads them.
 pub fn describe_fault(fault: Fault) -> String {
+  describe_fault_at(paths.at_root(), fault)
+}
+
+/// The same, with the path of the map in this repository.
+pub fn describe_fault_at(paths: Paths, fault: Fault) -> String {
   case fault {
     NoTitle ->
       "the brief has no title. Write \"# Brief: <name>\" on the first line."
@@ -89,13 +98,13 @@ pub fn describe_fault(fault: Fault) -> String {
       <> "\". Write the name of the change."
     NoFeatureLine ->
       "The Feature line is empty. Write a feature id from "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> ", or \"none\"."
     UnknownFeature(id) ->
       "Feature \""
       <> id
       <> "\" is not in "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> ". Add the feature to the map, or correct the id."
     NoWhy -> "\"## Why\" is empty. Write the problem, and why now."
     NoDoneWhen ->
@@ -105,7 +114,7 @@ pub fn describe_fault(fault: Fault) -> String {
       "\"## Non-goals\" has no item. Write one thing that this change does not do."
     NoExamples ->
       "\"## Examples from the domain\" has no row with a source. Add one row of real input and expected output."
-    BadTicket -> "The Ticket line must be AB#<number>."
+    BadTicket(form:) -> "The Ticket line must be " <> form <> "."
     Link(fault) -> trackers.describe_link_fault(fault)
     NoFacts ->
       "\"## Verified facts\" has no row. Record one fact with the command or the file that you checked."
@@ -117,11 +126,11 @@ pub fn describe_fault(fault: Fault) -> String {
       <> ":\" in \"## "
       <> heading
       <> "\" must start with yes or no."
-    NotAStack(name, stacks) ->
+    NotAStack(name, stacks, file) ->
       "\"## Stacks\" has a line for "
       <> name
       <> ", which is not a stack of "
-      <> settings.path
+      <> file
       <> ". Write one line for each stack: "
       <> string.join(stacks, ", ")
       <> "."
@@ -137,7 +146,7 @@ pub fn kind(ids: List(String), env: Settings) -> Kind {
     first: Status(
       name: first_status,
       rules: [title, feature_is_known(_, ids)],
-      notes: [draft_load(_, settings.po_load_limit(env))],
+      notes: [draft_load(_, settings.po_load_limit(env), settings.file(env))],
       step: draft_step,
       entered: fn() { [] },
     ),
@@ -147,7 +156,9 @@ pub fn kind(ids: List(String), env: Settings) -> Kind {
         rules: list.flatten([
           part_one(),
           case settings.require_ticket(env) {
-            True -> [ticket]
+            True -> [
+              ticket(_, ticket_words.system(settings.ticket_system(env))),
+            ]
             False -> []
           },
           [fn(text) { trackers.rule(env)(text) |> list.map(Link) }],
@@ -204,7 +215,7 @@ fn specified_entered() -> List(String) {
   ]
 }
 
-fn draft_step(name: String, _: Bool) -> NextStep {
+fn draft_step(name: String, _: kind.Planning) -> NextStep {
   NextStep(
     next: [
       "The Product Owner completes Part 1 and decides \"proposed\". Then: emrys brief advance "
@@ -216,7 +227,7 @@ fn draft_step(name: String, _: Bool) -> NextStep {
   )
 }
 
-fn proposed_step(name: String, _: Bool) -> NextStep {
+fn proposed_step(name: String, _: kind.Planning) -> NextStep {
   NextStep(
     next: [
       "A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance "
@@ -228,7 +239,7 @@ fn proposed_step(name: String, _: Bool) -> NextStep {
   )
 }
 
-fn accepted_step(name: String, _: Bool) -> NextStep {
+fn accepted_step(name: String, _: kind.Planning) -> NextStep {
   NextStep(
     next: [
       "Write the specifications as stubs in each stack that Part 2 names. Give the output of",
@@ -242,19 +253,139 @@ fn accepted_step(name: String, _: Bool) -> NextStep {
   )
 }
 
-fn specified_step(name: String, waits: Bool) -> NextStep {
-  case waits {
+/// The step of a planning that waits for a pull request, with the sentence
+/// about its description when the brief has a ticket. With draft pull
+/// requests, the pull request can exist already.
+pub fn planning_pull_request(
+  name: String,
+  ticket: Option(String),
+  drafts: Bool,
+) -> String {
+  case drafts {
+    False -> "Open the planning pull request for this branch. "
     True ->
+      "Mark the planning pull request for this branch ready for review, or open it when none exists. "
+  }
+  <> case ticket {
+    Some(sentence) -> sentence <> " "
+    None -> ""
+  }
+  <> "After a person merges it: emrys brief advance "
+  <> name
+  <> " --by <that person>"
+}
+
+/// What a step says about a pull request, in a repository with draft pull
+/// requests (feature draft-pull-requests).
+pub type PullRequestMoment {
+  /// The planning has started on its branch: a draft shows it.
+  DraftOfPlanning
+  /// The planning is decided: its pull request is ready for review.
+  PlanningIsReady
+  /// The code can start: a draft shows it after its first commit.
+  DraftOfImplementation
+  NoPullRequestNow
+}
+
+/// The moment of a brief with this status, where its planning is there.
+pub fn pull_request_moment(
+  status: String,
+  planning: kind.Planning,
+) -> PullRequestMoment {
+  case status, planning {
+    "proposed", kind.WaitsForPullRequest -> DraftOfPlanning
+    "specified", kind.WaitsForPullRequest -> PlanningIsReady
+    "specified", kind.OnMain -> DraftOfImplementation
+    _, _ -> NoPullRequestNow
+  }
+}
+
+/// The first line of a step that names a draft pull request, with the
+/// sentence about its description when the brief has a ticket.
+pub fn draft_pull_request(
+  moment: PullRequestMoment,
+  branch: String,
+  ticket: Option(String),
+) -> Option(String) {
+  let words = case ticket {
+    Some(sentence) -> " " <> sentence
+    None -> ""
+  }
+  case moment {
+    DraftOfPlanning ->
+      Some(
+        "Open a draft pull request for the branch "
+        <> branch
+        <> ": the work is visible from its start."
+        <> words,
+      )
+    DraftOfImplementation ->
+      Some(
+        "After the first commit of the code, open a draft pull request for the branch "
+        <> branch
+        <> "."
+        <> words,
+      )
+    PlanningIsReady | NoPullRequestNow -> None
+  }
+}
+
+fn specified_step(name: String, planning: kind.Planning) -> NextStep {
+  case planning {
+    kind.WaitsForMerge ->
       NextStep(
         next: [
-          "Open the planning pull request for this branch. After a person merges it: emrys brief advance "
+          "Merge the planning into main: emrys brief advance "
           <> name
-          <> " --by <that person>",
+          <> " --by <the person who decided \"specified\">",
         ],
+        skill: None,
+        who: "the person who decided \"specified\"",
+      )
+    kind.WaitsForPullRequest ->
+      NextStep(
+        next: [planning_pull_request(name, None, False)],
         skill: None,
         who: "a person approves the merge",
       )
-    False ->
+    kind.WaitsForBrief(before:, feature:, why:) ->
+      NextStep(
+        next: [
+          "Wait for the brief "
+          <> before
+          <> ": "
+          <> case why {
+            kind.BeforeInQueue ->
+              "it comes before "
+              <> name
+              <> " in the queue of the feature \""
+              <> feature
+              <> "\""
+            kind.ImplementationInWork ->
+              "its implementation is in work, and the feature \""
+              <> feature
+              <> "\" has one implementation at a time"
+          }
+          <> ". Then: emrys brief advance "
+          <> name
+          <> " --by <developer>",
+        ],
+        skill: None,
+        who: "the developer of " <> before,
+      )
+    kind.WaitsForOrder(feature:) ->
+      NextStep(
+        next: [
+          "The Product Owner decides the order of the briefs of the feature \""
+          <> feature
+          <> "\". Then: emrys map queue "
+          <> feature
+          <> " <names in order>",
+        ],
+        skill: None,
+        who: "Product Owner",
+      )
+    kind.OnMain ->
       NextStep(
         next: [
           "Write code until the specifications pass. Then close the brief with the skill emrys-close, and",
@@ -383,7 +514,7 @@ fn part_two(env: Settings) -> List(Rule) {
     list.map(list.take(names, 1), stack_line),
     contract,
     list.map(list.drop(names, 1), stack_line),
-    [only_stacks(_, names)],
+    [only_stacks(_, names, settings.file(env))],
     list.map(["Architecture", "Breaking"], yes_or_no(_, "Review triggers")),
     [breaking],
   ])
@@ -421,16 +552,10 @@ fn is_filled(cell: String) -> Bool {
   cell != "" && !string.starts_with(cell, "<")
 }
 
-fn ticket(text: String) -> List(Fault) {
-  let digits = case document.field(text, "Ticket") {
-    "AB#" <> digits -> string.to_graphemes(digits)
-    _ -> []
-  }
-  case
-    digits != [] && list.all(digits, fn(d) { string.contains("0123456789", d) })
-  {
-    True -> []
-    False -> [BadTicket]
+fn ticket(text: String, system: ticket_words.System) -> List(Fault) {
+  case ticket_words.ticket(text, system) {
+    Some(_) -> []
+    None -> [BadTicket(ticket_words.form(system))]
   }
 }
 
@@ -499,7 +624,7 @@ fn stack_line(stack: String) -> Rule {
 }
 
 /// Each line of "## Stacks" is a stack of the settings, or Contract.
-fn only_stacks(text: String, names: List(String)) -> List(Fault) {
+fn only_stacks(text: String, names: List(String), file: String) -> List(Fault) {
   document.section(text, "Stacks")
   |> document.items
   |> list.filter_map(fn(item) {
@@ -508,7 +633,7 @@ fn only_stacks(text: String, names: List(String)) -> List(Fault) {
         let name = string.lowercase(string.trim(name))
         case name == "contract" || list.contains(names, name) {
           True -> Error(Nil)
-          False -> Ok(NotAStack(name, names))
+          False -> Ok(NotAStack(name, names, file))
         }
       }
       Error(Nil) -> Error(Nil)
@@ -544,34 +669,50 @@ pub fn stacks(text: String, env: Settings) -> List(String) {
   })
 }
 
-/// The briefs against the map: the rules for parallel work.
+/// The briefs against the map: the rules for parallel work. A feature can
+/// hold more than one brief: its queue gives their order.
 pub fn against_map(
   briefs: List(Brief),
   features: List(Feature),
 ) -> List(String) {
-  let #(_, faults) =
-    list.fold(briefs, #([], []), fn(state, each) {
-      let #(seen, faults) = state
-      let path = brief.path(each)
+  let of_dropped =
+    list.flat_map(briefs, fn(each) {
       case brief.feature(each) {
         brief.OfFeature(id) ->
           case list.find(features, fn(feature) { feature.id == id }) {
-            Error(Nil) -> state
-            Ok(feature) -> #(
-              [id, ..seen],
-              list.append(
-                faults,
-                list.append(
-                  dropped(path, feature),
-                  in_work_already(path, id, seen),
-                ),
-              ),
-            )
+            Ok(feature) -> dropped(brief.path(each), feature)
+            Error(Nil) -> []
           }
-        brief.Maintenance | brief.NoFeature -> state
+        brief.Maintenance | brief.NoFeature -> []
       }
     })
-  list.append(faults, contract_changes(briefs))
+  list.flatten([
+    of_dropped,
+    in_another_queue(briefs, features),
+    contract_changes(briefs),
+  ])
+}
+
+/// A brief that the queue of a feature names, and that says another feature.
+fn in_another_queue(
+  briefs: List(Brief),
+  features: List(Feature),
+) -> List(String) {
+  list.flat_map(briefs, fn(each) {
+    features
+    |> list.filter(fn(feature) {
+      list.contains(feature.queue, brief.name(each))
+      && brief.feature(each) != brief.OfFeature(feature.id)
+    })
+    |> list.map(fn(feature) {
+      brief.path(each)
+      <> ": the feature \""
+      <> feature.id
+      <> "\" has this brief in its queue, and the brief says \"Feature: "
+      <> brief.feature_word(brief.feature(each))
+      <> "\"."
+    })
+  })
 }
 
 fn dropped(path: String, feature: Feature) -> List(String) {
@@ -583,22 +724,6 @@ fn dropped(path: String, feature: Feature) -> List(String) {
       <> "\" is dropped. Delete the brief, or change the horizon.",
     ]
     _ -> []
-  }
-}
-
-fn in_work_already(
-  path: String,
-  id: String,
-  seen: List(String),
-) -> List(String) {
-  case list.contains(seen, id) {
-    True -> [
-      path
-      <> ": feature \""
-      <> id
-      <> "\" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.",
-    ]
-    False -> []
   }
 }
 
@@ -618,10 +743,10 @@ fn contract_changes(briefs: List(Brief)) -> List(String) {
 /// The load, from the draft on: the Product Owner sees it before they
 /// propose the brief, when a split costs less. A draft with no decision to
 /// judge has no load to show.
-fn draft_load(text: String, limit: Int) -> List(String) {
+fn draft_load(text: String, limit: Int, file: String) -> List(String) {
   case document.field(text, "Status"), decisions(text) {
     "draft", 0 -> []
-    _, _ -> load(text, limit)
+    _, _ -> load(text, limit, file)
   }
 }
 
@@ -634,7 +759,7 @@ pub fn decisions(text: String) -> Int {
 }
 
 /// The decisions that the Product Owner must judge.
-fn load(text: String, limit: Int) -> List(String) {
+fn load(text: String, limit: Int, file: String) -> List(String) {
   let rows = list.length(examples(text))
   let non_goals = list.length(items(text, "Non-goals"))
   let questions = list.length(items(text, "Open questions"))
@@ -645,7 +770,7 @@ fn load(text: String, limit: Int) -> List(String) {
         "The load is above the limit of "
         <> int.to_string(limit)
         <> " ("
-        <> settings.path
+        <> file
         <> "). Propose a split to the Product Owner.",
       )),
     ]

@@ -50,6 +50,8 @@ export default defineConfig({
             { text: "The process", link: "/guide/process" },
             { text: "Large products: areas", link: "/guide/areas" },
             { text: "Several roots in one repository", link: "/guide/roots" },
+            { text: "The settings", link: "/guide/settings" },
+            { text: "The folders of emrys", link: "/guide/folders" },
             { text: "Test adapters", link: "/guide/adapters" },
             { text: "Working with an agent", link: "/guide/agents" },
             { text: "Tickets and boards", link: "/guide/tickets" },

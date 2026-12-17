@@ -6,6 +6,7 @@ import emrys/adapter.{Adapter, NoAdapter}
 import emrys/feature_map
 import emrys/files.{type Files}
 import emrys/git
+import emrys/paths
 import emrys/report.{type Said, Done, Failed, Noted, Warned}
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -106,7 +107,7 @@ fn known(files: Files, feature: Option(String)) -> Result(Nil, String) {
         Ok(features) ->
           case list.any(features, fn(known) { known.id == feature }) {
             True -> Ok(Nil)
-            False -> Error(feature_map.not_in_map(feature))
+            False -> Error(feature_map.not_in_map(paths.read(files), feature))
           }
       }
   }
@@ -118,7 +119,7 @@ fn of_stack(
   feature: Option(String),
 ) -> List(Said) {
   case one {
-    NoAdapter(stack:, setting:) -> [Warned(adapter.missing(stack, setting))]
+    NoAdapter(stack:, lacks:) -> [Warned(adapter.missing(stack, lacks))]
     Adapter(stack:, command:, folder:) -> {
       let words = case feature {
         Some(feature) -> ["report", feature]

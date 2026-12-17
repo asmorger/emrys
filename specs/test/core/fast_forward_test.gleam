@@ -27,9 +27,14 @@ pub fn tests() {
               [
                 #("rev-parse --verify -q impl/x", Error("")),
                 #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                #("show main:./docs/feature-map.yml", Error("")),
+                #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+                #("rev-list --count HEAD..main", Ok("0\n")),
+                #("branch --merged main --format=%(refname:short)", Ok("")),
+                #("worktree list --porcelain", Ok("")),
                 #("checkout -q main", Ok("")),
                 #(
-                  "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)",
+                  "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)\n\nEmrys-Event: none/x planning-merged fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
                   Ok(""),
                 ),
                 #("checkout -q -b impl/x main", Ok("")),
@@ -217,6 +222,14 @@ pub fn tests() {
                   "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/areas",
                   Ok("docs/records/areas/set-up/0001-x.md\n"),
                 ),
+                #(
+                  "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
+                #(
+                  "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                  Ok(""),
+                ),
               ],
             ]),
             True,
@@ -280,7 +293,9 @@ pub fn tests() {
                           #(
                             "commit -q -m Brief x: "
                               <> status
-                              <> " (decided by Bo, fast-forward, owner Ana Ruiz)",
+                              <> " (decided by Bo, fast-forward, owner Ana Ruiz)\n\nEmrys-Event: a/x "
+                              <> status
+                              <> " fast-forward\nEmrys-Decided-By: Bo\nEmrys-Format: 1",
                             Ok(""),
                           )
                         },
@@ -295,11 +310,27 @@ pub fn tests() {
                         "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/areas",
                         Ok(""),
                       ),
+                      #(
+                        "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                        Ok(""),
+                      ),
+                      #(
+                        "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                        Ok(""),
+                      ),
                       #("rev-parse --verify -q impl/x", Error("")),
                       #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                      #("show main:./docs/feature-map.yml", Error("")),
+                      #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+                      #("rev-list --count HEAD..main", Ok("0\n")),
+                      #(
+                        "branch --merged main --format=%(refname:short)",
+                        Ok(""),
+                      ),
+                      #("worktree list --porcelain", Ok("")),
                       #("checkout -q main", Ok("")),
                       #(
-                        "merge -q --no-ff plan/x -m Merge the planning of x (specified by Bo, fast-forward)",
+                        "merge -q --no-ff plan/x -m Merge the planning of x (specified by Bo, fast-forward)\n\nEmrys-Event: a/x planning-merged fast-forward\nEmrys-Decided-By: Bo\nEmrys-Format: 1",
                         Ok(""),
                       ),
                       #("checkout -q -b impl/x main", Ok("")),
@@ -367,7 +398,21 @@ fn fast_forward_in(
   cli.run(
     ["brief", "advance", "x", "--by", "P", "--fast-forward"],
     Files(
-      ..files_and_git([#("docs/feature-map.yml", map), ..content], git),
+      // A test that gives no answer about the new records of the stacks has
+      // none: its own answer comes first.
+      ..files_and_git(
+        [#("docs/feature-map.yml", map), ..content],
+        list.append(git, [
+          #(
+            "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+            Ok(""),
+          ),
+          #(
+            "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+            Ok(""),
+          ),
+        ]),
+      ),
       write: fn(_, _) { Ok(Nil) },
       run: adapter("## Core: x\n\n- a stub\n"),
       on_main: fn(_) { is_on_main },
@@ -402,7 +447,11 @@ fn commits(statuses: List(String)) -> List(#(String, Result(String, String))) {
     #("show --name-only --format= HEAD", Ok("docs/briefs/x.md\nother.md\n")),
     ..list.map(statuses, fn(status) {
       #(
-        "commit -q -m Brief x: " <> status <> " (decided by P, fast-forward)",
+        "commit -q -m Brief x: "
+          <> status
+          <> " (decided by P, fast-forward)\n\nEmrys-Event: none/x "
+          <> status
+          <> " fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
         Ok(""),
       )
     })

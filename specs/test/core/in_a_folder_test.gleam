@@ -113,9 +113,15 @@ pub fn tests() {
               #("rev-parse --is-inside-work-tree", Ok("true\n")),
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("impl/x\n")),
+              #("show main:./docs/feature-map.yml", Error("")),
+              #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+              #("rev-list --count HEAD..main", Ok("0\n")),
+              #("branch --merged main --format=%(refname:short)", Ok("")),
+              #("worktree list --porcelain", Ok("")),
               #("checkout -q main", Ok("")),
+              #("show main:./docs/briefs/x.md", Error("")),
               #(
-                "merge -q --no-ff impl/x -m Merge the implementation of x (approved by A Person)",
+                "merge -q --no-ff impl/x -m Merge the implementation of x (approved by A Person)\n\nEmrys-Event: none/x implementation-merged\nEmrys-Decided-By: A Person\nEmrys-Format: 1",
                 Ok(""),
               ),
             ]),
@@ -144,7 +150,10 @@ fn draft(root: String, changed: List(String)) -> Files {
       #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
       #("rev-parse --verify -q plan/x", Error("")),
       #("checkout -q -b plan/x", Ok("")),
-      #("commit -q -m Brief x: proposed (decided by A Person)", Ok("")),
+      #(
+        "commit -q -m Brief x: proposed (decided by A Person)\n\nEmrys-Event: none/x proposed\nEmrys-Decided-By: A Person\nEmrys-Format: 1",
+        Ok(""),
+      ),
     ]),
     write: fn(_, _) { Ok(Nil) },
   )

@@ -6,6 +6,7 @@
 import emrys/document
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/paths.{type Paths}
 import emrys/record
 import emrys/report.{type Said, Text, ToDo, Warned}
 import emrys/settings
@@ -14,13 +15,16 @@ import gleam/list
 import gleam/result
 import gleam/string
 
-pub const folder = "docs/foundation"
+/// The folder of the checklists, in the folder of the documents.
+pub fn folder(paths: Paths) -> String {
+  paths.docs(paths, "foundation")
+}
 
 pub const project = "project"
 
-pub const project_template = "templates/foundation-project.md"
+const project_template = "foundation-project.md"
 
-pub const stack_template = "templates/foundation-stack.md"
+const stack_template = "foundation-stack.md"
 
 const heading = "Items"
 
@@ -139,8 +143,8 @@ fn level_of(files: Files, word: String) -> Result(Level, Nil) {
   list.find(levels(files), fn(level) { level_name(level) == word })
 }
 
-fn path_of(level: Level) -> String {
-  folder <> "/" <> level_name(level) <> ".md"
+fn path_of(paths: Paths, level: Level) -> String {
+  folder(paths) <> "/" <> level_name(level) <> ".md"
 }
 
 fn title(level: Level) -> String {
@@ -206,11 +210,13 @@ fn new_of_level(
   files: Files,
   level: Level,
 ) -> Result(#(String, String), String) {
-  let path = path_of(level)
-  let template = case level {
-    Project -> project_template
-    Stack(_) -> stack_template
-  }
+  let paths = paths.read(files)
+  let path = path_of(paths, level)
+  let template =
+    paths.templates(paths, case level {
+      Project -> project_template
+      Stack(_) -> stack_template
+    })
   use <- require(result.is_error(files.read(path)), path <> " exists already.")
   use text <- result.map(
     files.read(template)
@@ -252,17 +258,18 @@ type Found {
 
 /// The checklists, in the order of the levels, then each other file.
 fn found(files: Files) -> List(Found) {
-  let paths = files.in_folder(files, folder)
+  let places = paths.read(files)
+  let paths = files.in_folder(files, folder(places))
   let of_levels =
     list.filter_map(levels(files), fn(level) {
-      let path = path_of(level)
+      let path = path_of(places, level)
       case list.contains(paths, path) {
         True ->
           Ok(OfLevel(level, parse(path, files.read(path) |> result.unwrap(""))))
         False -> Error(Nil)
       }
     })
-  let known = list.map(levels(files), path_of)
+  let known = list.map(levels(files), path_of(places, _))
   let others =
     list.filter(paths, fn(path) { !list.contains(known, path) })
     |> list.map(NotOfALevel)
@@ -271,7 +278,7 @@ fn found(files: Files) -> List(Found) {
 
 /// The folder has a checklist, or another file.
 pub fn exists(files: Files) -> Bool {
-  files.in_folder(files, folder) != []
+  files.in_folder(files, folder(paths.read(files))) != []
 }
 
 // foundation list
@@ -464,7 +471,7 @@ fn record_text(
   level: String,
   number: Int,
 ) -> Result(String, Nil) {
-  files.in_folder(files, record.folder <> "/" <> level)
+  files.in_folder(files, record.folder(paths.read(files)) <> "/" <> level)
   |> list.find(fn(path) { record.number(path) == Ok(number) })
   |> result.try(files.read)
 }

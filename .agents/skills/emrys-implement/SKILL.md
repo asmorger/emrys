@@ -33,11 +33,19 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 2. Work on the branch `impl/<name>`. `emrys brief advance` creates
    it from the main branch after the status "specified". If you are not
    on it, run `emrys brief advance <name> --by "<the person>"`.
+   A team can keep one worktree for each feature. A person makes it,
+   on the implementation branch of the first brief of the queue:
+   `git worktree add <folder> impl/<name>`. After each approval in that
+   folder, the command starts the next brief of the queue there, and
+   deletes the branches of the brief that merged. Do not make the
+   worktree yourself, and do not start an agent in it.
 3. Run `emrys context <name>` and read the files that it prints.
    Read them now, also if you remember them from the planning.
 4. Verify each row of "Verified facts" again against the current main
-   branch. Other changes can have merged since the plan. If a fact is
-   now false, stop and tell the person.
+   branch. Other changes can have merged since the plan. Start with the
+   facts that `emrys context` names: each names a file that changed
+   since the plan. Then verify each other row. If a fact is now false,
+   stop and tell the person.
 
 ## Steps
 
@@ -66,6 +74,10 @@ this. But the Product Owner read the sentences and the tables. If you
 change a sentence, a table row, or an expected result:
 
 - Make the change small and say why in the commit message.
+- When the brief has a line "Ticket", write that ticket in the message
+  of each commit: "AB#12" for Azure Boards, and "Refs #12" for GitHub
+  Issues. The card of the ticket then shows the commit. Do not write a
+  closing keyword, such as "Closes", in a commit.
 - List each such change in the description of the pull request, so the
   approver can tell the Product Owner.
 - Never weaken an expected result only to make the code pass.

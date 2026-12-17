@@ -50,6 +50,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    a new brief with the status "draft".
 3. Run `emrys context <name>` and read the files that it prints.
 
+Start on the main branch, or on the branch that a harness made for its
+worktree. Do not commit the brief there, and do not create a branch:
+`emrys brief advance` creates the planning branch and makes the commit.
+
 ## Steps
 
 1. Write Part 1 as the skill emrys-brief says, in one pass: "Why",
@@ -82,6 +86,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      prints, as a list, and each sentence that you changed, with the
      old and the new words.
 
+   - For a feature that has another brief in work: the order of its
+     briefs that you propose, with one reason for each place, as the
+     skill emrys-brief says in "The queue of a feature".
+
    Say that one word covers the three statuses.
 
 ## Stop
@@ -92,6 +100,11 @@ you take this change to specified?"
 
 If they correct a line, change it, then Part 2 and the specifications
 that it touches. Show the changed parts, and ask again.
+
+On their word, for a feature with another brief in work, first run
+`emrys map queue <feature> <name>...` on the main branch, and commit
+only the map, with their name in the message. Do this before the
+advance: the command refuses on a planning branch.
 
 On their word, run
 `emrys brief advance <name> --by "<their name>" --fast-forward`.

@@ -4,14 +4,21 @@
 import emrys/document
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/paths.{type Paths}
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
 
-pub const folder = "docs/discovery"
+/// The folder of the discovery notes, in the folder of the documents.
+pub fn folder(paths: Paths) -> String {
+  paths.docs(paths, "discovery")
+}
 
-pub const template = "templates/discovery.md"
+/// The template of a discovery note.
+pub fn template(paths: Paths) -> String {
+  paths.templates(paths, "discovery.md")
+}
 
 const heading = "Candidates"
 
@@ -111,7 +118,7 @@ pub fn waiting(note: Note) -> Int {
 
 /// Each note of the folder, read.
 pub fn notes(files: Files) -> List(Note) {
-  files.in_folder(files, folder)
+  files.in_folder(files, folder(paths.read(files)))
   |> list.map(fn(path) { parse(path, files.read(path) |> result.unwrap("")) })
 }
 
@@ -157,7 +164,9 @@ pub fn new(files: Files, slug: String) -> Result(#(String, String), String) {
     feature_map.is_slug(slug),
     "Use: emrys discovery new <name>. The name is lower case words with hyphens, for example: client-kickoff",
   )
-  let path = folder <> "/" <> slug <> ".md"
+  let paths = paths.read(files)
+  let template = template(paths)
+  let path = folder(paths) <> "/" <> slug <> ".md"
   use <- require(
     result.is_error(files.read(path)),
     path <> " exists already. Add to it, or use a different name.",
@@ -208,7 +217,7 @@ pub fn faults(note: Note, ids: List(String)) -> List(Fault) {
   })
 }
 
-pub fn describe_fault(fault: Fault) -> String {
+pub fn describe_fault(paths: Paths, fault: Fault) -> String {
   case fault {
     NoSuchFeature(path:, candidate:, id:) ->
       path
@@ -217,7 +226,7 @@ pub fn describe_fault(fault: Fault) -> String {
       <> "\" has the ending \"feature "
       <> id
       <> "\", and "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> " has no feature \""
       <> id
       <> "\"."

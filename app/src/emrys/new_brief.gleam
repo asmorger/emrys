@@ -1,17 +1,18 @@
 //// A new brief, from the template. The template gives its first status.
 
 import emrys/brief
+import emrys/brief_limit
 import emrys/document
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/paths
 import emrys/settings.{type Settings}
 import emrys/stacks
 import emrys/trackers
 import gleam/list
+import gleam/option.{type Option, None}
 import gleam/result
 import gleam/string
-
-const template = "templates/brief.md"
 
 /// The path and the text of a new brief, or the fault that stops it. The
 /// feature is "" when there is none.
@@ -20,7 +21,9 @@ pub fn new(
   name: String,
   feature: String,
 ) -> Result(#(String, String), String) {
-  let path = "docs/briefs/" <> name <> ".md"
+  let paths = paths.read(files)
+  let template = paths.templates(paths, "brief.md")
+  let path = paths.docs(paths, "briefs/" <> name <> ".md")
   case feature_map.is_slug(name), files.read(path) {
     False, _ ->
       Error(
@@ -54,9 +57,25 @@ fn in_the_map(files: Files, feature: String) -> Result(Nil, String) {
       use features <- result.try(feature_map.read(files))
       case list.any(features, fn(feature) { feature.id == id }) {
         True -> Ok(Nil)
-        False -> Error(feature_map.not_in_map(id))
+        False -> Error(feature_map.not_in_map(paths.read(files), id))
       }
     }
+  }
+}
+
+/// What a new brief says about the horizon of its feature: a line for a
+/// feature of the map whose work does not start now, and nothing otherwise.
+pub fn horizon_note(files: Files, feature: String) -> Option(String) {
+  case brief.feature_of_word(feature) {
+    brief.NoFeature | brief.Maintenance -> None
+    brief.OfFeature(id) ->
+      feature_map.read(files)
+      |> result.unwrap([])
+      |> list.find(fn(feature) { feature.id == id })
+      |> option.from_result
+      |> option.then(fn(feature) {
+        brief_limit.horizon_note(id, feature.horizon)
+      })
   }
 }
 

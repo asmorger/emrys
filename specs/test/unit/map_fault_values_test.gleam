@@ -21,8 +21,20 @@ pub fn tests() {
               option.None,
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
-            Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
+            Feature(
+              "a",
+              "A",
+              feature_map.Now,
+              [],
+              option.None,
+              [],
+              option.None,
+              [],
+              feature_map.NoTicket,
+            ),
           ]),
           3,
         )
@@ -48,6 +60,8 @@ pub fn tests() {
               option.None,
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
             Feature(
               "b",
@@ -57,12 +71,18 @@ pub fn tests() {
               option.None,
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
           ]),
           1,
         )
         |> should
-        |> be_equal([OverNowLimit(2, 1), InCircle("a"), InCircle("b")])
+        |> be_equal([
+          OverNowLimit(2, 1, "tools/settings.env"),
+          InCircle("a"),
+          InCircle("b"),
+        ])
         |> or_fail_with("a circle and the limit")
       },
     ),
@@ -88,6 +108,8 @@ pub fn tests() {
                 option.None,
                 [],
                 option.None,
+                [],
+                feature_map.NoTicket,
               ),
             ],
           ),

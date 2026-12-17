@@ -78,8 +78,22 @@ Implement and Close do not change. The
 On each decision, `emrys brief advance <name> --by "<person>"` sets the
 status, commits with the name of that person, and keeps the branches:
 `plan/<name>` for the planning, `impl/<name>` for the implementation. A
+planning can start on the branch that a harness made for its worktree. A
 setting says whether emrys merges, or names a pull request for a person
 to merge.
+
+With pull requests, the next brief of a queue can start before the
+merge of the brief before it, when that one is closed. Its branch builds
+on the branch of the closed brief, and its pull request names that base.
+
+A team can keep one worktree for each feature, so that the features are
+in work at the same time. After each approval in that folder, the
+command starts the next brief of the queue of the feature there.
+
+For a brief with a ticket, each commit of a decision names it, and each
+step of a pull request names the words that link it. For GitHub Issues,
+a decision can also create the issue. See
+[Tickets and boards](/guide/tickets).
 
 In a new session, `emrys brief next <name>` says where a change stands,
 and `emrys map next` says what can start. The

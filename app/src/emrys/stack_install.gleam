@@ -44,7 +44,7 @@ pub fn run(files: Files, name: String) -> Result(List(Said), List(Said)) {
           <> ".",
         ),
       ])
-    NoCommand(stack:) -> Error([Failed(line(stack))])
+    NoCommand(stack:) -> Error([Failed(line(settings.read(files), stack))])
     Install(stack:, command:) -> {
       let shown = string.join(command, " ")
       case files.run(stack.root, command) {
@@ -87,14 +87,12 @@ fn printed(output: String) -> List(Said) {
 }
 
 /// The line that names the install of a stack, below a fault of `ready`.
-pub fn line(stack: Stack) -> String {
+pub fn line(env: Settings, stack: Stack) -> String {
   case stack.install {
     [] ->
       stack.name
       <> " names no install command. Set "
-      <> stacks.setting(stack.name, "INSTALL")
-      <> " in "
-      <> settings.path
+      <> settings.named(env, settings.OfStack(stack.name, settings.Install))
       <> "."
     command ->
       "To install the tools of "

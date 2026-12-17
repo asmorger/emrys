@@ -3,6 +3,7 @@
 //// on both targets.
 
 import emrys/agents
+import emrys/branch_prune
 import emrys/brief
 import emrys/brief_advance
 import emrys/brief_close
@@ -23,25 +24,30 @@ import emrys/foundation
 import emrys/init
 import emrys/install
 import emrys/map_next
+import emrys/map_queue
 import emrys/map_render
 import emrys/new_brief
 import emrys/new_record
 import emrys/opencli
+import emrys/paths
 import emrys/ready
 import emrys/report
 import emrys/role
+import emrys/settings
+import emrys/settings_migrate
 import emrys/skills_sync
 import emrys/specification
 import emrys/stack_add
 import emrys/stack_install
 import emrys/uninstall
+import emrys/worktree_work
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.9.0"
+pub const version = "0.10.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -65,7 +71,41 @@ pub fn run(arguments: List(String), files: Files) -> Outcome {
   }
   case commands.former(asked) {
     Ok(former) -> Refusal(commands.former_text(former))
-    Error(Nil) -> run_a_command(arguments, files)
+    Error(Nil) ->
+      case asks_for_help(arguments) || settings.is_known(settings.read(files)) {
+        True -> run_a_command(arguments, files)
+        // The settings of a broken emrys.toml are not known, so no command
+        // runs with them (engine record 0045).
+        False -> failed(settings.describe_fault(settings.NotToml))
+      }
+  }
+}
+
+/// One line for each folder of emrys that is not at the root, for an agent
+/// that reads a skill with the names of the root (engine record 0046).
+fn moved_folders(files: Files) -> String {
+  case settings.is_known(settings.read(files)) {
+    False -> ""
+    True ->
+      paths.moved(paths.read(files))
+      |> list.map(fn(folder) {
+        "\nThe folder " <> folder.0 <> " of emrys is " <> folder.1 <> "."
+      })
+      |> string.concat
+      |> fn(lines) {
+        case lines {
+          "" -> ""
+          _ -> "\n" <> lines
+        }
+      }
+  }
+}
+
+/// The words ask only for the help of emrys, which reads no settings.
+fn asks_for_help(arguments: List(String)) -> Bool {
+  case arguments {
+    [] | ["help", ..] -> True
+    words -> list.any(words, list.contains(commands.help_flags, _))
   }
 }
 
@@ -219,7 +259,7 @@ fn for_product_owner(
         Error(fault) -> failed(fault)
         Ok(features) ->
           case list.any(features, fn(known) { known.id == feature }) {
-            False -> failed(feature_map.not_in_map(feature))
+            False -> failed(feature_map.not_in_map(paths.read(files), feature))
             True ->
               case brief_pending.of_feature(files, feature) {
                 Ok(lines) -> Answer(string.join(lines, "\n"))
@@ -260,7 +300,8 @@ fn for_anybody(
   case id, words {
     commands.Help, [] -> Ok(Answer(commands.list_text()))
     commands.Help, ["--json"] -> Ok(Answer(opencli.document(version)))
-    commands.Help, ["--agent"] -> Ok(Answer(commands.agent_text()))
+    commands.Help, ["--agent"] ->
+      Ok(Answer(commands.agent_text() <> moved_folders(files)))
     commands.Help, words -> Ok(help(words))
     commands.Version, [] -> Ok(Answer(version_text()))
     commands.Init, [] -> Ok(init_outcome(files))
@@ -278,6 +319,16 @@ fn for_anybody(
     commands.MapNext, [] -> Ok(map_next(files))
     commands.MapNext, [area] -> Ok(map_next_of_area(files, area))
     commands.MapList, [] -> Ok(map_render(files))
+    commands.MapQueue, [feature, first, ..rest] ->
+      Ok(case map_queue.run(files, feature, [first, ..rest]) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
+    commands.BranchPrune, [] ->
+      Ok(case branch_prune.run(files) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
     commands.Context, [name] -> Ok(context_lines(files, name))
     commands.ReportCycle, [] ->
       Ok(case cycle_report.run(files) {
@@ -340,6 +391,11 @@ fn for_anybody(
           })
         Error(Nil) -> Error(Nil)
       }
+    commands.SettingsMigrate, [] ->
+      Ok(case settings_migrate.run(files) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
     commands.SpecCheck, [] -> Ok(outcome(checks.specifications(files)))
     commands.SpecSearch, [word] if word != "" -> Ok(spec_search(files, word))
     commands.StackNew, [name, template] ->
@@ -375,9 +431,12 @@ fn for_anybody(
     | commands.MapCheck, _
     | commands.MapNext, _
     | commands.MapList, _
+    | commands.MapQueue, _
+    | commands.BranchPrune, _
     | commands.Ready, _
     | commands.RecordNew, _
     | commands.Role, _
+    | commands.SettingsMigrate, _
     | commands.SpecCheck, _
     | commands.SpecSearch, _
     | commands.StackNew, _
@@ -421,14 +480,29 @@ fn outcome(printed: List(Printed)) -> Outcome {
 
 fn map_next(files: Files) -> Outcome {
   use map <- with_map(files)
-  map_next.lines(map, checks.brief_texts(files))
+  map_next.lines(
+    paths.read(files),
+    map,
+    checks.brief_texts(files),
+    worktree_work.read(files),
+    worktree_work.feature_of(files, _),
+  )
 }
 
 fn map_next_of_area(files: Files, area: String) -> Outcome {
   case checks.the_map(files) {
     Error(fault) -> failed(fault)
     Ok(map) ->
-      case map_next.lines_of_area(map, checks.brief_texts(files), area) {
+      case
+        map_next.lines_of_area(
+          paths.read(files),
+          map,
+          checks.brief_texts(files),
+          worktree_work.read(files),
+          worktree_work.feature_of(files, _),
+          area,
+        )
+      {
         Ok(lines) -> Answer(string.join(lines, "\n"))
         Error(fault) -> failed(fault)
       }
@@ -526,17 +600,29 @@ fn foundation_new(files: Files, level: String) -> Outcome {
 }
 
 fn brief_next(files: Files, name: String) -> Outcome {
-  let path = checks.brief_path(name)
+  let path = checks.brief_path(files, name)
   case brief.read(files, path) {
     Error(Nil) ->
-      case brief_next.elsewhere(files, path) {
+      // The worktrees come first: they need no fetch.
+      case
+        worktree_work.of(worktree_work.read(files), brief.name_of(path))
+        |> result.try(brief_next.in_worktree(files, path, _))
+        |> result.lazy_or(fn() { brief_next.elsewhere(files, path) })
+      {
         Ok(lines) -> Answer(string.join(lines, "\n"))
         Error(Nil) ->
           failed("Use: emrys brief next <name>. " <> path <> " does not exist.")
       }
     Ok(found) ->
       case brief_next.lines(files, found) {
-        Ok(lines) -> Answer(string.join(lines, "\n"))
+        Ok(lines) ->
+          Answer(string.join(
+            list.append(
+              lines,
+              brief_next.folder(worktree_work.read(files), found),
+            ),
+            "\n",
+          ))
         Error(lines) -> Report(string.join(lines, "\n"))
       }
   }
@@ -570,9 +656,16 @@ fn brief_close(files: Files, name: String) -> Outcome {
 }
 
 fn brief_new(files: Files, name: String, feature: String) -> Outcome {
-  create(files, new_brief.new(files, name, feature), [
-    "Next: the Product Owner writes Part 1 with the skill emrys-brief.",
-  ])
+  let created =
+    create(files, new_brief.new(files, name, feature), [
+      "Next: the Product Owner writes Part 1 with the skill emrys-brief.",
+    ])
+  // A feature that does not start now gets one more line.
+  case created, new_brief.horizon_note(files, feature) {
+    Answer(text), Some(note) ->
+      Answer(text <> "\n" <> report.render(report.Noted(note)))
+    _, _ -> created
+  }
 }
 
 fn record_new(

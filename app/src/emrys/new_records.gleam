@@ -3,6 +3,7 @@
 import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/git
+import emrys/paths
 import emrys/record
 import emrys/settings
 import gleam/list
@@ -11,8 +12,9 @@ import gleam/string
 /// The records that are not in this git revision, and the ones that git does
 /// not have, in the order of their paths.
 pub fn added(files: Files, since: String) -> List(String) {
+  let paths = paths.read(files)
   list.map(feature_work.stack_levels(settings.read(files)), fn(level) {
-    record.folder <> "/" <> level
+    record.folder(paths) <> "/" <> level
   })
   |> added_in(files, since, _)
 }
@@ -20,7 +22,7 @@ pub fn added(files: Files, since: String) -> List(String) {
 /// The records of the areas that are not in this git revision, and the ones
 /// that git does not have, in the order of their paths (engine record 0027).
 pub fn added_to_areas(files: Files, since: String) -> List(String) {
-  added_in(files, since, [record.folder <> "/areas"])
+  added_in(files, since, [record.folder(paths.read(files)) <> "/areas"])
 }
 
 fn added_in(
@@ -28,7 +30,12 @@ fn added_in(
   since: String,
   folders: List(String),
 ) -> List(String) {
-  git.added_paths(files, since, folders, record.folder <> "/")
+  git.added_paths(
+    files,
+    since,
+    folders,
+    record.folder(paths.read(files)) <> "/",
+  )
   |> list.unique
   |> list.sort(string.compare)
 }
@@ -38,10 +45,12 @@ fn added_in(
 pub fn model_folder(files: Files) -> String {
   case
     settings.read(files)
-    |> settings.value("MODEL_DIR")
+    |> settings.model_folder
   {
     Ok(folder) if folder != "" -> folder
-    _ -> "docs/architecture"
+    // With no setting, the model is in the folder of the documents (engine
+    // record 0046).
+    _ -> paths.docs(paths.read(files), "architecture")
   }
 }
 

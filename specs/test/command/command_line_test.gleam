@@ -20,9 +20,12 @@ import support/install_script.{
 }
 import support/spec.{feature}
 import support/terminal.{
-  Terminal, emrys, emrys_and_file, emrys_and_git, emrys_document_validated,
-  emrys_error_stream, emrys_in_folder, emrys_in_git, emrys_in_git_and_file,
-  emrys_in_roots_and_git, emrys_on_branch, emrys_runs_in_folder,
+  Committed, NotCommitted, Terminal, emrys, emrys_after_git,
+  emrys_after_two_commits, emrys_and_file, emrys_and_git,
+  emrys_document_validated, emrys_error_stream, emrys_in_folder, emrys_in_git,
+  emrys_in_git_and_file, emrys_in_roots_and_git, emrys_in_second_worktree,
+  emrys_in_two_worktrees, emrys_on_branch, emrys_on_branch_and_each_git,
+  emrys_on_branch_and_git, emrys_runs_after_git, emrys_runs_in_folder,
   emrys_runs_in_home, emrys_standard_output, emrys_with_files, files_of_package,
   have_exit_code, have_output, json_value, npm_package_installed,
   npx_and_release_file, release_file_alone, release_file_and_source_build, today,
@@ -147,6 +150,37 @@ pub fn tests() {
               "D  docs/briefs/x.md\n",
             ))
             |> or_fail_with("the deletion should be staged")
+          },
+        ),
+        it(
+          "emrys brief advance: git log --format=%(trailers:only) reads \"Emrys-Event: a/x proposed\", \"Emrys-Decided-By: Ana Ruiz\" and \"Emrys-Format: 1\" from the commit of a draft x of the feature a, decided by Ana Ruiz",
+          fn() {
+            emrys_and_git(
+              "",
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                ),
+              ],
+              [
+                #(
+                  "docs/briefs/x.md",
+                  "# Brief: t\n\nStatus: draft\nFeature: a\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n",
+                ),
+              ],
+              ["brief", "advance", "x", "--by", "Ana Ruiz"],
+              ["log", "-1", "--format=%(trailers:only)", "plan/x"],
+            )
+            |> should
+            |> be_equal(#(
+              Terminal(
+                "ok    created the branch plan/x\nok    docs/briefs/x.md: draft -> proposed\nok    committed on plan/x: \"Brief x: proposed (decided by Ana Ruiz)\" (1 file(s))\n\nbrief   docs/briefs/x.md\nstatus  proposed\nnext    A developer writes Part 2 with the review triggers. The Product Owner agrees. Then: emrys brief advance x --by <Product Owner>\nskill   emrys-plan\nwho     developer, then Product Owner\n",
+                0,
+              ),
+              "Emrys-Event: a/x proposed\nEmrys-Decided-By: Ana Ruiz\nEmrys-Format: 1\n\n",
+            ))
+            |> or_fail_with("git should read the three trailers")
           },
         ),
       ]),
@@ -426,12 +460,15 @@ pub fn tests() {
           },
         ),
         it(
-          "emrys brief next: shows the planning pull request for a specified brief on a branch, in a git repository where main does not have it",
+          "emrys brief next: shows the planning pull request for a specified brief on a branch, in a git repository with PULL_REQUESTS=yes where main does not have it",
           fn() {
             emrys_on_branch(
               "plan/x",
               "",
-              [#("docs/feature-map.yml", "features: []\n")],
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+              ],
               [
                 #(
                   "docs/briefs/x.md",
@@ -1494,6 +1531,985 @@ pub fn tests() {
               "FAIL  docs/briefs/t.md: The tracker beads does not accept bd-zzzz: \"node tracker.mjs check bd-zzzz\" ended with a fault.",
             )
             |> or_fail_with("the person should see the fault of the tracker")
+          },
+        ),
+      ]),
+      feature("base-folder", [
+        it(
+          "emrys map check: run in app/src of a repository with emrys.toml and docs/feature-map.yml at the top, shows \"ok    docs/feature-map.yml (1 features, 0 now)\"",
+          fn() {
+            emrys_in_folder(
+              "app/src",
+              [
+                #("emrys.toml", "now_limit = 3\n"),
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: next\n",
+                ),
+                #("app/src/main.txt", "x\n"),
+              ],
+              ["map", "check"],
+            )
+            |> should
+            |> be_equal(Terminal(
+              "ok    docs/feature-map.yml (1 features, 0 now)\n",
+              0,
+            ))
+            |> or_fail_with("emrys should find the root by emrys.toml")
+          },
+        ),
+        it(
+          "emrys map check: with now_limit = 1 in emrys.toml and 2 features at \"now\", shows the fault with \"The limit is 1 (emrys.toml)\", with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("emrys.toml", "now_limit = 1\n"),
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: b\n    name: B\n    horizon: now\n",
+                ),
+              ],
+              ["map", "check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  docs/feature-map.yml: 2 features have the horizon \"now\". The limit is 1 (emrys.toml). Move a feature to \"next\".",
+            )
+            |> or_fail_with("the fault should name emrys.toml")
+          },
+        ),
+        it(
+          "emrys map list: with an emrys.toml that is not correct TOML, shows \"emrys.toml is not correct TOML. Correct the file, and run the command again.\" with exit code 1, and emrys help still shows the commands",
+          fn() {
+            let #(terminals, _) =
+              emrys_runs_in_folder(
+                "",
+                [
+                  #("emrys.toml", "now_limit =\n"),
+                  #("docs/feature-map.yml", "features: []\n"),
+                ],
+                [["map", "list"], ["help"]],
+              )
+            list.map(terminals, fn(terminal) {
+              #(
+                terminal.exit_code,
+                string.contains(
+                  terminal.output,
+                  "FAIL  emrys.toml is not correct TOML. Correct the file, and run the command again.",
+                ),
+                string.contains(terminal.output, "emrys map list"),
+              )
+            })
+            |> should
+            |> be_equal([#(1, True, False), #(0, False, True)])
+            |> or_fail_with("only help should run with a broken file")
+          },
+        ),
+        it(
+          "emrys brief advance: with docs = \"30-specifications/33-emrys\" in the table [paths] of emrys.toml, git shows the brief 30-specifications/33-emrys/briefs/x.md and the stub 20-applications/app/specs/x_test.gleam in the commit of specified",
+          fn() {
+            let #(terminal, shown) =
+              emrys_on_branch_and_git(
+                "plan/x",
+                [
+                  #(
+                    "emrys.toml",
+                    "[paths]\ndocs = \"30-specifications/33-emrys\"\n",
+                  ),
+                  #(
+                    "30-specifications/33-emrys/feature-map.yml",
+                    "features: []\n",
+                  ),
+                ],
+                [
+                  #(
+                    "30-specifications/33-emrys/briefs/x.md",
+                    "# Brief: t\n\nStatus: accepted\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                  #("20-applications/app/specs/x_test.gleam", "pending\n"),
+                ],
+                ["brief", "advance", "x", "--by", "Ana Ruiz"],
+                ["show", "--name-only", "--format=%s", "plan/x"],
+              )
+            #(
+              terminal.exit_code,
+              string.contains(
+                terminal.output,
+                "ok    30-specifications/33-emrys/briefs/x.md: accepted -> specified\nok    committed on plan/x: \"Brief x: specified (decided by Ana Ruiz)\" (2 file(s))\n",
+              ),
+              shown,
+            )
+            |> should
+            |> be_equal(#(
+              0,
+              True,
+              "Brief x: specified (decided by Ana Ruiz)\n\n20-applications/app/specs/x_test.gleam\n30-specifications/33-emrys/briefs/x.md\n",
+            ))
+            |> or_fail_with("git should hold the brief and the stub")
+          },
+        ),
+        it(
+          "emrys help --agent: with docs = \"30-specifications/33-emrys\" in the table [paths] of emrys.toml, shows the line \"The folder docs of emrys is 30-specifications/33-emrys.\", and with no moved folder it shows no such line",
+          fn() {
+            let line =
+              "\nThe folder docs of emrys is 30-specifications/33-emrys.\n"
+            let map = fn(folder) {
+              #(folder <> "/feature-map.yml", "features: []\n")
+            }
+            #(
+              emrys_with_files(
+                [
+                  #(
+                    "emrys.toml",
+                    "[paths]\ndocs = \"30-specifications/33-emrys\"\n",
+                  ),
+                  map("30-specifications/33-emrys"),
+                ],
+                ["help", "--agent"],
+              ).output
+                |> string.contains(line),
+              emrys_with_files(
+                [#("emrys.toml", "now_limit = 3\n"), map("docs")],
+                ["help", "--agent"],
+              ).output
+                |> string.contains("The folder "),
+            )
+            |> should
+            |> be_equal(#(True, False))
+            |> or_fail_with("an agent should read where the folders are")
+          },
+        ),
+        it(
+          "emrys settings migrate: in a repository with NOW_LIMIT=1 in tools/settings.env and 2 features at \"now\", writes emrys.toml and deletes tools/settings.env on the disk, and then emrys map check shows \"The limit is 1 (emrys.toml)\"",
+          fn() {
+            let #(terminals, paths) =
+              emrys_runs_in_folder(
+                "",
+                [
+                  #("tools/settings.env", "NOW_LIMIT=1\n"),
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n  - id: b\n    name: B\n    horizon: now\n",
+                  ),
+                ],
+                [["settings", "migrate"], ["map", "check"]],
+              )
+            #(
+              list.map(terminals, fn(terminal) { terminal.exit_code }),
+              list.map(terminals, fn(terminal) {
+                string.contains(terminal.output, "The limit is 1 (emrys.toml)")
+              }),
+              list.contains(paths, "emrys.toml"),
+              list.contains(paths, "tools/settings.env"),
+            )
+            |> should
+            |> be_equal(#([0, 1], [False, True], True, False))
+            |> or_fail_with("emrys should read the migrated file")
+          },
+        ),
+      ]),
+      feature("advance", [
+        it(
+          "emrys brief advance: in a second git worktree on plan/try, with main in the first worktree, takes an accepted brief try to specified with exit code 0, git shows the merge of the planning on main, and the second worktree is on impl/try",
+          fn() {
+            let #(terminal, shown, branch) =
+              emrys_in_second_worktree(
+                "plan/try",
+                [#("docs/feature-map.yml", "features: []\n")],
+                [
+                  #(
+                    "docs/briefs/try.md",
+                    "# Brief: t\n\nStatus: accepted\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                ],
+                ["brief", "advance", "try", "--by", "P"],
+                ["log", "-1", "--format=%s", "main"],
+              )
+            #(terminal.exit_code, shown, branch)
+            |> should
+            |> be_equal(#(
+              0,
+              "Merge the planning of try (specified by P)\n",
+              "impl/try",
+            ))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("brief-queue", [
+        it(
+          "emrys map queue: in a repository with the feature a, \"emrys map queue a y z\" and then \"emrys map check\" each have exit code 0, and the map has the line \"queue: [y, z]\" in the feature a",
+          fn() {
+            let #(queued, file) =
+              emrys_and_file(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                  ),
+                ],
+                ["map", "queue", "a", "y", "z"],
+                "docs/feature-map.yml",
+              )
+            let checked =
+              emrys_with_files(
+                [#("docs/feature-map.yml", result.unwrap(file, ""))],
+                ["map", "check"],
+              )
+            #(queued.exit_code, checked.exit_code, file)
+            |> should
+            |> be_equal(#(
+              0,
+              0,
+              Ok(
+                "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
+              ),
+            ))
+            |> or_fail_with(queued.output <> checked.output)
+          },
+        ),
+        it(
+          "emrys brief advance: on plan/z, when main has the specified brief y and \"queue: [y, z]\" for the feature a, takes the accepted brief z to specified with exit code 0, main has both briefs, and git has no branch impl/z",
+          fn() {
+            let #(terminal, shown) =
+              emrys_on_branch_and_each_git(
+                "plan/z",
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
+                  ),
+                  #("docs/briefs/y.md", "Status: specified\nFeature: a\n"),
+                ],
+                [
+                  #(
+                    "docs/briefs/z.md",
+                    "# Brief: t\n\nStatus: accepted\nFeature: a\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                ],
+                ["brief", "advance", "z", "--by", "P"],
+                [
+                  ["ls-tree", "--name-only", "main", "docs/briefs/"],
+                  ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+                ],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(
+              #(0, [
+                "docs/briefs/y.md\ndocs/briefs/z.md\n",
+                "main\nplan/z\n",
+              ]),
+            )
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("worktree-branches", [
+        it(
+          "emrys brief advance: in a second worktree on the new branch agent/one, takes the new draft brief x to specified with --fast-forward and exit code 0, main has the brief with \"Status: specified\", the worktree is on impl/x, and git has the branch agent/one",
+          fn() {
+            let #(terminal, shown, branch) =
+              emrys_in_second_worktree(
+                "agent/one",
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("tools/settings.env", "ENGINE_ADAPTER='node adapter.mjs'\n"),
+                  // The engine adapter shows one pending specification.
+                  #(
+                    "adapter.mjs",
+                    "if (process.argv.slice(2).join(' ') === 'render none pending') console.log('- a stub');\n",
+                  ),
+                ],
+                [
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                ],
+                ["brief", "advance", "x", "--by", "P", "--fast-forward"],
+                // git stops with a fault for a branch that does not exist, so
+                // this answer says that agent/one is there, with no brief.
+                [
+                  "grep", "-c", "^Status: specified$", "main", "agent/one", "--",
+                  "docs/briefs/x.md",
+                ],
+              )
+            #(terminal.exit_code, shown, branch)
+            |> should
+            |> be_equal(#(0, "main:docs/briefs/x.md:1\n", "impl/x"))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("parallel-planning", [
+        it(
+          "emrys brief advance: with two worktrees on plan/x and plan/y that each add a line at the end of specs/all.txt, after the advance lands x, the advance of y has exit code 1, git status in the folder of main shows no change, and main does not have the brief y",
+          fn() {
+            let plan = fn(name) {
+              #(
+                "plan/" <> name,
+                [
+                  #(
+                    "docs/briefs/" <> name <> ".md",
+                    "# Brief: t\n\nStatus: accepted\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                  #("specs/all.txt", "one\ntwo\nthe stub of " <> name <> "\n"),
+                ],
+                ["brief", "advance", name, "--by", "P"],
+              )
+            }
+            let #(terminal, shown) =
+              emrys_in_two_worktrees(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("specs/all.txt", "one\ntwo\n"),
+                ],
+                NotCommitted,
+                plan("x"),
+                plan("y"),
+                [
+                  ["status", "--porcelain"],
+                  ["ls-tree", "--name-only", "main", "docs/briefs/"],
+                ],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(1, ["", "docs/briefs/x.md\n"]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("merge-gate", [
+        it(
+          "emrys brief advance: with two worktrees on impl/x and impl/y, where the gate fails only when the files one and two are there together, after the advance lands x with the file one, the advance of y with the file two has exit code 1, main does not have the file two, and git status in the folder of main shows no change",
+          fn() {
+            // The briefs are closed: no folder has them, and the advance on
+            // an implementation branch lands it.
+            let work = fn(name, file) {
+              #("impl/" <> name, [#(file, "")], [
+                "brief", "advance", name, "--by", "P",
+              ])
+            }
+            let #(terminal, shown) =
+              emrys_in_two_worktrees(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("tools/settings.env", "GATE='node gate.mjs'\n"),
+                  #(
+                    "gate.mjs",
+                    "import { existsSync } from 'node:fs';\nprocess.exit(existsSync('one') && existsSync('two') ? 1 : 0);\n",
+                  ),
+                ],
+                Committed,
+                work("x", "one"),
+                work("y", "two"),
+                [
+                  ["ls-tree", "--name-only", "main"],
+                  ["status", "--porcelain"],
+                ],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(1, ["docs\ngate.mjs\none\ntools\n", ""]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("plan-refresh", [
+        it(
+          "emrys context: in a git repository where the committed specified brief z names code.txt, after a commit that changes code.txt and other.txt, shows with exit code 0 the line of the plan with \"1 file that it names changed\" and the line \"code.txt\", and no line \"other.txt\"",
+          fn() {
+            let terminal =
+              emrys_after_two_commits(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #(
+                    "docs/briefs/z.md",
+                    "# Brief: z\n\nStatus: specified\nFeature: none\n\n## Verified facts\n| Fact | How |\n|---|---|\n| The code is one line | Read `code.txt` |\n",
+                  ),
+                  #("code.txt", "one\n"),
+                  #("other.txt", "one\n"),
+                ],
+                [#("code.txt", "two\n"), #("other.txt", "two\n")],
+                ["context", "z"],
+              )
+            let lines = string.split(terminal.output, "\n")
+            #(
+              terminal.exit_code,
+              list.filter(lines, string.contains(
+                _,
+                "1 file that it names changed",
+              ))
+                |> list.length,
+              list.filter(lines, fn(line) {
+                line == "code.txt" || line == "other.txt"
+              }),
+              list.filter(lines, string.starts_with(_, "#   ")),
+            )
+            |> should
+            |> be_equal(
+              #(0, 1, ["code.txt"], ["#   the fact \"The code is one line\""]),
+            )
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("branch-cleanup", [
+        it(
+          "emrys brief advance: in the one folder of a git repository, after the advance lands the closed brief x from impl/x, has exit code 0, and git branch shows only main",
+          fn() {
+            // The brief is closed: no branch has it, and the advance on the
+            // implementation branch lands it.
+            let #(terminal, shown) =
+              emrys_after_git(
+                [#("docs/feature-map.yml", "features: []\n")],
+                [
+                  ["branch", "plan/x"],
+                  ["checkout", "-q", "-b", "impl/x"],
+                  ["commit", "-q", "--allow-empty", "-m", "the code"],
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                ["branch", "--format=%(refname:short)"],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(0, "main\n"))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+        it(
+          "emrys branch prune: in a git repository with the merged branches plan/a and impl/a of a closed brief, and a branch impl/c with a commit that main does not have, has exit code 0, and git branch then shows impl/c and main",
+          fn() {
+            let #(terminal, shown) =
+              emrys_after_git(
+                [#("docs/feature-map.yml", "features: []\n")],
+                [
+                  ["branch", "plan/a"],
+                  ["branch", "impl/a"],
+                  ["checkout", "-q", "-b", "impl/c"],
+                  ["commit", "-q", "--allow-empty", "-m", "work"],
+                  ["checkout", "-q", "main"],
+                ],
+                ["branch", "prune"],
+                ["branch", "--format=%(refname:short)"],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(0, "impl/c\nmain\n"))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("worktree-overview", [
+        it(
+          "emrys map next: in a git repository with the specified brief y of the feature a on main, and a second worktree on impl/y, shows in the first folder, with exit code 0, the line \"work\" of a that ends with the folder of the second worktree and \"on impl/y\"",
+          fn() {
+            // The second worktree is the folder "second" of the first one.
+            let #(terminal, _) =
+              emrys_after_git(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n",
+                  ),
+                  #("docs/briefs/y.md", "Status: specified\nFeature: a\n"),
+                ],
+                [
+                  ["branch", "impl/y"],
+                  ["worktree", "add", "-q", "second", "impl/y"],
+                ],
+                ["map", "next"],
+                ["status", "--short"],
+              )
+            let lines = string.split(string.trim(terminal.output), "\n")
+            #(
+              terminal.exit_code,
+              list.map(lines, fn(line) {
+                string.starts_with(
+                  line,
+                  "work   a (A): docs/briefs/y.md is \"specified\". Run: emrys brief next y. In the folder /",
+                )
+                && string.ends_with(line, "/second, on impl/y")
+              }),
+            )
+            |> should
+            |> be_equal(#(0, [True]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("parallel-features", [
+        it(
+          "emrys brief advance: in a second worktree on impl/y, for a feature with the queue y, z, both specified on main, and y closed in the worktree, has exit code 0 and no \"git worktree remove\" in its answer, the worktree is then on impl/z, and git branch shows impl/z and main",
+          fn() {
+            let specified = "Status: specified\nFeature: a\n"
+            // The worktree is the folder "wa" of the first folder.
+            let #(terminals, shown) =
+              emrys_runs_after_git(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
+                  ),
+                  #("docs/briefs/y.md", specified),
+                  #("docs/briefs/z.md", specified),
+                ],
+                [
+                  ["branch", "plan/y"],
+                  ["worktree", "add", "-q", "-b", "impl/y", "wa"],
+                  ["-C", "wa", "rm", "-q", "docs/briefs/y.md"],
+                  ["-C", "wa", "commit", "-q", "-m", "close y"],
+                ],
+                [#("wa", ["brief", "advance", "y", "--by", "P"])],
+                [
+                  ["-C", "wa", "branch", "--show-current"],
+                  ["branch", "--format=%(refname:short)"],
+                ],
+              )
+            let assert [terminal] = terminals
+            #(
+              terminal.exit_code,
+              string.contains(terminal.output, "git worktree remove"),
+              shown,
+            )
+            |> should
+            |> be_equal(#(0, False, ["impl/z\n", "impl/z\nmain\n"]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+        it(
+          "emrys brief advance: with two features, each with a queue of two specified briefs and one worktree, after the advance lands the first brief of each feature, each has exit code 0, each worktree is on the branch of its second brief, and git branch shows main and those two branches",
+          fn() {
+            let brief = fn(feature) {
+              "Status: specified\nFeature: " <> feature <> "\n"
+            }
+            // The worktrees are the folders "wa" and "wb" of the first one.
+            let worktree = fn(folder, name) {
+              [
+                ["worktree", "add", "-q", "-b", "impl/" <> name, folder],
+                ["-C", folder, "rm", "-q", "docs/briefs/" <> name <> ".md"],
+                ["-C", folder, "commit", "-q", "-m", "close " <> name],
+              ]
+            }
+            let #(terminals, shown) =
+              emrys_runs_after_git(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n  - id: b\n    name: B\n    horizon: now\n    queue: [p, q]\n",
+                  ),
+                  #("docs/briefs/y.md", brief("a")),
+                  #("docs/briefs/z.md", brief("a")),
+                  #("docs/briefs/p.md", brief("b")),
+                  #("docs/briefs/q.md", brief("b")),
+                ],
+                list.append(worktree("wa", "y"), worktree("wb", "p")),
+                [
+                  #("wa", ["brief", "advance", "y", "--by", "P"]),
+                  #("wb", ["brief", "advance", "p", "--by", "P"]),
+                ],
+                [
+                  ["-C", "wa", "branch", "--show-current"],
+                  ["-C", "wb", "branch", "--show-current"],
+                  ["branch", "--format=%(refname:short)"],
+                ],
+              )
+            #(list.map(terminals, fn(terminal) { terminal.exit_code }), shown)
+            |> should
+            |> be_equal(
+              #([0, 0], ["impl/z\n", "impl/q\n", "impl/q\nimpl/z\nmain\n"]),
+            )
+            |> or_fail_with(
+              list.map(terminals, fn(terminal) { terminal.output })
+              |> string.join("\n----\n"),
+            )
+          },
+        ),
+      ]),
+      feature("stacked-changes", [
+        it(
+          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and the queue y, z, on impl/y after a commit that closes the brief y, the advance of z has exit code 0 and no \"z waits\" in its answer, the folder is then on impl/z, and the last commit of impl/z is the commit that closed y",
+          fn() {
+            let specified = "Status: specified\nFeature: a\n"
+            let #(terminals, shown) =
+              emrys_runs_after_git(
+                [
+                  #(
+                    "docs/feature-map.yml",
+                    "features:\n  - id: a\n    name: A\n    horizon: now\n    queue: [y, z]\n",
+                  ),
+                  #("tools/settings.env", "PULL_REQUESTS=yes\n"),
+                  #("docs/briefs/y.md", specified),
+                  #("docs/briefs/z.md", specified),
+                ],
+                [
+                  ["checkout", "-q", "-b", "impl/y"],
+                  ["rm", "-q", "docs/briefs/y.md"],
+                  ["commit", "-q", "-m", "close y"],
+                ],
+                [#(".", ["brief", "advance", "z", "--by", "D"])],
+                [
+                  ["branch", "--show-current"],
+                  ["log", "-1", "--format=%s", "impl/z"],
+                ],
+              )
+            let assert [terminal] = terminals
+            #(
+              terminal.exit_code,
+              string.contains(terminal.output, "z waits"),
+              shown,
+            )
+            |> should
+            |> be_equal(#(0, False, ["impl/z\n", "close y\n"]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("parallel-planning", [
+        it(
+          "emrys brief advance: with two worktrees on impl/x and impl/y, each with a new product record 0001 of another name, after the advance lands x, the advance of y has exit code 0, and main has 0001-one-rule.md and 0002-other-rule.md in docs/records/product",
+          fn() {
+            let specified = "Status: specified\nFeature: none\n"
+            let record = fn(title) {
+              "# 0001. "
+              <> title
+              <> "\n\nStatus: accepted\nDate: 2026-12-16\nLevel: product\n\n## Decision or non-goal\nx\n\n## Reason\ny\n\n## Consequences\nz\n"
+            }
+            // The worktrees are the folders "wx" and "wy" of the first one.
+            // Each moves one committed text to its record, and closes its
+            // brief.
+            let worktree = fn(folder, name, text) {
+              [
+                ["worktree", "add", "-q", "-b", "impl/" <> name, folder],
+                [
+                  "-C",
+                  folder,
+                  "mv",
+                  "-k",
+                  "texts/" <> text <> ".md",
+                  "docs/records/product/0001-" <> text <> "-rule.md",
+                ],
+                ["-C", folder, "rm", "-q", "docs/briefs/" <> name <> ".md"],
+                ["-C", folder, "commit", "-q", "-m", "close " <> name],
+              ]
+            }
+            let #(terminals, shown) =
+              emrys_runs_after_git(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("docs/briefs/x.md", specified),
+                  #("docs/briefs/y.md", specified),
+                  #("docs/records/product/keep.txt", ""),
+                  #("texts/one.md", record("One rule")),
+                  #("texts/other.md", record("Other rule")),
+                ],
+                list.append(
+                  worktree("wx", "x", "one"),
+                  worktree("wy", "y", "other"),
+                ),
+                [
+                  #("wx", ["brief", "advance", "x", "--by", "P"]),
+                  #("wy", ["brief", "advance", "y", "--by", "P"]),
+                ],
+                [
+                  ["ls-tree", "--name-only", "main", "docs/records/product/"],
+                  ["show", "main:docs/records/product/0002-other-rule.md"],
+                ],
+              )
+            let assert [_, terminal] = terminals
+            let assert [files, text] = shown
+            #(
+              terminal.exit_code,
+              files,
+              string.starts_with(text, "# 0002. Other rule\n"),
+            )
+            |> should
+            |> be_equal(#(
+              0,
+              "docs/records/product/0001-one-rule.md\ndocs/records/product/0002-other-rule.md\ndocs/records/product/keep.txt\n",
+              True,
+            ))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("parallel-planning", [
+        it(
+          "emrys brief advance: in a git repository with the drafts x and y that git does not have, the advance of x has exit code 0, the commit of plan/x holds docs/briefs/x.md and not docs/briefs/y.md, and git status --short shows \"?? docs/briefs/y.md\"",
+          fn() {
+            let draft =
+              "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n"
+            let #(terminal, shown) =
+              emrys_on_branch_and_each_git(
+                "main",
+                [#("docs/feature-map.yml", "features: []\n")],
+                [#("docs/briefs/x.md", draft), #("docs/briefs/y.md", draft)],
+                ["brief", "advance", "x", "--by", "P"],
+                [
+                  ["show", "--name-only", "--format=", "plan/x"],
+                  ["status", "--short"],
+                ],
+              )
+            #(terminal.exit_code, shown)
+            |> should
+            |> be_equal(#(0, ["docs/briefs/x.md\n", "?? docs/briefs/y.md\n"]))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("briefs-at-their-turn", [
+        it(
+          "emrys check: in a folder with BRIEF_LIMIT=2, the specified briefs a and b and the draft c, has exit code 1 and \"FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\"",
+          fn() {
+            let brief = fn(name, status) {
+              #(
+                "docs/briefs/" <> name <> ".md",
+                "# Brief: t\n\nStatus: "
+                  <> status
+                  <> "\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+              )
+            }
+            let terminal =
+              emrys_with_files(
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("tools/settings.env", "BRIEF_LIMIT=2\n"),
+                  brief("a", "specified"),
+                  brief("b", "specified"),
+                  brief("c", "draft"),
+                ],
+                ["check"],
+              )
+            #(
+              terminal.exit_code,
+              string.contains(
+                terminal.output,
+                "FAIL  docs/briefs/c.md: The folder has 3 briefs. The limit is 2 (tools/settings.env). Close a brief before this one starts.\n",
+              ),
+            )
+            |> should
+            |> be_equal(#(1, True))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("ticket-in-pull-requests", [
+        it(
+          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and PLANNING_TICKET_STATE=Active, on plan/x for the accepted brief x with the line \"Ticket: AB#12\", has exit code 0 and \"Write \"Active AB#12\" in its description\" in its answer",
+          fn() {
+            let #(terminal, _) =
+              emrys_on_branch_and_git(
+                "plan/x",
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #(
+                    "tools/settings.env",
+                    "PULL_REQUESTS=yes\nPLANNING_TICKET_STATE=Active\n",
+                  ),
+                ],
+                [
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: accepted\nFeature: none\nTicket: AB#12\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n\n## Verified facts\n| F | H |\n|---|---|\n| f | c |\n\n## Stacks\n- Engine: yes\n- Contract: no\n- Client: no\n\n## Review triggers\n- Architecture: no\n- Breaking: no\n",
+                  ),
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                ["status", "--short"],
+              )
+            #(
+              terminal.exit_code,
+              string.contains(
+                terminal.output,
+                "Write \"Active AB#12\" in its description",
+              ),
+            )
+            |> should
+            |> be_equal(#(0, True))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("ticket-in-commits", [
+        it(
+          "emrys brief advance: in a git repository, for the draft x with the line \"Ticket: AB#12\", the body of the last commit starts with \"AB#12\", and its trailers are Emrys-Event, Emrys-Decided-By and Emrys-Format, with no \"AB#12\"",
+          fn() {
+            let #(terminal, shown) =
+              emrys_on_branch_and_each_git(
+                "main",
+                [#("docs/feature-map.yml", "features: []\n")],
+                [
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\nTicket: AB#12\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n",
+                  ),
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                [
+                  ["log", "-1", "--format=%b", "plan/x"],
+                  ["log", "-1", "--format=%(trailers)", "plan/x"],
+                ],
+              )
+            let assert [body, trailers] = shown
+            #(
+              terminal.exit_code,
+              string.starts_with(body, "AB#12\n\nEmrys-Event: "),
+              trailers,
+            )
+            |> should
+            |> be_equal(#(
+              0,
+              True,
+              "Emrys-Event: none/x proposed\nEmrys-Decided-By: P\nEmrys-Format: 1\n\n",
+            ))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("feature-tickets", [
+        it(
+          "emrys map list: for a map where the feature f has the line \"ticket: AB#34\", has exit code 0, the column \"Ticket\" in the first line of the table, and \"| AB#34 |\" at the end of the row of f",
+          fn() {
+            emrys_with_files(
+              [
+                #(
+                  "docs/feature-map.yml",
+                  "features:\n  - id: f\n    name: F\n    horizon: later\n    ticket: AB#34\n    after: []\n",
+                ),
+              ],
+              ["map", "list"],
+            )
+            |> should
+            |> have_exit_code(0)
+            |> have_output()
+            |> contain_string(
+              "| Feature | Id | Horizon | After | Brief | Records | Ticket |\n| --- | --- | --- | --- | --- | --- | --- |\n| F | f | later | none | none | 0 | AB#34 |",
+            )
+            |> or_fail_with("the person should see the ticket of the feature")
+          },
+        ),
+      ]),
+      feature("ticket-forms", [
+        it(
+          "emrys brief advance: in a git repository with TICKET_SYSTEM=github-issues, for the draft x with the line \"Ticket: #12\", the body of the last commit starts with \"Refs #12\", and its trailers are Emrys-Event, Emrys-Decided-By and Emrys-Format",
+          fn() {
+            let #(terminal, shown) =
+              emrys_on_branch_and_each_git(
+                "main",
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #("tools/settings.env", "TICKET_SYSTEM=github-issues\n"),
+                ],
+                [
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\nTicket: #12\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n",
+                  ),
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                [
+                  ["log", "-1", "--format=%b", "plan/x"],
+                  ["log", "-1", "--format=%(trailers)", "plan/x"],
+                ],
+              )
+            let assert [body, trailers] = shown
+            #(
+              terminal.exit_code,
+              string.starts_with(body, "Refs #12\n\nEmrys-Event: "),
+              trailers,
+            )
+            |> should
+            |> be_equal(#(
+              0,
+              True,
+              "Emrys-Event: none/x proposed\nEmrys-Decided-By: P\nEmrys-Format: 1\n\n",
+            ))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("draft-pull-requests", [
+        it(
+          "emrys brief advance: in a git repository with PULL_REQUESTS=yes and DRAFT_PULL_REQUESTS=yes, for the draft x, has exit code 0 and \"next    Open a draft pull request for the branch plan/x: the work is visible from its start.\"",
+          fn() {
+            let #(terminal, _) =
+              emrys_on_branch_and_git(
+                "main",
+                [
+                  #("docs/feature-map.yml", "features: []\n"),
+                  #(
+                    "tools/settings.env",
+                    "PULL_REQUESTS=yes\nDRAFT_PULL_REQUESTS=yes\n",
+                  ),
+                ],
+                [
+                  #(
+                    "docs/briefs/x.md",
+                    "# Brief: t\n\nStatus: draft\nFeature: none\n\n## Why\nx\n\n## Done when\nx\n\n## Goals\n- g\n\n## Non-goals\n- n\n\n## Examples from the domain\n| S | I |\n|---|---|\n| s | i |\n",
+                  ),
+                ],
+                ["brief", "advance", "x", "--by", "P"],
+                ["status", "--short"],
+              )
+            #(
+              terminal.exit_code,
+              string.contains(
+                terminal.output,
+                "next    Open a draft pull request for the branch plan/x: the work is visible from its start.\n",
+              ),
+            )
+            |> should
+            |> be_equal(#(0, True))
+            |> or_fail_with(terminal.output)
+          },
+        ),
+      ]),
+      feature("ticket-create", [
+        it(
+          "emrys check: with CREATE_TICKETS=yes and no TICKET_SYSTEM, shows \"FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.\", with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #("tools/settings.env", "CREATE_TICKETS=yes\n"),
+              ],
+              ["check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  tools/settings.env: CREATE_TICKETS is yes, but emrys creates a ticket only with TICKET_SYSTEM=github-issues.",
+            )
+            |> or_fail_with(
+              "the person should see the create that is not possible",
+            )
+          },
+        ),
+      ]),
+      feature("ticket-status", [
+        it(
+          "emrys check: with FIRST_TICKET_STATUS='In progress' and no CREATE_TICKETS, shows \"FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.\", with exit code 1",
+          fn() {
+            emrys_with_files(
+              [
+                #("docs/feature-map.yml", "features: []\n"),
+                #(
+                  "tools/settings.env",
+                  "TICKET_SYSTEM=github-issues\nFIRST_TICKET_STATUS='In progress'\n",
+                ),
+              ],
+              ["check"],
+            )
+            |> should
+            |> have_exit_code(1)
+            |> have_output()
+            |> contain_string(
+              "FAIL  tools/settings.env: FIRST_TICKET_STATUS has a value, but emrys sets a status only on a ticket that it creates. Set CREATE_TICKETS=yes.",
+            )
+            |> or_fail_with("the person should see the status with no create")
           },
         ),
       ]),

@@ -5,6 +5,7 @@ import emrys/feature_map
 import emrys/feature_work.{type Kind}
 import emrys/files.{type Files}
 import emrys/kind
+import emrys/paths.{type Paths}
 import emrys/settings
 import gleam/list
 import gleam/option.{None, Some}
@@ -35,11 +36,12 @@ pub fn of_brief(
   let path = brief.path(found)
   case kind.move(work, found, new) {
     Ok(move) -> Ok(Change(brief: kind.written(move, found), move:))
-    Error(stop) -> Error(explain(stop, work, path, new))
+    Error(stop) -> Error(explain(paths.read(files), stop, work, path, new))
   }
 }
 
 fn explain(
+  paths: Paths,
   stop: kind.Stop(feature_work.Fault),
   work: Kind,
   path: String,
@@ -69,7 +71,7 @@ fn explain(
     kind.HasFaults(faults) -> [
       path <> " cannot become \"" <> new <> "\":",
       ..list.map(faults, fn(fault) {
-        "      - " <> feature_work.describe_fault(fault)
+        "      - " <> feature_work.describe_fault_at(paths, fault)
       })
     ]
   }

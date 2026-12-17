@@ -1,0 +1,5 @@
+brief   docs/briefs/x.md
+status  specified
+next    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>
+who     a person approves the merge
+exit code 0

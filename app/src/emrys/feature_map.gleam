@@ -2,6 +2,9 @@
 //// module that calls yamleam (engine record 0004).
 
 import emrys/files.{type Files}
+import emrys/paths.{type Paths}
+import emrys/settings
+import emrys/ticket_words
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -15,7 +18,10 @@ import yamleam/node.{
   ExactString,
 }
 
-pub const path = "docs/feature-map.yml"
+/// The path of the map, in the folder of the documents.
+pub fn path(paths: Paths) -> String {
+  paths.docs(paths, "feature-map.yml")
+}
 
 /// The horizon of a feature (engine record 0028). Built is a feature that
 /// works and has no specification yet: code that existed before emrys.
@@ -83,7 +89,41 @@ pub type Feature {
     after_areas: List(AreaId),
     /// The outcome, as the map writes it, or none.
     outcome: Option(String),
+    /// The names of the briefs of the feature, in the order of their work.
+    queue: List(String),
+    /// The ticket of the feature on a board, as its line "ticket" says.
+    ticket: TicketLine,
   )
+}
+
+/// The line "ticket" of a feature: none, a ticket in the form of a ticket
+/// system that emrys knows, or a text of another form. The check reports a
+/// text of another form, and a ticket of a system that is not the system of
+/// the settings (`ticket_faults`).
+pub type TicketLine {
+  NoTicket
+  Ticket(text: String)
+  NotATicket(text: String)
+}
+
+/// The ticket of a feature, or none with no line or with another form.
+pub fn ticket_of(feature: Feature) -> Option(String) {
+  case feature.ticket {
+    Ticket(text:) -> Some(text)
+    NoTicket | NotATicket(_) -> None
+  }
+}
+
+fn to_ticket(text: String) -> TicketLine {
+  let known =
+    list.any([ticket_words.AzureBoards, ticket_words.GitHubIssues], fn(system) {
+      ticket_words.of_word(text, system) == Some(text)
+    })
+  case text, known {
+    "", _ -> NoTicket
+    _, True -> Ticket(text)
+    _, False -> NotATicket(text)
+  }
 }
 
 /// The limit of "now" of an area: none, a whole number above 0, or a text
@@ -121,18 +161,16 @@ pub type Map {
 /// The features of the files: none with no map. A map that cannot be read is
 /// a fault.
 pub fn read(files: Files) -> Result(List(Feature), String) {
-  case files.read(path) {
-    Error(Nil) -> Ok([])
-    Ok(text) -> parse(text)
-  }
+  read_map(files) |> result.map(fn(map) { map.features })
 }
 
 /// The areas and the features of the map, or the fault that stops the
 /// reading. No map is a map with no areas and no features.
 pub fn read_map(files: Files) -> Result(Map, String) {
-  case files.read(path) {
+  let paths = paths.read(files)
+  case files.read(path(paths)) {
     Error(Nil) -> Ok(Map([], []))
-    Ok(text) -> parse_map(text)
+    Ok(text) -> parse_map_at(paths, text)
   }
 }
 
@@ -144,9 +182,15 @@ pub fn parse(text: String) -> Result(List(Feature), String) {
 /// The areas and the features of the map, or the fault that stops the
 /// reading.
 pub fn parse_map(text: String) -> Result(Map, String) {
+  parse_map_at(paths.at_root(), text)
+}
+
+/// The same, for a map at its place in this repository: a fault names its
+/// path.
+pub fn parse_map_at(paths: Paths, text: String) -> Result(Map, String) {
   case exact.parse(text) {
     Ok(tree) -> Ok(Map(areas(tree), features(tree)))
-    Error(reason) -> Error(path <> ": " <> describe(reason))
+    Error(reason) -> Error(path(paths) <> ": " <> describe(reason))
   }
 }
 
@@ -207,6 +251,8 @@ fn to_feature(item: ExactNode) -> Feature {
     area: optional(scalar(value(item, "area"))) |> option.map(AreaId),
     after_areas: ids(value(item, "after_areas")) |> list.map(AreaId),
     outcome: optional(scalar(value(item, "outcome"))),
+    queue: ids(value(item, "queue")),
+    ticket: to_ticket(scalar(value(item, "ticket"))),
   )
 }
 
@@ -262,6 +308,122 @@ fn ids(found: ExactNode) -> List(String) {
   |> list.filter(fn(id) { id != "" })
 }
 
+/// Each name that a queue has more than one time, one time each, in order.
+pub fn named_twice(queue: List(String)) -> List(String) {
+  list.unique(queue)
+  |> list.filter(fn(name) { list.count(queue, fn(each) { each == name }) > 1 })
+}
+
+/// The text of a map with this queue in the feature of this id: the line
+/// "queue" of the feature changes, or a new line comes at the end of the
+/// feature. No other line changes. An error when the text has no such
+/// feature, or when the new text does not read as this queue.
+pub fn with_queue(
+  text: String,
+  id: String,
+  queue: List(String),
+) -> Result(String, Nil) {
+  with_line(
+    text,
+    id,
+    "queue",
+    "[" <> string.join(queue, ", ") <> "]",
+    fn(feature) { feature.queue == queue },
+  )
+}
+
+/// The text of a map with this ticket in the feature of this id, in quotes:
+/// YAML reads a "#" with no quotes as a comment. The line "ticket" of the
+/// feature changes, or a new line comes at the end of the feature. An error
+/// when the text has no such feature, or when the new text does not read as
+/// this ticket.
+pub fn with_ticket(
+  text: String,
+  id: String,
+  ticket: String,
+) -> Result(String, Nil) {
+  with_line(text, id, "ticket", "\"" <> ticket <> "\"", fn(feature) {
+    feature.ticket == Ticket(ticket)
+  })
+}
+
+/// The text of a map with this line in the feature of this id. No other line
+/// changes. An error when the new text does not read as the feature should.
+fn with_line(
+  text: String,
+  id: String,
+  key: String,
+  value: String,
+  reads: fn(Feature) -> Bool,
+) -> Result(String, Nil) {
+  let lines = string.split(text, "\n")
+  let #(before, from) =
+    list.split_while(lines, fn(line) { !starts_feature(line, id) })
+  use #(first, rest) <- result.try(case from {
+    [first, ..rest] -> Ok(#(first, rest))
+    [] -> Error(Nil)
+  })
+  let dash = indent_of(first)
+  let #(inside, after) =
+    list.split_while(rest, fn(line) {
+      string.trim(line) == "" || indent_of(line) > dash
+    })
+  // The empty lines at the end of the feature stay below the new line.
+  let #(end, body) =
+    list.reverse(inside)
+    |> list.split_while(fn(line) { string.trim(line) == "" })
+  let body = list.reverse(body)
+  let line = string.repeat(" ", dash + 2) <> key <> ": " <> value
+  let is_queue = fn(each) {
+    indent_of(each) == dash + 2
+    && string.starts_with(string.trim(each), key <> ":")
+  }
+  let body = case list.any(body, is_queue) {
+    True ->
+      list.map(body, fn(each) {
+        case is_queue(each) {
+          True -> line
+          False -> each
+        }
+      })
+    False -> list.append(body, [line])
+  }
+  let new =
+    list.flatten([before, [first], body, list.reverse(end), after])
+    |> string.join("\n")
+  case parse(new) {
+    Ok(features) ->
+      case list.find(features, fn(feature) { feature.id == id }) {
+        Ok(feature) ->
+          case reads(feature) {
+            True -> Ok(new)
+            False -> Error(Nil)
+          }
+        Error(Nil) -> Error(Nil)
+      }
+    Error(_) -> Error(Nil)
+  }
+}
+
+/// The line starts the feature of this id: "- id: a", with or with no quotes.
+fn starts_feature(line: String, id: String) -> Bool {
+  case string.trim(line) {
+    "- id:" <> word ->
+      {
+        string.trim(word)
+        |> string.replace("\"", "")
+        |> string.replace("'", "")
+      }
+      == id
+    _ -> False
+  }
+}
+
+/// The number of spaces that a line starts with.
+fn indent_of(line: String) -> Int {
+  string.length(line) - string.length(string.trim_start(line))
+}
+
 /// How many features have the horizon "now".
 pub fn count_now(features: List(Feature)) -> Int {
   list.count(features, fn(feature) { feature.horizon == Now })
@@ -272,8 +434,17 @@ pub type MapFault {
   /// Feature ids that more than one feature has, in order.
   FeatureIdTwice(ids: List(String))
   FeatureIdNotSlug(id: String)
+  /// The id is the word of a brief of no feature, "Feature: none".
+  FeatureIdIsNone
   HorizonNotAllowed(feature: String, text: String)
   FeatureHasNoName(feature: String)
+  QueueNamesTwice(feature: String, name: String)
+  /// The line "ticket" of the feature does not have the form of the ticket
+  /// system of the settings.
+  TicketNotOfForm(feature: String, text: String, system: ticket_words.System)
+  /// The line "ticket" of the feature starts with "#" and has no quotes, so
+  /// YAML reads a comment and no value.
+  TicketWithNoQuotes(feature: String, text: String)
   AfterUnknownFeature(feature: String, after: String)
   AfterItself(feature: String)
   AfterUnknownArea(feature: String, area: String)
@@ -287,12 +458,72 @@ pub type MapFault {
   AreaHasNoName(area: String)
   AreaLimitNotAllowed(area: String, text: String)
   AreaOverLimit(name: String, now: Int, limit: Int)
-  OverNowLimit(now: Int, limit: Int)
+  OverNowLimit(now: Int, limit: Int, file: String)
   InCircle(feature: String)
+}
+
+/// The largest number of features with the horizon "now", and the file of
+/// the settings that gives it, for the words of the fault.
+pub type NowLimit {
+  NowLimit(most: Int, file: String)
+}
+
+/// The faults of the lines "ticket" of the map, for the ticket system of the
+/// settings: a ticket of another form, and a ticket that the text of the map
+/// has with no quotes.
+pub fn ticket_faults(
+  map: Map,
+  text: String,
+  system: ticket_words.System,
+) -> List(MapFault) {
+  list.append(
+    list.filter_map(map.features, fn(feature) {
+      let other = fn(text) { Ok(TicketNotOfForm(feature.id, text, system)) }
+      case feature.ticket {
+        NoTicket -> Error(Nil)
+        NotATicket(text:) -> other(text)
+        Ticket(text:) ->
+          case ticket_words.of_word(text, system) {
+            Some(_) -> Error(Nil)
+            None -> other(text)
+          }
+      }
+    }),
+    with_no_quotes(string.split(text, "\n"), "", []),
+  )
+}
+
+/// Each line "ticket: #..." of the text of the map, with the id of the
+/// feature above it.
+fn with_no_quotes(
+  lines: List(String),
+  id: String,
+  found: List(MapFault),
+) -> List(MapFault) {
+  case lines {
+    [] -> list.reverse(found)
+    [line, ..rest] ->
+      case string.trim(line) {
+        "- id:" <> id -> with_no_quotes(rest, string.trim(id), found)
+        "ticket:" <> written ->
+          case string.trim(written) {
+            "#" <> _ as ticket ->
+              with_no_quotes(rest, id, [TicketWithNoQuotes(id, ticket), ..found])
+            _ -> with_no_quotes(rest, id, found)
+          }
+        _ -> with_no_quotes(rest, id, found)
+      }
+  }
 }
 
 /// Each fault of the map, in the order that a person corrects them.
 pub fn map_faults(map: Map, now_limit: Int) -> List(MapFault) {
+  map_faults_of(map, NowLimit(now_limit, settings.path))
+}
+
+/// The faults of the map, with the file of the settings that gives the
+/// limit.
+pub fn map_faults_of(map: Map, now_limit: NowLimit) -> List(MapFault) {
   let Map(areas:, features:) = map
   let known = list.map(features, fn(feature) { feature.id })
   let area_ids = list.map(areas, fn(area) { area.id })
@@ -303,8 +534,8 @@ pub fn map_faults(map: Map, now_limit: Int) -> List(MapFault) {
       |> when_any(AreaIdTwice),
     list.flat_map(areas, area_faults(_, features)),
     when(
-      count_now(features) > now_limit,
-      OverNowLimit(count_now(features), now_limit),
+      count_now(features) > now_limit.most,
+      OverNowLimit(count_now(features), now_limit.most, now_limit.file),
     ),
     circles(features, known),
   ])
@@ -315,8 +546,19 @@ pub fn faults(map: Map, now_limit: Int) -> List(String) {
   map_faults(map, now_limit) |> list.map(describe_fault)
 }
 
-/// The words of a fault of the map, with its path.
+/// The words of the faults, with the file of the settings that gives the
+/// limit.
+pub fn faults_of(paths: Paths, map: Map, now_limit: NowLimit) -> List(String) {
+  map_faults_of(map, now_limit) |> list.map(describe_fault_at(paths, _))
+}
+
+/// The words of a fault of the map, with its path at the root.
 pub fn describe_fault(fault: MapFault) -> String {
+  describe_fault_at(paths.at_root(), fault)
+}
+
+/// The words of a fault of the map, with its path in this repository.
+pub fn describe_fault_at(paths: Paths, fault: MapFault) -> String {
   let feature = fn(id) { "feature \"" <> id <> "\" " }
   let area = fn(id) { "area \"" <> id <> "\" " }
   let twice = fn(what, ids, each) {
@@ -331,12 +573,35 @@ pub fn describe_fault(fault: MapFault) -> String {
     FeatureIdTwice(ids) -> twice("the id", ids, "feature")
     FeatureIdNotSlug(id) ->
       "the id \"" <> id <> "\" must be lower case words with hyphens."
+    FeatureIdIsNone ->
+      "the id \"none\" is not allowed: \"Feature: none\" in a brief means no feature."
     HorizonNotAllowed(id, text) ->
       feature(id)
       <> "has the horizon \""
       <> text
       <> "\". Use now, next, later, shipped, built, or dropped."
     FeatureHasNoName(id) -> feature(id) <> "has no name."
+    QueueNamesTwice(id, name) ->
+      feature(id)
+      <> "names the brief \""
+      <> name
+      <> "\" two times in \"queue\"."
+    TicketNotOfForm(id, text, system) ->
+      feature(id)
+      <> "has the ticket \""
+      <> text
+      <> "\". Write it as "
+      <> case system {
+        ticket_words.GitHubIssues ->
+          "\"" <> ticket_words.form(system) <> "\", in quotes."
+        ticket_words.AzureBoards | ticket_words.UnknownSystem(_) ->
+          ticket_words.form(system) <> "."
+      }
+    TicketWithNoQuotes(id, text) ->
+      feature(id)
+      <> "has a ticket with no quotes. Write it as ticket: \""
+      <> text
+      <> "\"."
     AfterUnknownFeature(id, after) ->
       feature(id) <> "comes after \"" <> after <> "\", which is not in the map."
     AfterItself(id) -> feature(id) <> "comes after itself."
@@ -371,14 +636,16 @@ pub fn describe_fault(fault: MapFault) -> String {
       <> "\" have the horizon \"now\". The limit of the area is "
       <> int.to_string(limit)
       <> ". Move a feature to \"next\"."
-    OverNowLimit(now, limit) ->
+    OverNowLimit(now, limit, file) ->
       int.to_string(now)
       <> " features have the horizon \"now\". The limit is "
       <> int.to_string(limit)
-      <> " (tools/settings.env). Move a feature to \"next\"."
+      <> " ("
+      <> file
+      <> "). Move a feature to \"next\"."
     InCircle(id) -> "the dependencies of \"" <> id <> "\" make a circle."
   }
-  path <> ": " <> text
+  path(paths) <> ": " <> text
 }
 
 /// The ids that are there more than one time, sorted.
@@ -436,11 +703,13 @@ fn feature_faults(
   let id = feature.id
   list.flatten([
     when(!is_slug(id), FeatureIdNotSlug(id)),
+    when(id == "none", FeatureIdIsNone),
     case feature.horizon {
       Other(text) -> [HorizonNotAllowed(id, text)]
       Now | Next | Later | Shipped | Built | Dropped -> []
     },
     when(feature.name == "", FeatureHasNoName(id)),
+    named_twice(feature.queue) |> list.map(QueueNamesTwice(id, _)),
     list.flat_map(feature.after, fn(dependency) {
       list.append(
         when(
@@ -511,10 +780,10 @@ pub fn is_slug(id: String) -> Bool {
 }
 
 /// The fault of a feature that the map does not have.
-pub fn not_in_map(id: String) -> String {
-  "Feature \"" <> id <> "\" is not in " <> path <> "."
+pub fn not_in_map(paths: Paths, id: String) -> String {
+  "Feature \"" <> id <> "\" is not in " <> path(paths) <> "."
 }
 
-pub fn area_not_in_map(id: String) -> String {
-  "Area \"" <> id <> "\" is not in " <> path <> "."
+pub fn area_not_in_map(paths: Paths, id: String) -> String {
+  "Area \"" <> id <> "\" is not in " <> path(paths) <> "."
 }

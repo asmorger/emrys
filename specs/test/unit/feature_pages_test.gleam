@@ -140,8 +140,8 @@ pub fn tests() {
           )
           |> should
           |> be_equal([
-            NoAdapter("engine", "ENGINE_ADAPTER"),
-            NoAdapter("client", "CLIENT_ADAPTER"),
+            NoAdapter("engine", "tools/settings.env has no ENGINE_ADAPTER"),
+            NoAdapter("client", "tools/settings.env has no CLIENT_ADAPTER"),
           ])
           |> or_fail_with("a command with no value")
         },

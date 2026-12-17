@@ -43,6 +43,9 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      pending in the form that the stack record of its stack gives. The
      sentence is in the words of the domain, and holds the values that
      the Product Owner must judge.
+   - Put the stubs of this brief into a new file, when the stack
+     permits it. Two plans that add a stub at the same place of one
+     file collide when the second one lands.
 2. Write a pending specification for each behavior that the Product
    Owner must judge. Copy the input and the expected result of its row
    into the sentence exactly. An edge case is a test and not a

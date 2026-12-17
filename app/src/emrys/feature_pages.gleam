@@ -4,6 +4,7 @@
 import emrys/adapter.{Adapter, NoAdapter}
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/paths
 import emrys/report.{Failed, Warned}
 import gleam/list
 import gleam/result
@@ -34,7 +35,12 @@ pub fn lines(
               })
             _ -> parts(files, page, feature)
           }
-        False -> Error([report.render(Failed(feature_map.not_in_map(feature)))])
+        False ->
+          Error([
+            report.render(
+              Failed(feature_map.not_in_map(paths.read(files), feature)),
+            ),
+          ])
       }
   }
 }
@@ -47,9 +53,9 @@ fn parts(
   let asked = fn(so_far, adapter) {
     let #(warnings, texts) = so_far
     case adapter {
-      NoAdapter(stack:, setting:) ->
+      NoAdapter(stack:, lacks:) ->
         Ok(#(
-          [report.render(Warned(adapter.missing(stack, setting))), ..warnings],
+          [report.render(Warned(adapter.missing(stack, lacks))), ..warnings],
           texts,
         ))
       Adapter(command:, folder:, ..) ->

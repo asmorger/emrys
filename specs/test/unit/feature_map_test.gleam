@@ -21,6 +21,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -33,7 +35,17 @@ pub fn tests() {
       |> should
       |> be_equal(
         Ok([
-          Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ]),
       )
       |> or_fail_with("an id in quotes has no quotes")
@@ -53,6 +65,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -73,6 +87,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -93,6 +109,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -113,6 +131,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -131,6 +151,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -151,6 +173,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -175,6 +199,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -217,7 +243,17 @@ pub fn tests() {
       |> should
       |> be_equal(
         Ok([
-          Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ]),
       )
       |> or_fail_with("Windows line endings")
@@ -235,6 +271,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a",
@@ -244,6 +282,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ]),
       )
@@ -290,7 +330,19 @@ pub fn tests() {
     }),
     it("a correct feature", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -299,7 +351,19 @@ pub fn tests() {
     }),
     it("the id a is correct", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -308,7 +372,19 @@ pub fn tests() {
     }),
     it("the id a-b is correct", fn() {
       faults_of(
-        [Feature("a-b", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a-b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -326,6 +402,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -336,7 +414,19 @@ pub fn tests() {
     }),
     it("the id v2 is correct", fn() {
       faults_of(
-        [Feature("v2", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "v2",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -345,7 +435,19 @@ pub fn tests() {
     }),
     it("the id 2 is correct", fn() {
       faults_of(
-        [Feature("2", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "2",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -363,6 +465,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -371,9 +475,47 @@ pub fn tests() {
       |> be_equal([])
       |> or_fail_with("the id a1-b2 is correct")
     }),
+    it(
+      "the id none: a fault, because a brief of no feature has that word",
+      fn() {
+        faults_of(
+          [
+            Feature(
+              "none",
+              "N",
+              feature_map.Later,
+              [],
+              option.None,
+              [],
+              option.None,
+              [],
+              feature_map.NoTicket,
+            ),
+          ],
+          3,
+        )
+        |> should
+        |> be_equal([
+          "docs/feature-map.yml: the id \"none\" is not allowed: \"Feature: none\" in a brief means no feature.",
+        ])
+        |> or_fail_with("the id none is taken")
+      },
+    ),
     it("the id A is not correct", fn() {
       faults_of(
-        [Feature("A", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "A",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -384,7 +526,19 @@ pub fn tests() {
     }),
     it("the id aB is not correct", fn() {
       faults_of(
-        [Feature("aB", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "aB",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -395,7 +549,19 @@ pub fn tests() {
     }),
     it("the id a_b is not correct", fn() {
       faults_of(
-        [Feature("a_b", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a_b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -406,7 +572,19 @@ pub fn tests() {
     }),
     it("the id a b is not correct", fn() {
       faults_of(
-        [Feature("a b", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -417,7 +595,19 @@ pub fn tests() {
     }),
     it("the id a.b is not correct", fn() {
       faults_of(
-        [Feature("a.b", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a.b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -428,7 +618,19 @@ pub fn tests() {
     }),
     it("the id -a is not correct", fn() {
       faults_of(
-        [Feature("-a", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "-a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -439,7 +641,19 @@ pub fn tests() {
     }),
     it("the id a- is not correct", fn() {
       faults_of(
-        [Feature("a-", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a-",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -459,6 +673,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -471,7 +687,19 @@ pub fn tests() {
     }),
     it("the id - is not correct", fn() {
       faults_of(
-        [Feature("-", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "-",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -482,7 +710,19 @@ pub fn tests() {
     }),
     it("the id é is not correct", fn() {
       faults_of(
-        [Feature("é", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "é",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -493,7 +733,19 @@ pub fn tests() {
     }),
     it("the horizon now is correct", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -502,7 +754,19 @@ pub fn tests() {
     }),
     it("the horizon next is correct", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Next, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -511,7 +775,19 @@ pub fn tests() {
     }),
     it("the horizon later is correct", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Later, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Later,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -529,6 +805,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -548,6 +826,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -567,6 +847,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -588,6 +870,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -609,6 +893,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -630,6 +916,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -651,6 +939,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -663,7 +953,19 @@ pub fn tests() {
     }),
     it("a feature with no name", fn() {
       faults_of(
-        [Feature("a", "", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -673,8 +975,28 @@ pub fn tests() {
     it("the limit is included", fn() {
       faults_of(
         [
-          Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
-          Feature("b", "A", feature_map.Now, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ],
         2,
       )
@@ -685,9 +1007,39 @@ pub fn tests() {
     it("one above the limit", fn() {
       faults_of(
         [
-          Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
-          Feature("b", "A", feature_map.Now, [], option.None, [], option.None),
-          Feature("c", "A", feature_map.Now, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "b",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "c",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ],
         2,
       )
@@ -700,9 +1052,39 @@ pub fn tests() {
     it("only now counts for the limit", fn() {
       faults_of(
         [
-          Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
-          Feature("b", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("c", "A", feature_map.Later, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "b",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "c",
+            "A",
+            feature_map.Later,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
           Feature(
             "d",
             "A",
@@ -711,6 +1093,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         1,
@@ -730,6 +1114,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -749,6 +1135,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -770,6 +1158,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a1",
@@ -779,6 +1169,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a2",
@@ -788,6 +1180,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a3",
@@ -797,6 +1191,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a4",
@@ -806,6 +1202,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a5",
@@ -815,6 +1213,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a6",
@@ -824,6 +1224,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a7",
@@ -833,6 +1235,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "a8",
@@ -842,8 +1246,20 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
-          Feature("a9", "A", feature_map.Next, [], option.None, [], option.None),
+          Feature(
+            "a9",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ],
         3,
       )
@@ -862,6 +1278,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "b",
@@ -871,6 +1289,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "c",
@@ -880,6 +1300,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
           Feature(
             "d",
@@ -889,6 +1311,8 @@ pub fn tests() {
             option.None,
             [],
             option.None,
+            [],
+            feature_map.NoTicket,
           ),
         ],
         3,
@@ -905,9 +1329,39 @@ pub fn tests() {
     it("a repeated id is named one time", fn() {
       faults_of(
         [
-          Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ],
         3,
       )
@@ -920,10 +1374,50 @@ pub fn tests() {
     it("repeated ids are in alphabetical order", fn() {
       faults_of(
         [
-          Feature("b", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("b", "A", feature_map.Next, [], option.None, [], option.None),
-          Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
+          Feature(
+            "b",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "b",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+          Feature(
+            "a",
+            "A",
+            feature_map.Next,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
         ],
         3,
       )
@@ -935,9 +1429,39 @@ pub fn tests() {
     }),
     it("count_now counts only now", fn() {
       feature_map.count_now([
-        Feature("a", "A", feature_map.Now, [], option.None, [], option.None),
-        Feature("a", "A", feature_map.Next, [], option.None, [], option.None),
-        Feature("b", "A", feature_map.Now, [], option.None, [], option.None),
+        Feature(
+          "a",
+          "A",
+          feature_map.Now,
+          [],
+          option.None,
+          [],
+          option.None,
+          [],
+          feature_map.NoTicket,
+        ),
+        Feature(
+          "a",
+          "A",
+          feature_map.Next,
+          [],
+          option.None,
+          [],
+          option.None,
+          [],
+          feature_map.NoTicket,
+        ),
+        Feature(
+          "b",
+          "A",
+          feature_map.Now,
+          [],
+          option.None,
+          [],
+          option.None,
+          [],
+          feature_map.NoTicket,
+        ),
       ])
       |> should
       |> be_equal(2)
@@ -976,6 +1500,8 @@ pub fn tests() {
                   option.Some(feature_map.AreaId("run")),
                   [],
                   option.None,
+                  [],
+                  feature_map.NoTicket,
                 ),
               ],
             ),
@@ -998,6 +1524,8 @@ pub fn tests() {
               option.None,
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
           ]),
         ),
@@ -1006,7 +1534,19 @@ pub fn tests() {
     }),
     it("a map with no areas: a feature with no area is no fault", fn() {
       faults_of(
-        [Feature("a", "A", feature_map.Now, [], option.None, [], option.None)],
+        [
+          Feature(
+            "a",
+            "A",
+            feature_map.Now,
+            [],
+            option.None,
+            [],
+            option.None,
+            [],
+            feature_map.NoTicket,
+          ),
+        ],
         3,
       )
       |> should
@@ -1049,6 +1589,8 @@ pub fn tests() {
               option.Some(feature_map.AreaId("set-up")),
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
             Feature(
               "b",
@@ -1058,6 +1600,8 @@ pub fn tests() {
               option.Some(feature_map.AreaId("set-up")),
               [],
               option.None,
+              [],
+              feature_map.NoTicket,
             ),
           ],
         ),
@@ -1089,6 +1633,8 @@ pub fn tests() {
                 option.None,
                 [],
                 option.None,
+                [],
+                feature_map.NoTicket,
               ),
               Feature(
                 "b",
@@ -1098,6 +1644,8 @@ pub fn tests() {
                 option.Some(feature_map.AreaId("set-up")),
                 [],
                 option.None,
+                [],
+                feature_map.NoTicket,
               ),
               Feature(
                 "c",
@@ -1107,6 +1655,8 @@ pub fn tests() {
                 option.Some(feature_map.AreaId("set-up")),
                 [],
                 option.None,
+                [],
+                feature_map.NoTicket,
               ),
             ],
           ),
@@ -1169,6 +1719,8 @@ fn area_faults(areas: List(feature_map.Area), area: String) -> List(String) {
         option.Some(feature_map.AreaId(area)),
         [],
         option.None,
+        [],
+        feature_map.NoTicket,
       ),
     ]),
     3,

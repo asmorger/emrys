@@ -133,7 +133,8 @@ async function viewFaults() {
   const all = kinds.statuses(kind).toArray();
   const who = (status, waits) => {
     const found = all.find((each) => each.name === status);
-    return found ? found.step("x", waits).who.toLowerCase() : "";
+    // A view with a merge by a person is a view of a repository with pull requests.
+    return found ? found.step("x", kinds.planning(!waits, true)).who.toLowerCase() : "";
   };
   const last = statuses.at(-1);
   const persons = new Map(

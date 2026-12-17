@@ -56,13 +56,13 @@ pub fn tests() {
         brief_text.written() |> brief_text.at("proposed"),
       )
       |> should
-      |> be_equal(Ok([BadTicket]))
+      |> be_equal(Ok([BadTicket("AB#<number>")]))
       |> or_fail_with("a ticket")
     }),
     it("a proposed brief with no link for a tracker of the settings", fn() {
       faults("TRACKERS=ado", brief_text.written() |> brief_text.at("proposed"))
       |> should
-      |> be_equal(Ok([Link(trackers.NoLink("ado"))]))
+      |> be_equal(Ok([Link(trackers.NoLink("ado", "TRACKERS"))]))
       |> or_fail_with("a link")
     }),
     it("an accepted brief whose Architecture line is not answered", fn() {
@@ -74,7 +74,9 @@ pub fn tests() {
     it("an accepted brief with a line of Stacks for no stack", fn() {
       accepted_with("- Client: no", "- Client: no\n- Mobile: no")
       |> should
-      |> be_equal(Ok([NotAStack("mobile", ["engine", "client"])]))
+      |> be_equal(
+        Ok([NotAStack("mobile", ["engine", "client"], "tools/settings.env")]),
+      )
       |> or_fail_with("not a stack")
     }),
     it(

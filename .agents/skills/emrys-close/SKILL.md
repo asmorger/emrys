@@ -108,6 +108,32 @@ approve this implementation?" On their word, run
 `PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
 `PULL_REQUESTS=yes`, it names the pull request to open.
 
+When the line of the pull request names a base, the branch builds on
+the branch of the brief before it, which main does not have yet. Give
+the person that line: they open the pull request with that base. The
+pull requests of such a stack merge from the lowest one, each with a
+merge commit. After a change of the branch below, merge it into this
+branch.
+
+After the merge, the command deletes `plan/<name>` and `impl/<name>`:
+the main branch has their commits. A branch that a worktree holds
+stays, and the command names the folder. Do not delete a folder of a
+worktree: give that line to the person. `emrys branch prune` deletes
+the merged branches of closed briefs that remain.
+
+When the main branch has commits that this branch does not have, the
+command merges them into this branch and runs the gate, before the
+merge into main. It can stop: for a collision, or for a gate that
+fails. Then the main branch did not change. Correct it on this branch,
+run the gate, and commit. Show the person what you changed, and ask
+the question again.
+
+At that join, the command gives a new number to a new record of this
+branch whose number a record of main has. It changes each path to the
+record, and commits. It does not change words such as "engine record
+0001": it warns with the file and the line. Read each such line, and
+correct it when it names the record that got the new number.
+
 After the merge, the Product Owner compares the running result with
 the "Done when" sentence and updates the horizon of the feature in
 `docs/feature-map.yml`. Before you ask for "shipped", show the output of

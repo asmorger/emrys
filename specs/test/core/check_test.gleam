@@ -32,22 +32,6 @@ pub fn tests() {
           |> or_fail_with("the order should be the order of the gate")
         },
       ),
-      it(
-        "says that feature \"a\" has a brief in work already, for the second of two briefs",
-        fn() {
-          cli.run(
-            ["map", "check"],
-            files([map, brief("x", "a", ""), brief("y", "a", "")]),
-          )
-          |> should
-          |> have_exit_code(1)
-          |> be_a_report()
-          |> be_equal(
-            "FAIL  docs/briefs/y.md: feature \"a\" has a brief in work already. Only one brief for each feature. The second brief waits on its branch.\n1 fault(s). Correct them and run the command again.",
-          )
-          |> or_fail_with("the second brief should wait")
-        },
-      ),
       it("says that two briefs change the contract", fn() {
         cli.run(
           ["map", "check"],

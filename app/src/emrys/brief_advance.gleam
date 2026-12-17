@@ -4,6 +4,7 @@
 //// Each step adds the lines that a person reads. A fault gives the lines
 //// before it, and then its own.
 
+import emrys/branch_prune
 import emrys/brief.{type Brief}
 import emrys/brief_next
 import emrys/brief_pending
@@ -13,15 +14,22 @@ import emrys/feature_map
 import emrys/feature_pages
 import emrys/feature_work
 import emrys/files.{type Files, Files}
+import emrys/gh
 import emrys/git
+import emrys/issue
 import emrys/kind
 import emrys/new_records
+import emrys/paths
+import emrys/queue
 import emrys/record
+import emrys/record_number
 import emrys/report.{
   type Said, Done, Failed, Field, Noted, Stopped, Text, Warned,
 }
 import emrys/role
 import emrys/settings
+import emrys/ticket_words
+import emrys/trailers
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -142,6 +150,8 @@ type Work {
     by: String,
     plan: String,
     impl: String,
+    /// The folder of the branches of the briefs, or none.
+    prefix: Option(String),
     pull_requests: Bool,
     /// emrys pushes the branches that this run changed (engine record 0036).
     hand_off: Bool,
@@ -149,6 +159,13 @@ type Work {
     /// The owner of the area of the feature of the brief, when the person is
     /// not that owner: then the commit of a status names them.
     other_owner: Option(OtherOwner),
+    /// The feature of the brief, for the trailers. After the close, the
+    /// brief is read as main has it.
+    feature: brief.FeatureRef,
+    /// The paragraph that names the ticket of the brief, for the messages of
+    /// its commits. After the
+    /// close, the brief is read as main has it.
+    ticket: Option(String),
   )
 }
 
@@ -197,8 +214,35 @@ pub fn commit_message(
   <> ")"
 }
 
+/// The message that git gets: the subject, and the trailers of the decision
+/// as its last paragraph (feature record advance/0008).
+/// The paragraph that names the ticket of a brief in the message of a
+/// commit, in the form of the ticket system, or none with no ticket.
+fn in_message(text: String, env: settings.Settings) -> Option(String) {
+  let system = ticket_words.system(settings.ticket_system(env))
+  ticket_words.ticket(text, system)
+  |> option.map(ticket_words.in_message(_, system))
+}
+
+fn with_trailers(work: Work, subject: String, event: trailers.Event) -> String {
+  trailers.message(
+    subject,
+    work.ticket,
+    trailers.lines(
+      work.feature,
+      work.name,
+      event,
+      case work.mode {
+        OneStatus -> trailers.OneDecision
+        FastForward -> trailers.InFastForward
+      },
+      work.by,
+    ),
+  )
+}
+
 fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
-  let path = checks.brief_path(name)
+  let path = checks.brief_path(files, name)
   let name = brief.name_of(path)
   let found = brief.read(files, path) |> option.from_result
   let env = settings.read(files)
@@ -211,6 +255,7 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
       by:,
       plan: in_folder(prefix, "plan/" <> name),
       impl: in_folder(prefix, "impl/" <> name),
+      prefix:,
       pull_requests: settings.pull_requests(env),
       hand_off: settings.hand_off(env),
       mode:,
@@ -221,6 +266,11 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
         feature_map.read_map(files) |> result.unwrap(feature_map.Map([], [])),
         by,
       ),
+      feature: found
+        |> option.map(brief.feature)
+        |> option.unwrap(brief.NoFeature),
+      ticket: found
+        |> option.then(fn(found) { in_message(brief.text(found), env) }),
     )
   use _ <- in_repository(work.files)
   use _ <- needs(
@@ -264,7 +314,7 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
         [],
         "Some changes are not committed. Commit them, then run this command again.",
       )
-      use lines <- result.try(to_implementation(work, []))
+      use lines <- result.try(to_implementation(work, [], NotChecked))
       with_next(work, found, lines) |> with_pushes(work)
     }
     Next(found, new, is_last) ->
@@ -445,9 +495,10 @@ fn step(
     }),
   )
   let status = brief.status(found)
-  let faults =
+  let env = settings.read(work.files)
+  let faults_of = fn(text) {
     list.filter_map(
-      checks.changed(with_brief(work.files, change.brief)),
+      checks.changed(with_brief(work.files, brief.parse(work.path, text))),
       fn(printed) {
         case printed {
           Fault(text:) | FileFault(text:, ..) -> Ok(Failed(text))
@@ -455,6 +506,40 @@ fn step(
         }
       },
     )
+  }
+  // A brief with no ticket gets its issue at this decision, when the
+  // settings ask for the create (engine record 0047). The checks run first,
+  // on the brief as it would be with a ticket: a fault creates nothing.
+  let creates = creates_ticket(work.files, found)
+  let new_text = brief.text(change.brief)
+  let before_create = case creates {
+    True -> faults_of(issue.with_ticket(new_text, "#0"))
+    False -> faults_of(new_text)
+  }
+  let #(created, said, faults) = case creates, before_create {
+    False, faults -> #(None, [], faults)
+    True, [_, ..] as faults -> #(None, [], faults)
+    True, [] ->
+      case create_tickets(work, found, new_text) {
+        #(Some(made), said) -> #(Some(made), said, [])
+        // With no ticket, the brief is checked as it is.
+        #(None, said) -> #(None, said, faults_of(new_text))
+      }
+  }
+  let with_ticket = fn(text) {
+    case created {
+      Some(made) -> issue.with_ticket(text, made.ticket)
+      None -> text
+    }
+  }
+  let change =
+    brief_status.Change(
+      ..change,
+      brief: brief.parse(work.path, with_ticket(new_text)),
+    )
+  // The commit names the ticket that the brief has now.
+  let work = Work(..work, ticket: in_message(brief.text(change.brief), env))
+  let lines = list.append(lines, said)
   case faults {
     [_, ..] ->
       fail(
@@ -467,18 +552,19 @@ fn step(
       use _ <- needs(
         work.files.write(work.path, brief.text(change.brief)) |> result.is_ok,
         lines,
-        work.path <> " could not be written.",
+        work.path <> " could not be written." <> gh.not_written(created),
       )
       let lines = list.append(lines, [Done(brief_status.moved(change))])
+      // When the commit fails, the status goes back, and the ticket stays.
       use lines <- result.try(commit(
         work,
-        brief.text(found),
+        with_ticket(brief.text(found)),
         status,
         new,
         lines,
       ))
       use lines <- result.try(case kind.is_last(change.move) {
-        True -> to_implementation(work, lines)
+        True -> to_implementation(work, lines, CheckedNow)
         False -> Ok(lines)
       })
       Ok(#(lines, change.brief))
@@ -522,13 +608,133 @@ fn forward(
   forward_each(work, found, later, lines)
 }
 
+/// Create the issue of the brief, as a sub-issue of the ticket of its
+/// feature. A feature of the map with no ticket gets its issue first, and
+/// the map gets the line (feature ticket-create). The issue of the brief,
+/// when it was created, and what the answer says.
+fn create_tickets(
+  work: Work,
+  found: Brief,
+  text: String,
+) -> #(Option(gh.Issue), List(Said)) {
+  let feature = case brief.feature(found) {
+    brief.OfFeature(id) ->
+      feature_map.read(work.files)
+      |> result.unwrap([])
+      |> list.find(fn(feature) { feature.id == id })
+      |> option.from_result
+    brief.Maintenance | brief.NoFeature -> None
+  }
+  // The parent, or the warning that stops the create of this decision.
+  let parent = case feature {
+    None -> Ok(#(None, []))
+    Some(feature) ->
+      case feature.ticket {
+        feature_map.Ticket(ticket) -> Ok(#(Some(ticket), []))
+        feature_map.NotATicket(_) -> Ok(#(None, []))
+        feature_map.NoTicket -> ticket_of_feature(work, feature)
+      }
+  }
+  case parent {
+    Error(said) -> #(None, said)
+    Ok(#(parent, said)) ->
+      case
+        gh.create_issue(
+          work.files,
+          issue.title(text, work.name),
+          issue.text(text, work.path),
+          parent,
+        )
+      {
+        Ok(made) -> #(
+          Some(made),
+          list.flatten([
+            said,
+            [Done(gh.created(made))],
+            first_status(work, made.ticket),
+          ]),
+        )
+        Error(fault) -> #(
+          None,
+          list.append(said, [Warned(gh.advice(fault, work.name))]),
+        )
+      }
+  }
+}
+
+/// Set the first status of the settings on an issue that this decision
+/// created (feature ticket-status). What the answer says: nothing with no
+/// setting, and a warning when gh did not set it.
+fn first_status(work: Work, ticket: String) -> List(Said) {
+  case settings.first_ticket_status(settings.read(work.files)) {
+    None -> []
+    Some(status) ->
+      case gh.set_status(work.files, ticket, status) {
+        Ok(Nil) -> [Done(gh.status_set(ticket, status))]
+        Error(_) -> [Warned(gh.status_not_set(ticket, status))]
+      }
+  }
+}
+
+/// Create the issue of a feature, and write its ticket into the map. The
+/// ticket and what the answer says, or the warning when gh created nothing.
+fn ticket_of_feature(
+  work: Work,
+  feature: feature_map.Feature,
+) -> Result(#(Option(String), List(Said)), List(Said)) {
+  let map = feature_map.path(paths.read(work.files))
+  case
+    gh.create_issue(
+      work.files,
+      feature.name,
+      issue.feature_text(feature.outcome, feature.id, map),
+      None,
+    )
+  {
+    Error(fault) ->
+      Error([Warned(gh.advice(fault, "the feature " <> feature.id))])
+    Ok(made) -> {
+      let written =
+        work.files.read(map)
+        |> result.try(feature_map.with_ticket(_, feature.id, made.ticket))
+        |> result.try(work.files.write(map, _))
+      Ok(#(
+        Some(made.ticket),
+        list.flatten([
+          [Done(gh.created_for_feature(made, feature.id))],
+          case written {
+            Ok(Nil) -> []
+            Error(Nil) -> [Warned(gh.map_not_written(made, feature.id, map))]
+          },
+          first_status(work, made.ticket),
+        ]),
+      ))
+    }
+  }
+}
+
+/// A decision of this brief creates its ticket: the settings ask for the
+/// create, and the brief has no ticket (engine record 0047).
+fn creates_ticket(files: Files, found: Brief) -> Bool {
+  let env = settings.read(files)
+  let system = ticket_words.system(settings.ticket_system(env))
+  issue.create(system, settings.create_tickets(env)) == issue.WithGh
+  && ticket_words.ticket(brief.text(found), system) == None
+}
+
 /// Each fault that would stop a status of the fast-forward, before any change.
 fn fast_forward_faults(work: Work, found: Brief) -> Steps {
+  // A brief that gets its ticket in this run is judged with a ticket.
+  let judged = case creates_ticket(work.files, found) {
+    True ->
+      brief.parse(brief.path(found), issue.with_ticket(brief.text(found), "#0"))
+    False -> found
+  }
   let rules = case brief_status.kind_of(work.files) {
     Error(faults) -> faults
     Ok(work_kind) ->
-      kind.faults_at(work_kind, found, kind.last(work_kind))
-      |> feature_work.describe_faults
+      kind.faults_at(work_kind, judged, kind.last(work_kind))
+      |> feature_work.describe_faults(paths.read(work.files), _)
   }
   let feature = brief.feature_word(brief.feature(found))
   let faults =
@@ -664,16 +870,15 @@ pub fn acceptance(
   stack_records: fn() -> List(Added),
   area_records: fn() -> List(Added),
 ) -> Acceptance {
-  case architecture {
-    False -> area_acceptance(areas, area_records)
-    True ->
-      case stack_records() {
-        [] -> NoStackRecord
-        added ->
-          case list.find(added, fn(each) { each.proposed }) {
-            Ok(Added(path:, ..)) -> Awaits(path, Architect)
-            Error(Nil) -> area_acceptance(areas, area_records)
-          }
+  // The architect accepts a record of a stack before the code is built on
+  // it, whatever the line "Architecture" says. The line decides only that a
+  // planning with "yes" has such a record.
+  case stack_records(), architecture {
+    [], True -> NoStackRecord
+    added, _ ->
+      case list.find(added, fn(each) { each.proposed }) {
+        Ok(Added(path:, ..)) -> Awaits(path, Architect)
+        Error(Nil) -> area_acceptance(areas, area_records)
       }
   }
 }
@@ -689,9 +894,10 @@ fn area_acceptance(
   case proposed {
     Error(Nil) -> NoneWaits
     Ok(Added(path:, ..)) -> {
-      // docs/records/areas/<id>/<record>
-      let id = case string.split(path, "/") {
-        [_, _, _, id, ..] -> feature_map.AreaId(id)
+      // <the records>/areas/<id>/<record>: the id is the folder of the
+      // record, where the folder of the documents can be at any place.
+      let id = case list.reverse(string.split(path, "/")) {
+        [_, id, ..] -> feature_map.AreaId(id)
         _ -> feature_map.AreaId("")
       }
       Awaits(
@@ -805,28 +1011,84 @@ pub type PlanBranch {
   CreatePlan
   /// On main, and the branch of the planning exists already.
   PlanExists
-  /// On a branch that is not main and not the planning.
+  /// On a branch of another brief.
   WrongBranch
+  /// On a branch that is not of emrys, or on a commit with no branch, and
+  /// the branch of the planning does not exist: create it from there, when
+  /// the place has no commit that main does not have.
+  CreatePlanFrom(Start)
+}
+
+/// Where a planning starts, when it is not the main branch.
+pub type Start {
+  /// A branch that is not of emrys, such as the branch of a harness.
+  OtherBranch(name: String)
+  /// A worktree with no branch: git names it "HEAD".
+  NoBranch
 }
 
 /// The branch of the planning, from the current branch, the name of the
-/// branch of the planning, and if it exists.
+/// branch of the planning, if it exists, and the folder of the branches.
 pub fn plan_branch(
   branch: String,
   plan: String,
   plan_exists: Bool,
+  prefix: Option(String),
 ) -> PlanBranch {
   case branch {
     "main" if plan_exists -> PlanExists
     "main" -> CreatePlan
     _ if branch == plan -> OnPlan
-    _ -> WrongBranch
+    _ ->
+      case is_of_emrys(branch, prefix), plan_exists, branch {
+        True, _, _ -> WrongBranch
+        False, True, _ -> PlanExists
+        False, False, "HEAD" -> CreatePlanFrom(NoBranch)
+        False, False, _ -> CreatePlanFrom(OtherBranch(branch))
+      }
+  }
+}
+
+/// A branch of a brief, by its name: "plan/" or "impl/" at its start, with
+/// or without the folder of the branches.
+fn is_of_emrys(branch: String, prefix: Option(String)) -> Bool {
+  let name = case prefix {
+    Some(folder) ->
+      case string.starts_with(branch, folder <> "/") {
+        True -> string.drop_start(branch, string.length(folder) + 1)
+        False -> branch
+      }
+    None -> branch
+  }
+  string.starts_with(name, "plan/") || string.starts_with(name, "impl/")
+}
+
+/// What a start that is not main says: the line of the new branch, or the
+/// refusal for commits that main does not have.
+pub fn from_start(
+  start: Start,
+  plan: String,
+  ahead: Int,
+) -> Result(String, String) {
+  let #(from, subject) = case start {
+    OtherBranch(name) -> #(name, "The branch \"" <> name <> "\"")
+    NoBranch -> #("a commit with no branch", "This worktree")
+  }
+  case ahead {
+    0 -> Ok("created the branch " <> plan <> " from " <> from)
+    _ ->
+      Error(
+        subject
+        <> " has "
+        <> int.to_string(ahead)
+        <> " commit(s) that main does not have. A planning starts from the commits of main. Merge them into main first.",
+      )
   }
 }
 
 fn on_plan_branch(work: Work, branch: String) -> Steps {
   let exists = git.branch_exists(work.files, work.plan)
-  case plan_branch(branch, work.plan, exists) {
+  case plan_branch(branch, work.plan, exists, work.prefix) {
     PlanExists ->
       fail(
         [],
@@ -841,6 +1103,24 @@ fn on_plan_branch(work: Work, branch: String) -> Steps {
       })
       |> result.map(fn(_) { [Done("created the branch " <> work.plan)] })
     OnPlan -> Ok([])
+    CreatePlanFrom(start) ->
+      case git.commits_not_in(work.files, "main") {
+        Error(said) ->
+          fail(
+            [],
+            "Could not count the commits that main does not have."
+              <> files.said(said),
+          )
+        Ok(ahead) ->
+          case from_start(start, work.plan, ahead) {
+            Error(refusal) -> fail([], refusal)
+            Ok(line) ->
+              acted(git.create_branch(work.files, work.plan), [], fn() {
+                "Could not create the branch " <> work.plan <> "."
+              })
+              |> result.map(fn(_) { [Done(line)] })
+          }
+      }
     WrongBranch ->
       fail(
         [],
@@ -863,6 +1143,49 @@ fn records_accepted(work: Work, found: Brief, lines: List(Said)) -> Steps {
   }
 }
 
+/// The briefs of other changes among the changed paths: each path directly
+/// in the folder of the briefs that is not this brief. The commit of a
+/// decision leaves them out.
+pub fn briefs_of_other_changes(
+  changed: List(String),
+  folder: String,
+  own: String,
+) -> List(String) {
+  list.filter(changed, fn(path) {
+    path != own
+    && string.starts_with(path, folder <> "/")
+    && string.ends_with(path, ".md")
+    && !string.contains(string.drop_start(path, string.length(folder) + 1), "/")
+  })
+  |> list.unique
+  |> list.sort(string.compare)
+}
+
+/// The briefs of other changes that are changed in the folder now.
+fn left_out(work: Work) -> List(String) {
+  briefs_of_other_changes(
+    result.unwrap(work.files.changed(), []),
+    paths.docs(paths.read(work.files), "briefs"),
+    work.path,
+  )
+}
+
+/// One line for each brief that a commit left out, when the lines do not
+/// have it yet: a fast-forward says it one time.
+fn with_left_out(lines: List(Said), out: List(String)) -> List(Said) {
+  list.fold(out, lines, fn(lines, path) {
+    let note =
+      Noted(
+        path
+        <> " is the brief of another change. It stays in this folder, and is not in the commit.",
+      )
+    case list.contains(lines, note) {
+      True -> lines
+      False -> list.append(lines, [note])
+    }
+  })
+}
+
 fn commit(
   work: Work,
   before: String,
@@ -872,7 +1195,14 @@ fn commit(
 ) -> Steps {
   let message =
     commit_message(work.name, new, work.by, work.mode, work.other_owner)
-  case git.commit_all(work.files, message) {
+  let out = left_out(work)
+  case
+    git.commit_without(
+      work.files,
+      with_trailers(work, message, trailers.Reached(new)),
+      out,
+    )
+  {
     Error(said) -> {
       // The status and what git holds for the commit go back.
       let _ = work.files.write(work.path, before)
@@ -898,7 +1228,8 @@ fn commit(
             <> int.to_string(count)
             <> " file(s))",
           ),
-        ]),
+        ])
+        |> with_left_out(out),
       )
     }
   }
@@ -935,7 +1266,15 @@ pub fn implementation_actions(
 }
 
 /// The branch of the implementation, after the planning is on main.
-fn to_implementation(work: Work, lines: List(Said)) -> Steps {
+/// If this run of the command checked the files of the planning already.
+type Checked {
+  /// The step to the last status ran the checks, before its commit.
+  CheckedNow
+  /// The brief was specified before this run: no check ran.
+  NotChecked
+}
+
+fn to_implementation(work: Work, lines: List(Said), checked: Checked) -> Steps {
   let is_there = git.current_branch(work.files) == work.impl
   let exists = git.branch_exists(work.files, work.impl)
   let is_on_main = git.has_path(work.files, "main", work.path)
@@ -955,32 +1294,230 @@ fn to_implementation(work: Work, lines: List(Said)) -> Steps {
         |> result.map(fn(_) {
           list.append(lines, [Done("switched to the branch " <> work.impl)])
         })
-      MergePlan -> merge_plan(work, lines)
+      MergePlan -> merge_plan(work, lines, checked)
       CreateImplementation ->
-        acted(
-          git.create_branch_from(work.files, work.impl, "main"),
-          lines,
-          fn() { "Could not create the branch " <> work.impl <> " from main." },
-        )
-        |> result.map(fn(_) {
-          list.append(lines, [
-            Done("created the branch " <> work.impl <> " from main"),
-          ])
-        })
+        case turn_on_main(work) {
+          #(queue.HasTurn, None) ->
+            create_implementation(work, work.impl, "main", lines)
+          #(queue.HasTurn, Some(below)) -> {
+            let base = implementation_of(work, below)
+            create_implementation(
+              work,
+              work.impl,
+              base,
+              list.append(lines, [
+                Noted(
+                  below
+                  <> " is closed on "
+                  <> base
+                  <> ", and main does not have it yet. "
+                  <> work.name
+                  <> " builds on "
+                  <> base
+                  <> ".",
+                ),
+              ]),
+            )
+          }
+          #(waits, _) -> Ok(list.append(lines, [Noted(wait(work, waits))]))
+        }
     }
   })
 }
 
-fn merge_plan(work: Work, lines: List(Said)) -> Steps {
+fn create_implementation(
+  work: Work,
+  branch: String,
+  from: String,
+  lines: List(Said),
+) -> Steps {
+  acted(git.create_branch_from(work.files, branch, from), lines, fn() {
+    "Could not create the branch " <> branch <> " from " <> from <> "."
+  })
+  |> result.map(fn(_) {
+    list.append(lines, [
+      Done("created the branch " <> branch <> " from " <> from),
+    ])
+  })
+}
+
+/// The queue of a feature and its open briefs, as the main branch has them.
+/// The tree of a planning branch or of a worktree can be older.
+fn feature_on_main(work: Work, id: String) -> #(List(String), List(Brief)) {
+  let places = paths.read(work.files)
+  let queue =
+    git.file_at(work.files, "main", feature_map.path(places))
+    |> result.try(fn(text) {
+      feature_map.parse(text) |> result.replace_error(Nil)
+    })
+    |> result.unwrap([])
+    |> list.find(fn(feature) { feature.id == id })
+    |> result.map(fn(feature) { feature.queue })
+    |> result.unwrap([])
+  let folder = paths.docs(places, "briefs")
+  let open =
+    git.files_at(work.files, "main", folder)
+    |> list.filter(string.ends_with(_, ".md"))
+    |> list.filter_map(fn(path) {
+      git.file_at(work.files, "main", path)
+      |> result.map(brief.parse(path, _))
+    })
+    |> brief.for_feature(id)
+  #(queue, open)
+}
+
+fn implementation_of(work: Work, name: String) -> String {
+  in_folder(settings.branch_prefix(settings.read(work.files)), "impl/" <> name)
+}
+
+/// The turn of the brief of this advance, from the main branch, and the
+/// brief that its implementation builds on, when one is closed and waits for
+/// its merge. A brief with no feature has no queue.
+fn turn_on_main(work: Work) -> #(queue.Turn, Option(String)) {
+  case work.feature {
+    brief.Maintenance | brief.NoFeature -> #(queue.HasTurn, None)
+    brief.OfFeature(id) -> {
+      let #(names, briefs) = feature_on_main(work, id)
+      let others =
+        list.map(briefs, brief.name)
+        |> list.filter(fn(each) { each != work.name })
+      // One brief asks git nothing more.
+      case others {
+        [] -> #(queue.HasTurn, None)
+        _ -> {
+          // A brief that is closed on its branch is not open for the turn.
+          let waiting = brief_next.closed_and_waiting(work.files, others)
+          let open =
+            list.filter(others, fn(each) { !list.contains(waiting, each) })
+          #(
+            queue.turn(
+              work.name,
+              names,
+              [work.name, ..open],
+              list.filter(open, fn(other) {
+                git.branch_exists(work.files, implementation_of(work, other))
+              }),
+            ),
+            queue.base(work.name, names, waiting),
+          )
+        }
+      }
+    }
+  }
+}
+
+/// The words of a brief that waits for its turn.
+fn wait(work: Work, turn: queue.Turn) -> String {
+  let feature = brief.feature_word(work.feature)
+  let again = fn(other) {
+    "When "
+    <> other
+    <> " is closed and merged: emrys brief advance "
+    <> work.name
+    <> " --by <developer>"
+  }
+  case turn {
+    queue.HasTurn -> ""
+    queue.After(before) ->
+      work.name
+      <> " waits in the queue of the feature \""
+      <> feature
+      <> "\", after "
+      <> before
+      <> ". "
+      <> again(before)
+    queue.InWork(other) ->
+      work.name
+      <> " waits: the implementation of "
+      <> other
+      <> " is in work on "
+      <> implementation_of(work, other)
+      <> ". One implementation for each feature. "
+      <> again(other)
+    queue.NoPlace(others) ->
+      work.name
+      <> " waits: it has no place in the queue of the feature \""
+      <> feature
+      <> "\", and "
+      <> and_list(others)
+      <> case others {
+        [_] -> " is"
+        _ -> " are"
+      }
+      <> " open too. The Product Owner decides the order. Then: emrys map queue "
+      <> feature
+      <> " <names in order>"
+  }
+}
+
+/// "y", "y and z", or "x, y and z".
+fn and_list(names: List(String)) -> String {
+  case list.reverse(names) {
+    [last, before, ..more] ->
+      string.join(list.reverse([before, ..more]), ", ") <> " and " <> last
+    _ -> string.join(names, "")
+  }
+}
+
+/// After the implementation of a brief merged: start the next brief of the
+/// queue of its feature, when it is specified and has no branch yet.
+fn start_next(work: Work, lines: List(Said)) -> Steps {
+  let next = case work.feature {
+    brief.Maintenance | brief.NoFeature -> Error(Nil)
+    brief.OfFeature(id) -> {
+      let #(names, briefs) = feature_on_main(work, id)
+      use name <- result.try(
+        queue.first(names, list.map(briefs, brief.name))
+        |> option.to_result(Nil),
+      )
+      use found <- result.try(
+        list.find(briefs, fn(each) { brief.name(each) == name }),
+      )
+      let branch = implementation_of(work, name)
+      case
+        brief.status(found) == kind.last(feature_work.shape()),
+        git.branch_exists(work.files, branch)
+      {
+        True, False -> Ok(#(id, found, branch))
+        _, _ -> Error(Nil)
+      }
+    }
+  }
+  case next {
+    Error(Nil) -> Ok(lines)
+    Ok(#(id, found, branch)) -> {
+      let lines =
+        list.append(lines, [
+          Noted(
+            brief.name(found)
+            <> " is the next brief of the queue of the feature \""
+            <> id
+            <> "\".",
+          ),
+        ])
+      use lines <- result.try(create_implementation(work, branch, "main", lines))
+      with_next(work, found, lines)
+    }
+  }
+}
+
+fn merge_plan(work: Work, lines: List(Said), checked: Checked) -> Steps {
+  use lines <- result.try(joined(work, lines, checked))
+  let holder = git.worktree_of(work.files, "main")
   use _ <- result.map(merge(
     work,
+    holder,
     work.plan,
-    "Merge the planning of "
-      <> work.name
-      <> " (specified by "
-      <> work.by
-      <> mark(work.mode)
-      <> ")",
+    with_trailers(
+      work,
+      "Merge the planning of "
+        <> work.name
+        <> " (specified by "
+        <> work.by
+        <> mark(work.mode)
+        <> ")",
+      trailers.PlanningMerged,
+    ),
     lines,
     ", then run this command again.",
   ))
@@ -988,12 +1525,332 @@ fn merge_plan(work: Work, lines: List(Said)) -> Steps {
     Done(
       "merged "
       <> work.plan
-      <> " into main (specified by "
+      <> " into main"
+      <> place(holder)
+      <> " (specified by "
       <> work.by
       <> mark(work.mode)
       <> ")",
     ),
   ])
+}
+
+/// What a planning needs before it lands, from the count of the commits of
+/// main that it does not have, the files where the two collide, and if this
+/// run checked the files already.
+pub type Join {
+  /// The planning has each commit of main, and the checks ran: merge.
+  NoJoin
+  /// The planning has each commit of main, and no check ran in this run.
+  CheckOnly
+  /// The planning and main changed the same lines of these files.
+  Collides(files: List(String))
+  /// Merge main into the planning branch, then check.
+  JoinMain
+}
+
+/// The join of a planning, decided from facts. git is asked for a collision
+/// only when main has a commit that the planning does not have.
+pub fn join(
+  behind: Int,
+  collision: fn() -> List(String),
+  checked_now: Bool,
+) -> Join {
+  case behind, checked_now {
+    0, True -> NoJoin
+    0, False -> CheckOnly
+    _, _ ->
+      case collision() {
+        [] -> JoinMain
+        files -> Collides(files)
+      }
+  }
+}
+
+/// The planning has each commit of main, and its files pass the checks; or
+/// the advance stops, and main did not change. Only on the planning branch:
+/// from another branch, the merge is as before.
+fn joined(work: Work, lines: List(Said), checked: Checked) -> Steps {
+  let correct =
+    " The planning was not merged, and main did not change. Correct the faults on this branch, and commit. Then run this command again."
+  case git.current_branch(work.files) == work.plan {
+    False -> Ok(lines)
+    True ->
+      case
+        join(
+          git.commits_behind(work.files, "main"),
+          fn() { git.collision(work.files, "main", work.plan) },
+          checked == CheckedNow,
+        )
+      {
+        NoJoin -> Ok(lines)
+        CheckOnly ->
+          checked_against_main(
+            against_main(work.files),
+            lines,
+            "The checks fail." <> correct,
+          )
+        Collides(files) ->
+          fail(
+            lines,
+            work.plan
+              <> " collides with main in: "
+              <> string.join(files, ", ")
+              <> ". Nothing was merged, and main did not change. In this folder: git merge main, correct each file, and commit. Then run this command again.",
+          )
+        JoinMain -> {
+          use lines <- result.try(
+            acted(
+              git.merge(work.files, "main", "Merge main into " <> work.plan),
+              lines,
+              fn() { "Could not merge main into " <> work.plan <> "." },
+            )
+            |> result.map(
+              list.append(_, [Done("merged main into " <> work.plan)]),
+            ),
+          )
+          use #(lines, files) <- result.try(renumbered(work, work.plan, lines))
+          checked_against_main(
+            files,
+            lines,
+            "With the commits of main, the checks fail." <> correct,
+          )
+        }
+      }
+  }
+}
+
+/// The implementation has each commit of main, and the gate passed on the
+/// joined files; or the advance stops, and main did not change. The gate
+/// runs only after a join: a branch that has each commit of main does not
+/// wait.
+fn gated(work: Work) -> Steps {
+  let again =
+    " Then ask for the approval again: emrys brief advance "
+    <> work.name
+    <> " --by <the architect or the lead developer>"
+  case
+    join(
+      git.commits_behind(work.files, "main"),
+      fn() { git.collision(work.files, "main", work.impl) },
+      True,
+    )
+  {
+    NoJoin | CheckOnly -> Ok([])
+    Collides(files) ->
+      fail(
+        [],
+        work.impl
+          <> " collides with main in: "
+          <> string.join(files, ", ")
+          <> ". Nothing was merged, and main did not change. In this folder: git merge main, correct each file, run the gate, and commit."
+          <> again,
+      )
+    JoinMain -> {
+      use lines <- result.try(
+        acted(
+          git.merge(work.files, "main", "Merge main into " <> work.impl),
+          [],
+          fn() { "Could not merge main into " <> work.impl <> "." },
+        )
+        |> result.map(fn(_) { [Done("merged main into " <> work.impl)] }),
+      )
+      use #(lines, files) <- result.try(renumbered(work, work.impl, lines))
+      let stopped =
+        " The implementation was not merged, and main did not change. Correct it on this branch, run the gate, and commit."
+        <> again
+      case settings.gate(settings.read(work.files)) {
+        [] ->
+          checked_against_main(
+            files,
+            lines,
+            "With the commits of main, the checks fail." <> stopped,
+          )
+          |> result.map(
+            list.append(_, [
+              Noted(
+                "The settings name no gate. Only the checks of emrys ran on the joined files.",
+              ),
+            ]),
+          )
+        command -> {
+          let name = string.join(command, " ")
+          case work.files.run(files.root, command) {
+            Ok(_) ->
+              Ok(
+                list.append(lines, [
+                  Done("the gate passes with the commits of main: " <> name),
+                ]),
+              )
+            Error(_) ->
+              fail(
+                lines,
+                "The gate fails with the commits of main: "
+                  <> name
+                  <> "."
+                  <> stopped,
+              )
+          }
+        }
+      }
+    }
+  }
+}
+
+/// The checks, where a changed file is a file that differs from main: the
+/// files of the planning. A fault of another file stays a warning.
+/// The files of the branch that differ from main, as the changed files.
+fn against_main(files: Files) -> Files {
+  Files(..files, changed: fn() { Ok(git.paths_not_as(files, "main")) })
+}
+
+/// After a join: each new record of the branch whose number a record of
+/// main has gets the next number of its folder, in one commit. Gives the
+/// lines, and the files as they are after it, for the checks.
+fn renumbered(
+  work: Work,
+  branch: String,
+  lines: List(Said),
+) -> Result(#(List(Said), Files), List(Said)) {
+  let files = work.files
+  let folder = record.folder(paths.read(files)) <> "/"
+  let changed = git.paths_not_as(files, "main")
+  // A record of the branch is new when main does not have it. git is asked
+  // only for a record whose number another record of its folder has.
+  let added =
+    list.filter(changed, fn(path) {
+      string.starts_with(path, folder)
+      && string.ends_with(path, ".md")
+      && record.number_faults(
+        path,
+        files.in_folder(files, record_number.folder_of(path)),
+      )
+      != []
+      && !git.has_path(files, "main", path)
+    })
+  case record_number.plan(added, files.in_folder(files, _)) {
+    [] -> Ok(#(lines, Files(..files, changed: fn() { Ok(changed) })))
+    all -> {
+      // The new text of each file of the branch that has an old path.
+      let texts =
+        list.filter_map(changed, fn(path) {
+          use text <- result.try(files.read(path))
+          let new = record_number.written(path, text, all)
+          let to = case list.find(all, fn(each) { each.from == path }) {
+            Ok(each) -> each.to
+            Error(Nil) -> path
+          }
+          case new == text && to == path {
+            True -> Error(Nil)
+            False -> Ok(#(to, new))
+          }
+        })
+      let moved = list.map(all, fn(each) { each.from })
+      let done =
+        list.try_each(texts, fn(file) { files.write(file.0, file.1) })
+        |> result.try(fn(_) { list.try_each(moved, files.remove) })
+        |> result.replace_error("the files were not written")
+        |> result.try(fn(_) {
+          git.commit_without(files, record_number.message(all), left_out(work))
+        })
+      use _ <- result.try(
+        acted(done, lines, fn() {
+          "Could not give a new number to " <> string.join(moved, ", ") <> "."
+        }),
+      )
+      let linked =
+        list.map(texts, fn(file) { file.0 })
+        |> list.filter(fn(path) { !list.any(all, fn(each) { each.to == path }) })
+      let said =
+        list.flatten([
+          list.map(all, fn(each) {
+            Done(
+              each.from
+              <> " is now "
+              <> each.to
+              <> ": main has a record "
+              <> record.four_digits(each.old)
+              <> " in that folder."
+              <> case linked {
+                [] -> ""
+                _ -> " The path changed in: " <> string.join(linked, ", ")
+              },
+            )
+          }),
+          [
+            Done(
+              "committed on "
+              <> branch
+              <> ": \""
+              <> record_number.message(all)
+              <> "\"",
+            ),
+          ],
+          list.flat_map(changed, fn(path) {
+            let text =
+              list.key_find(texts, path)
+              |> result.lazy_or(fn() { files.read(path) })
+              |> result.unwrap("")
+            record_number.in_words(text, all)
+            |> list.map(fn(found) {
+              Warned(
+                path
+                <> ", line "
+                <> int.to_string(found.0)
+                <> ", has \""
+                <> found.1
+                <> "\". If it names the record that is now "
+                <> record.four_digits(found.2)
+                <> ", change it.",
+              )
+            })
+          }),
+        ])
+      // The files as they are now: each old path is gone, and each new text
+      // is read.
+      let renamed = fn(path) {
+        case list.find(all, fn(each) { each.from == path }) {
+          Ok(each) -> each.to
+          Error(Nil) -> path
+        }
+      }
+      Ok(#(
+        list.append(lines, said),
+        Files(
+          ..files,
+          read: fn(path) {
+            case list.key_find(texts, path), list.contains(moved, path) {
+              Ok(text), _ -> Ok(text)
+              Error(Nil), True -> Error(Nil)
+              Error(Nil), False -> files.read(path)
+            }
+          },
+          list: fn(folder) {
+            files.list(folder) |> list.map(renamed) |> list.unique
+          },
+          changed: fn() { Ok(list.map(changed, renamed) |> list.unique) },
+        ),
+      ))
+    }
+  }
+}
+
+fn checked_against_main(
+  files: Files,
+  lines: List(Said),
+  fault: String,
+) -> Steps {
+  let faults =
+    list.filter_map(checks.changed(files), fn(printed) {
+      case printed {
+        Fault(text:) | FileFault(text:, ..) -> Ok(Failed(text))
+        Line(_) -> Error(Nil)
+      }
+    })
+  case faults {
+    [] -> Ok(lines)
+    _ -> fail(list.append(lines, faults), fault)
+  }
 }
 
 /// What the end of a change does, after the close (engine record 0028).
@@ -1055,55 +1912,190 @@ fn land(work: Work, branch: String) -> Steps {
         [],
         "The brief is closed, but some changes are not committed. Commit them, then run this command again.",
       )
-    OpenPullRequest ->
+    OpenPullRequest -> {
+      // The brief is closed here: main has it until the pull request merges.
+      let on_main = git.file_at(work.files, "main", work.path)
+      let work =
+        Work(
+          ..work,
+          feature: on_main
+            |> result.map(brief.feature_of_text)
+            |> result.unwrap(brief.NoFeature),
+        )
+      // The words for the description, from the ticket of the brief of main.
+      let words = case
+        ticket_words.of_brief(
+          result.unwrap(on_main, ""),
+          ticket_words.system(settings.ticket_system(settings.read(work.files))),
+          ticket_words.Implementation,
+          settings.implementation_ticket_state(settings.read(work.files)),
+        )
+      {
+        Some(sentence) -> " " <> sentence
+        None -> ""
+      }
+      let base = case turn_on_main(work).1 {
+        Some(below) -> {
+          let base = implementation_of(work, below)
+          ", with the base "
+          <> base
+          <> ": main does not have "
+          <> base
+          <> " yet"
+        }
+        None -> ""
+      }
+      // With draft pull requests, the pull request can exist already.
+      let start = case
+        settings.draft_pull_requests(settings.read(work.files)),
+        turn_on_main(work).1
+      {
+        False, _ ->
+          "Open the implementation pull request for the branch "
+          <> work.impl
+          <> base
+          <> "."
+        True, below ->
+          "Mark the implementation pull request for the branch "
+          <> work.impl
+          <> " ready for review, or open it when none exists."
+          <> case below {
+            Some(below) -> {
+              let base = implementation_of(work, below)
+              " Its base is "
+              <> base
+              <> ": main does not have "
+              <> base
+              <> " yet."
+            }
+            None -> ""
+          }
+      }
       Ok([
         Field(
           "next",
-          "Open the implementation pull request for the branch "
-            <> work.impl
-            <> ". The architect or the lead developer approves it.",
+          start <> words <> " The architect or the lead developer approves it.",
         ),
       ])
+    }
     MergeImplementation -> {
-      use _ <- result.map(merge(
+      // The brief is closed here: main has it until this merge.
+      let on_main = git.file_at(work.files, "main", work.path)
+      let work =
+        Work(
+          ..work,
+          feature: on_main
+            |> result.map(brief.feature_of_text)
+            |> result.unwrap(brief.NoFeature),
+          // The merge of an implementation closes the issue of GitHub.
+            ticket: on_main
+            |> option.from_result
+            |> option.then(fn(text) {
+              let system =
+                ticket_words.system(
+                  settings.ticket_system(settings.read(work.files)),
+                )
+              ticket_words.ticket(text, system)
+              |> option.map(ticket_words.in_merge_of_implementation(_, system))
+            }),
+        )
+      use joined <- result.try(gated(work))
+      let holder = git.worktree_of(work.files, "main")
+      use _ <- result.try(merge(
         work,
+        holder,
         work.impl,
-        "Merge the implementation of "
-          <> work.name
-          <> " (approved by "
-          <> work.by
-          <> ")",
-        [],
+        with_trailers(
+          work,
+          "Merge the implementation of "
+            <> work.name
+            <> " (approved by "
+            <> work.by
+            <> ")",
+          trailers.ImplementationMerged,
+        ),
+        joined,
         ".",
       ))
-      [
-        Done(
-          "merged " <> work.impl <> " into main (approved by " <> work.by <> ")",
-        ),
+      let merged =
+        list.append(joined, [
+          Done(
+            "merged "
+            <> work.impl
+            <> " into main"
+            <> place(holder)
+            <> " (approved by "
+            <> work.by
+            <> ")",
+          ),
+        ])
+      let product_owner = [
         Field(
           "next",
           "The Product Owner compares the result with the done-when sentence, and decides the horizon of the feature in "
-            <> feature_map.path
+            <> feature_map.path(paths.read(work.files))
             <> ".",
         ),
         Field("who", "Product Owner"),
       ]
+      // The next brief of the queue starts first: then this folder is on its
+      // branch, and git permits the deletion of the branch that merged. The
+      // lines keep their order.
+      case start_next(work, []) {
+        Ok(started) ->
+          Ok(
+            list.flatten([
+              merged,
+              branch_prune.after_landing(work.files, [work.plan, work.impl]),
+              product_owner,
+              started,
+            ]),
+          )
+        Error(failed) -> Error(list.flatten([merged, product_owner, failed]))
+      }
     }
   }
 }
 
 fn merge(
   work: Work,
+  holder: Option(String),
   branch: String,
   message: String,
   lines: List(Said),
   end: String,
 ) -> Steps {
-  let fault = fn() {
-    "The merge of " <> branch <> " into main failed. Resolve it by hand" <> end
+  case holder {
+    // Another worktree holds main: git merges into main only there.
+    Some(worktree) ->
+      acted(git.merge_in(work.files, worktree, branch, message), lines, fn() {
+        "The merge of "
+        <> branch
+        <> " into main failed in the worktree "
+        <> worktree
+        <> ". Resolve it there by hand"
+        <> end
+      })
+    None -> {
+      let fault = fn() {
+        "The merge of "
+        <> branch
+        <> " into main failed. Resolve it by hand"
+        <> end
+      }
+      use _ <- result.try(acted(git.switch(work.files, "main"), lines, fault))
+      acted(git.merge(work.files, branch, message), lines, fault)
+    }
   }
-  use _ <- result.try(acted(git.switch(work.files, "main"), lines, fault))
-  acted(git.merge(work.files, branch, message), lines, fault)
+}
+
+/// The words " in the worktree <folder>" of a merge that another worktree
+/// holds, or no words.
+fn place(holder: Option(String)) -> String {
+  case holder {
+    Some(worktree) -> " in the worktree " <> worktree
+    None -> ""
+  }
 }
 
 fn with_next(work: Work, found: Brief, lines: List(Said)) -> Steps {

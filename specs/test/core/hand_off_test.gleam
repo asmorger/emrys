@@ -27,6 +27,7 @@ pub fn tests() {
         fn() {
           propose("HAND_OFF=yes\n", [
             #("config --get branch.main.remote", Ok("origin\n")),
+            #("worktree list --porcelain", Ok("")),
             #("push -q origin plan/x", Ok("")),
           ])
           |> should
@@ -75,6 +76,7 @@ pub fn tests() {
         fn() {
           propose("HAND_OFF=yes\n", [
             #("config --get branch.main.remote", Ok("origin\n")),
+            #("worktree list --porcelain", Ok("")),
             #(
               "push -q origin plan/x",
               Error(
@@ -121,20 +123,28 @@ pub fn tests() {
                     #(
                       "commit -q -m Brief x: "
                         <> status
-                        <> " (decided by P, fast-forward)",
+                        <> " (decided by P, fast-forward)\n\nEmrys-Event: none/x "
+                        <> status
+                        <> " fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
                       Ok(""),
                     )
                   }),
                   [
                     #("rev-parse --verify -q impl/x", Error("")),
                     #("cat-file -e main:./docs/briefs/x.md", Error("")),
+                    #("show main:./docs/feature-map.yml", Error("")),
+                    #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+                    #("rev-list --count HEAD..main", Ok("0\n")),
+                    #("branch --merged main --format=%(refname:short)", Ok("")),
+                    #("worktree list --porcelain", Ok("")),
                     #("checkout -q main", Ok("")),
                     #(
-                      "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)",
+                      "merge -q --no-ff plan/x -m Merge the planning of x (specified by P, fast-forward)\n\nEmrys-Event: none/x planning-merged fast-forward\nEmrys-Decided-By: P\nEmrys-Format: 1",
                       Ok(""),
                     ),
                     #("checkout -q -b impl/x main", Ok("")),
                     #("config --get branch.main.remote", Ok("origin\n")),
+                    #("worktree list --porcelain", Ok("")),
                     #("push -q origin plan/x", Ok("")),
                     #("push -q origin main", Ok("")),
                   ],
@@ -181,13 +191,25 @@ pub fn tests() {
                   #("rev-parse --is-inside-work-tree", Ok("true\n")),
                   #("rev-parse --verify -q main", Ok("abc\n")),
                   #("rev-parse --abbrev-ref HEAD", Ok("plan/x\n")),
+                  #(
+                    "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                    Ok(""),
+                  ),
+                  #(
+                    "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                    Ok(""),
+                  ),
                   #("rev-parse --verify -q plan/x", Ok("abc\n")),
                   #("rev-parse --verify -q impl/x", Error("")),
                   #("cat-file -e main:./docs/briefs/x.md", Error("")),
                   #("add -A -- .", Ok("")),
-                  #("commit -q -m Brief x: specified (decided by P)", Ok("")),
+                  #(
+                    "commit -q -m Brief x: specified (decided by P)\n\nEmrys-Event: none/x specified\nEmrys-Decided-By: P\nEmrys-Format: 1",
+                    Ok(""),
+                  ),
                   #("show --name-only --format= HEAD", Ok("docs/briefs/x.md\n")),
                   #("config --get branch.main.remote", Ok("origin\n")),
+                  #("worktree list --porcelain", Ok("")),
                   #("push -q origin plan/x", Ok("")),
                 ],
               ),
@@ -213,13 +235,28 @@ pub fn tests() {
               #("rev-parse --is-inside-work-tree", Ok("true\n")),
               #("rev-parse --verify -q main", Ok("abc\n")),
               #("rev-parse --abbrev-ref HEAD", Ok("impl/x\n")),
-              #("status --porcelain -- .", Ok("")),
-              #("checkout -q main", Ok("")),
               #(
-                "merge -q --no-ff impl/x -m Merge the implementation of x (approved by P)",
+                "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                Ok(""),
+              ),
+              #(
+                "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                Ok(""),
+              ),
+              #("status --porcelain -- .", Ok("")),
+              #("show main:./docs/feature-map.yml", Error("")),
+              #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+              #("rev-list --count HEAD..main", Ok("0\n")),
+              #("branch --merged main --format=%(refname:short)", Ok("")),
+              #("worktree list --porcelain", Ok("")),
+              #("checkout -q main", Ok("")),
+              #("show main:./docs/briefs/x.md", Error("")),
+              #(
+                "merge -q --no-ff impl/x -m Merge the implementation of x (approved by P)\n\nEmrys-Event: none/x implementation-merged\nEmrys-Decided-By: P\nEmrys-Format: 1",
                 Ok(""),
               ),
               #("config --get branch.main.remote", Ok("origin\n")),
+              #("worktree list --porcelain", Ok("")),
               #("push -q origin main", Ok("")),
             ]),
           )
@@ -242,6 +279,7 @@ pub fn tests() {
             ["brief", "next", "x"],
             files_and_git([map()], [
               #("config --get branch.main.remote", Ok("origin\n")),
+              #("worktree list --porcelain", Ok("")),
               #("fetch -q origin", Ok("")),
               #(
                 "show origin/plan/x:./docs/briefs/x.md",
@@ -266,6 +304,7 @@ pub fn tests() {
             ["brief", "next", "y"],
             files_and_git([map()], [
               #("config --get branch.main.remote", Ok("origin\n")),
+              #("worktree list --porcelain", Ok("")),
               #("fetch -q origin", Ok("")),
               #("show origin/plan/y:./docs/briefs/y.md", Error("fatal")),
               #("show origin/main:./docs/briefs/y.md", Error("fatal")),
@@ -334,7 +373,10 @@ fn propose(
           on_main(),
           [
             #("add -A -- .", Ok("")),
-            #("commit -q -m Brief x: proposed (decided by P)", Ok("")),
+            #(
+              "commit -q -m Brief x: proposed (decided by P)\n\nEmrys-Event: none/x proposed\nEmrys-Decided-By: P\nEmrys-Format: 1",
+              Ok(""),
+            ),
             #(
               "show --name-only --format= HEAD",
               Ok("docs/briefs/x.md\nother.md\n"),
@@ -354,6 +396,14 @@ fn on_main() -> List(#(String, Result(String, String))) {
     #("rev-parse --is-inside-work-tree", Ok("true\n")),
     #("rev-parse --verify -q main", Ok("abc\n")),
     #("rev-parse --abbrev-ref HEAD", Ok("main\n")),
+    #(
+      "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+      Ok(""),
+    ),
+    #(
+      "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+      Ok(""),
+    ),
     #("rev-parse --verify -q plan/x", Error("")),
     #("checkout -q -b plan/x", Ok("")),
   ]

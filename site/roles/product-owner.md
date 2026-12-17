@@ -99,6 +99,12 @@ the agent to suggest each line, ask for a
 [fast-forward](/guide/process#the-fast-forward): Part 1, Part 2 and the
 stubs in one review, and one word from you for the three decisions.
 
+When your team uses GitHub Issues and lets emrys create them, your
+word "proposed" also creates the issue of the brief, and the issue of
+its feature when it has none. Your agent tells you which issues your
+word creates. You do not move a card: the board follows the work. See
+[Tickets and boards](/guide/tickets#github-issues-one-change-from-proposed-to-done).
+
 During the work, a sentence can still change. The developer lists each
 change for you at the close, so nothing changes without you seeing it.
 

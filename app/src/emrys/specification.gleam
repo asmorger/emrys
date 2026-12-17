@@ -3,6 +3,7 @@
 
 import emrys/document
 import emrys/feature_map
+import emrys/paths.{type Paths}
 import emrys/settings.{type Settings}
 import emrys/stacks
 import gleam/int
@@ -105,6 +106,7 @@ pub fn carries(text: String, form: String, id: String) -> Bool {
 
 /// The fault of a file that carries no feature id of the map.
 pub fn faults(
+  paths: Paths,
   path: String,
   text: String,
   form: String,
@@ -115,7 +117,7 @@ pub fn faults(
     False -> [
       path
       <> " carries no feature id of "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> ". Add the id of its feature, in the form that the stack records give.",
     ]
   }

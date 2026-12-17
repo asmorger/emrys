@@ -115,6 +115,7 @@ javascript)`.
 | Question | Command |
 | --- | --- |
 | What can start now? | `emrys map next` |
+| The Product Owner decided the order of the briefs of a feature | `emrys map queue <feature> <name>...` |
 | What comes next for this brief? | `emrys brief next <name>` |
 | Which files do I read? | `emrys context <brief name or feature id>` |
 | What will the Product Owner read before the code exists? | `emrys spec list <feature> --pending` |
@@ -127,6 +128,7 @@ javascript)`.
 | A person made a decision: do the bookkeeping | `emrys brief advance <name> --by "<person>"` |
 | Keep a reason | `emrys record new <level> [id] <name>` |
 | End a change | `emrys brief close <name>` |
+| Delete the merged branches of closed briefs | `emrys branch prune` |
 | A request that is not a feature of the map yet | `emrys discovery new <name>`, then the skill emrys-discover |
 | Which discovery notes wait? | `emrys discovery list` |
 | Which tasks of the foundation are open? | `emrys foundation list` |
@@ -217,6 +219,28 @@ A person types decisions, not step names and not git commands.
    It sets the next status, commits with the name of the person, and
    keeps the branches: `plan/<name>` for the planning, then
    `impl/<name>` for the implementation.
+   The commit of a decision holds each changed file of the folder,
+   but not the brief of another change: that brief stays in the
+   folder as it is, and the command names it.
+   A planning starts on the main branch, or on the branch that a
+   harness made for its worktree: the command creates `plan/<name>`
+   from it. That branch has no commit that main does not have.
+   A planning lands only when it joins with main: with a collision,
+   or with a fault of the checks after the join, the command stops and
+   main does not change. Correct it on the planning branch, commit,
+   and run the command again.
+   An implementation lands in the same way: after a join, the command
+   runs the gate, and merges only when the gate passes. After a stop,
+   correct it on the implementation branch, run the gate, commit, and
+   ask for the approval again.
+   At a join, a new record of the branch can have a number that a
+   record of main has. The command gives it the next number of its
+   folder: it renames the file, changes each path to it, and commits.
+   It warns about each line that names the old number in words. Read
+   each such line, and correct it when it names the record that moved.
+   After the merge of an implementation, the command deletes the two
+   branches of the change. A branch that a worktree holds stays: the
+   command names the folder, and a person removes it.
 3. The command prints the next step, its skill, and who does it. If the
    person you work with has that role, continue with that skill. If
    not, stop and give them that line for the next person.
@@ -228,6 +252,36 @@ A person types decisions, not step names and not git commands.
 `advance` merges into the main branch, because the word of the person
 is the approval. With "yes", it names the pull request to open, and a
 person merges it.
+With `DRAFT_PULL_REQUESTS=yes` too, a step names a draft pull request
+when a planning starts, and when an implementation has its first
+commit: the work is visible on the host from its start. At "specified"
+and at the approval, the step says to mark that pull request ready for
+review. emrys opens no pull request: when a step names one, open it or
+mark it with the tool of the host, or give the line to the person.
+For a brief with a line "Ticket", the step of a pull request also
+names the words for its description. Give the person these words with
+the step: the merge then links the pull request to the ticket, and
+moves it. The setting `TICKET_SYSTEM` gives the form of a ticket and
+the words. For Azure Boards, a ticket is "AB#<number>", and the words
+are such as "Active AB#12": the settings `PLANNING_TICKET_STATE` and
+`IMPLEMENTATION_TICKET_STATE` give the states. For GitHub Issues, a
+ticket is "#<number>", and the words are the ticket alone for a
+planning, and "Closes #12" for an implementation. emrys changes
+no ticket of a board.
+With `TICKET_SYSTEM=github-issues` and `CREATE_TICKETS=yes`, a
+decision creates the issue of a brief that has no line "Ticket", with
+the program `gh`, and writes the line into the brief (engine record
+0047). For a feature with no ticket in the map, it creates the issue
+of the feature first, and writes the line `ticket` into the map: the
+issue of the brief is a sub-issue of it. When `gh` fails, the decision stays, and the command warns:
+give that line to the person. The next decision tries again. Do not
+create the issue by another way.
+Each commit that emrys makes for a decision of such a brief names
+the ticket in its message. Write the ticket in the message of each
+commit that you make for the brief too, so that the card shows them:
+"AB#12" for Azure Boards, and "Refs #12" for GitHub Issues. Do not
+write a closing keyword, such as "Closes", in a commit. Only the merge
+of an implementation that emrys makes has one, for GitHub Issues.
 
 ## Rules
 
@@ -240,9 +294,30 @@ person merges it.
 - **One home for each behavior.** A calculation, a rule result, or a
   reason code is specified in the engine. The client specifies what a
   user sees and can do.
-- **One brief in work for each feature**, and one change to the
-  contract in work.
+- **One implementation in work for each feature**, and one change to
+  the contract in work. A feature can hold more than one brief: its
+  line `queue` in the map gives their order. The Product Owner decides
+  the order, and `emrys map queue <feature> <name>...` writes it, on
+  the main branch. `emrys brief advance` creates the implementation
+  branch of a brief only at its turn, and starts the next brief of the
+  queue when a brief merges.
+  With pull requests, a brief that is closed on its implementation
+  branch waits for a person on the host, and is not in work. The next
+  brief of the queue can start then: the command creates its branch
+  from the branch of the closed brief, and names that base for the
+  pull request.
+  A team can keep one worktree for each feature, so that the features
+  are in work at the same time. A person makes it, on the
+  implementation branch of the first brief of the queue:
+  `git worktree add <folder> impl/<name>`. After each approval in that
+  folder, the command starts the next brief of the queue there.
 - **Small steps.** A brief has no size. `emrys brief check` counts the Product Owner's load: the example rows, the non-goals, and the open questions that they must judge. Prefer a small load, and propose a split above the limit in `tools/settings.env`. A yes in "Review triggers" calls the architect.
+- **A brief at its turn.** Write a brief when its work starts, and
+  not before. A team can set `BRIEF_LIMIT` in `tools/settings.env`:
+  above that number of briefs, a brief that is not specified cannot
+  get a status. `emrys brief new` says when the feature of the brief
+  does not have the horizon "now": give that line to the Product
+  Owner.
 - **Read only your context, and read it now.** `emrys context`
   gives the files. Read them in this step: do not work from what you
   remember of an earlier step or session. Start a new session for each

@@ -11,6 +11,7 @@ import emrys/feature_work
 import emrys/files.{type Files}
 import emrys/git
 import emrys/kind
+import emrys/paths.{type Paths}
 import emrys/record
 import emrys/report.{type Said, Done, Failed, Noted, Text, Warned}
 import emrys/settings
@@ -25,14 +26,22 @@ import nakai/html.{type Node}
 
 /// The folder of the cycle reports: each kind of report has its own folder
 /// in the folder of the reports (engine record 0038).
-pub const folder = "docs/reports/cycle"
+pub fn folder(paths: Paths) -> String {
+  paths.docs(paths, "reports/cycle")
+}
 
 /// The old place of the cycle reports, directly in the folder of the reports.
-pub const old_place = "docs/reports"
+pub fn old_place(paths: Paths) -> String {
+  paths.docs(paths, "reports")
+}
 
-pub const template = "templates/report.html"
+pub fn template(paths: Paths) -> String {
+  paths.templates(paths, "report.html")
+}
 
-const brief_folder = "docs/briefs"
+fn brief_folder(paths: Paths) -> String {
+  paths.docs(paths, "briefs")
+}
 
 /// A report that exists: its path, the date and the number of its name.
 pub type Made {
@@ -71,6 +80,8 @@ pub type Read {
     in_work: List(InWork),
     proposed: List(String),
     owners: fn(String) -> Option(String),
+    /// The folder of the records, where each path of `proposed` starts.
+    records: String,
   )
 }
 
@@ -107,6 +118,9 @@ pub fn run(files: Files) -> Result(List(Said), List(Said)) {
 /// The reports of the old place, the oldest first, each with its path in the
 /// folder of the cycle reports.
 pub fn old_reports(files: Files) -> List(Kept) {
+  let paths = paths.read(files)
+  let old_place = old_place(paths)
+  let folder = folder(paths)
   files.list(old_place)
   |> list.filter_map(fn(path) {
     made_in(old_place, path)
@@ -167,7 +181,12 @@ fn written(
         ]),
       )
     Report(read, frame) -> {
-      let path = next_path(read.today, list.map(kept, fn(each) { each.made }))
+      let path =
+        next_path_at(
+          paths.read(files),
+          read.today,
+          list.map(kept, fn(each) { each.made }),
+        )
       case files.write(path, page(read, frame)) {
         Error(Nil) ->
           Error(list.append(moved, [Failed("could not write " <> path)]))
@@ -244,6 +263,8 @@ fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
   case start {
     Since(report:, commit:) if commit == last_commit -> Ok(Nothing(report))
     _ -> {
+      let paths = paths.read(files)
+      let template = template(paths)
       use frame <- result.try(
         files.read(template)
         |> result.replace_error(template <> " does not exist."),
@@ -256,14 +277,14 @@ fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
       let map_at_start = case since {
         None -> []
         Some(commit) ->
-          git.file_at(files, commit, feature_map.path)
+          git.file_at(files, commit, feature_map.path(paths))
           |> result.try(fn(text) {
             feature_map.parse(text) |> result.replace_error(Nil)
           })
           |> result.unwrap([])
       }
       let closed =
-        git.deleted(files, since, brief_folder)
+        git.deleted(files, since, brief_folder(paths))
         |> list.filter_map(fn(deleted) {
           let #(commit, path) = deleted
           git.file_at(files, commit <> "~1", path)
@@ -282,6 +303,7 @@ fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
           owners: fn(area) {
             feature_map.area_owner(map.areas, feature_map.AreaId(area))
           },
+          records: record.folder(paths),
         ),
         frame,
       ))
@@ -291,14 +313,17 @@ fn read(files: Files, kept: List(Kept)) -> Result(Outcome, String) {
 
 /// The reports of the folder of the cycle reports.
 fn made(files: Files) -> List(Kept) {
+  let folder = folder(paths.read(files))
   files.list(folder)
-  |> list.filter_map(fn(path) { made_of(path) |> result.map(Kept(_, path)) })
+  |> list.filter_map(fn(path) {
+    made_in(folder, path) |> result.map(Kept(_, path))
+  })
 }
 
 /// A cycle report by its path: "docs/reports/cycle/<date>.html" or
 /// "docs/reports/cycle/<date>-<number>.html".
 pub fn made_of(path: String) -> Result(Made, Nil) {
-  made_in(folder, path)
+  made_in(folder(paths.at_root()), path)
 }
 
 /// A report directly in a folder, by its path: the name is a date, with or
@@ -357,6 +382,16 @@ fn order_of(made: Made) -> String {
 
 /// The path of a new report of today.
 pub fn next_path(today: String, reports: List(Made)) -> String {
+  next_path_at(paths.at_root(), today, reports)
+}
+
+/// The same, in the folder of the cycle reports of this repository.
+pub fn next_path_at(
+  paths: Paths,
+  today: String,
+  reports: List(Made),
+) -> String {
+  let folder = folder(paths)
   let numbers =
     list.filter(reports, fn(made) { made.date == today })
     |> list.map(fn(made) { made.number })
@@ -407,11 +442,15 @@ pub fn commit_in(text: String) -> Option(String) {
 /// The briefs of the working tree, then each brief that is only on its
 /// planning branch: not in the working tree, and never closed.
 fn in_work(files: Files) -> List(InWork) {
-  let step = fn(item, waits) { InWork(item, who(item, waits)) }
+  let pull_requests = settings.pull_requests(settings.read(files))
+  let step = fn(item, on_main) {
+    InWork(item, who(item, kind.planning(on_main:, pull_requests:)))
+  }
   let here =
     checks.brief_texts(files)
-    |> list.map(fn(item) { step(item, !files.on_main(brief.path(item))) })
+    |> list.map(fn(item) { step(item, files.on_main(brief.path(item))) })
   let names = list.map(here, fn(work) { brief.name(work.brief) })
+  let brief_folder = brief_folder(paths.read(files))
   let closed =
     git.deleted(files, None, brief_folder)
     |> list.map(fn(deleted) { brief.name_of(deleted.1) })
@@ -429,7 +468,7 @@ fn in_work(files: Files) -> List(InWork) {
         True -> Error(Nil)
         False ->
           git.file_at(files, branch, path)
-          |> result.map(fn(text) { step(brief.parse(path, text), True) })
+          |> result.map(fn(text) { step(brief.parse(path, text), False) })
       }
     })
   list.append(here, planned)
@@ -437,10 +476,10 @@ fn in_work(files: Files) -> List(InWork) {
 
 /// The words of the line "who" of the step of a brief, to the first full
 /// stop.
-fn who(item: Brief, waits: Bool) -> String {
+fn who(item: Brief, planning: kind.Planning) -> String {
   case kind.locate(feature_work.shape(), item) {
     Ok(position) -> {
-      let who = kind.step(position, brief.name(item), waits).who
+      let who = kind.step(position, brief.name(item), planning).who
       case string.split_once(who, ".") {
         Ok(#(first, _)) -> first
         Error(Nil) -> who
@@ -452,7 +491,7 @@ fn who(item: Brief, waits: Bool) -> String {
 
 /// The paths of the records with the status proposed.
 fn proposed(files: Files) -> List(String) {
-  files.list(record.folder)
+  files.list(record.folder(paths.read(files)))
   |> list.filter(string.ends_with(_, ".md"))
   |> list.sort(string.compare)
   |> list.filter(fn(path) {
@@ -553,7 +592,7 @@ pub fn waiting_items(read: Read) -> List(String) {
 /// the architect for a stack or a feature.
 fn who_accepts(read: Read, path: String) -> String {
   case
-    string.split(string.drop_start(path, string.length(record.folder) + 1), "/")
+    string.split(string.drop_start(path, string.length(read.records) + 1), "/")
   {
     ["product", ..] -> "The Product Owner accepts "
     ["areas", area, ..] ->
@@ -616,7 +655,7 @@ fn shipped(read: Read) -> Node {
                 list.map(features, fn(feature) {
                   html.li([], [
                     html.strong_text([], feature.name),
-                    html.Text(outcome_after(feature)),
+                    html.Text(ticket_after(feature) <> outcome_after(feature)),
                   ])
                 }),
               ),
@@ -631,6 +670,14 @@ fn shipped(read: Read) -> Node {
           },
         ]),
       )
+  }
+}
+
+/// The ticket of a feature in brackets, after its name, or nothing.
+fn ticket_after(feature: Feature) -> String {
+  case feature_map.ticket_of(feature) {
+    None -> ""
+    Some(ticket) -> " (" <> ticket <> ")"
   }
 }
 
@@ -780,10 +827,14 @@ pub fn next_items(read: Read) -> List(String) {
       feature.horizon == feature_map.Now
       && !list.contains(with_brief, feature.id)
     })
-    |> list.map(fn(feature) { feature.name <> ": no brief yet" })
+    |> list.map(fn(feature) {
+      feature.name <> ticket_after(feature) <> ": no brief yet"
+    })
   let next =
     list.filter(read.map, fn(feature) { feature.horizon == feature_map.Next })
-    |> list.map(fn(feature) { feature.name <> outcome_after(feature) })
+    |> list.map(fn(feature) {
+      feature.name <> ticket_after(feature) <> outcome_after(feature)
+    })
   list.append(now, next)
 }
 

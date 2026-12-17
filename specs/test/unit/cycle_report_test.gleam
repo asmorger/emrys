@@ -1,6 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/cycle_report.{Made}
+import emrys/paths
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
@@ -334,7 +335,10 @@ pub fn tests() {
             "docs/reports/notes.html", "docs/reports/cycle/2026-12-10.html",
             "docs/reports/plan/2026-12-10.html",
           ]
-          |> list.map(cycle_report.made_in(cycle_report.old_place, _))
+          |> list.map(cycle_report.made_in(
+            cycle_report.old_place(paths.at_root()),
+            _,
+          ))
           |> list.map(fn(made) {
             case made {
               Ok(Made(_, date, number)) -> #(date, number)

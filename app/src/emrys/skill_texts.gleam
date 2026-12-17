@@ -52,6 +52,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    words with hyphens.
 4. Run `emrys context <name>` and read the files that it prints.
 
+Start on the main branch, or on the branch that a harness made for its
+worktree. Do not commit the brief there, and do not create a branch:
+`emrys brief advance` creates the planning branch and makes the commit.
+
 ## Steps
 
 The Product Owner approves the intent. They do not need to compose it.
@@ -98,6 +102,23 @@ Propose, then ask.
    \"The brief is proposed, and the developers can see it.\"
    When it did not push, say:
    \"The brief is proposed and saved on this computer. A developer writes the plan next.\"
+
+## The queue of a feature
+
+Run `emrys map next`. If the feature has another brief in work, the
+briefs of the feature need an order. Do this before \"proposed\":
+
+1. Propose the order of the briefs of the feature, with one reason for
+   each place: a brief that the others build on, a brief that removes
+   the most risk, a brief that is small.
+2. Ask the Product Owner: \"Is this the order?\" The order is their
+   decision.
+3. On their word, run `emrys map queue <feature> <name>...` on the main
+   branch, with the name of each brief in order. Commit only the map,
+   with the name of the Product Owner in the message.
+
+The command refuses on a planning branch: two planning branches that
+change the order collide in the map.
 
 ## Stop
 
@@ -325,6 +346,9 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      pending in the form that the stack record of its stack gives. The
      sentence is in the words of the domain, and holds the values that
      the Product Owner must judge.
+   - Put the stubs of this brief into a new file, when the stack
+     permits it. Two plans that add a stub at the same place of one
+     file collide when the second one lands.
 2. Write a pending specification for each behavior that the Product
    Owner must judge. Copy the input and the expected result of its row
    into the sentence exactly. An edge case is a test and not a
@@ -431,11 +455,19 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
 2. Work on the branch `impl/<name>`. `emrys brief advance` creates
    it from the main branch after the status \"specified\". If you are not
    on it, run `emrys brief advance <name> --by \"<the person>\"`.
+   A team can keep one worktree for each feature. A person makes it,
+   on the implementation branch of the first brief of the queue:
+   `git worktree add <folder> impl/<name>`. After each approval in that
+   folder, the command starts the next brief of the queue there, and
+   deletes the branches of the brief that merged. Do not make the
+   worktree yourself, and do not start an agent in it.
 3. Run `emrys context <name>` and read the files that it prints.
    Read them now, also if you remember them from the planning.
 4. Verify each row of \"Verified facts\" again against the current main
-   branch. Other changes can have merged since the plan. If a fact is
-   now false, stop and tell the person.
+   branch. Other changes can have merged since the plan. Start with the
+   facts that `emrys context` names: each names a file that changed
+   since the plan. Then verify each other row. If a fact is now false,
+   stop and tell the person.
 
 ## Steps
 
@@ -464,6 +496,10 @@ this. But the Product Owner read the sentences and the tables. If you
 change a sentence, a table row, or an expected result:
 
 - Make the change small and say why in the commit message.
+- When the brief has a line \"Ticket\", write that ticket in the message
+  of each commit: \"AB#12\" for Azure Boards, and \"Refs #12\" for GitHub
+  Issues. The card of the ticket then shows the commit. Do not write a
+  closing keyword, such as \"Closes\", in a commit.
 - List each such change in the description of the pull request, so the
   approver can tell the Product Owner.
 - Never weaken an expected result only to make the code pass.
@@ -603,6 +639,32 @@ approve this implementation?\" On their word, run
 `PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
 `PULL_REQUESTS=yes`, it names the pull request to open.
 
+When the line of the pull request names a base, the branch builds on
+the branch of the brief before it, which main does not have yet. Give
+the person that line: they open the pull request with that base. The
+pull requests of such a stack merge from the lowest one, each with a
+merge commit. After a change of the branch below, merge it into this
+branch.
+
+After the merge, the command deletes `plan/<name>` and `impl/<name>`:
+the main branch has their commits. A branch that a worktree holds
+stays, and the command names the folder. Do not delete a folder of a
+worktree: give that line to the person. `emrys branch prune` deletes
+the merged branches of closed briefs that remain.
+
+When the main branch has commits that this branch does not have, the
+command merges them into this branch and runs the gate, before the
+merge into main. It can stop: for a collision, or for a gate that
+fails. Then the main branch did not change. Correct it on this branch,
+run the gate, and commit. Show the person what you changed, and ask
+the question again.
+
+At that join, the command gives a new number to a new record of this
+branch whose number a record of main has. It changes each path to the
+record, and commits. It does not change words such as \"engine record
+0001\": it warns with the file and the line. Read each such line, and
+correct it when it names the record that got the new number.
+
 After the merge, the Product Owner compares the running result with
 the \"Done when\" sentence and updates the horizon of the feature in
 `docs/feature-map.yml`. Before you ask for \"shipped\", show the output of
@@ -678,6 +740,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    a new brief with the status \"draft\".
 3. Run `emrys context <name>` and read the files that it prints.
 
+Start on the main branch, or on the branch that a harness made for its
+worktree. Do not commit the brief there, and do not create a branch:
+`emrys brief advance` creates the planning branch and makes the commit.
+
 ## Steps
 
 1. Write Part 1 as the skill emrys-brief says, in one pass: \"Why\",
@@ -710,6 +776,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
      prints, as a list, and each sentence that you changed, with the
      old and the new words.
 
+   - For a feature that has another brief in work: the order of its
+     briefs that you propose, with one reason for each place, as the
+     skill emrys-brief says in \"The queue of a feature\".
+
    Say that one word covers the three statuses.
 
 ## Stop
@@ -720,6 +790,11 @@ you take this change to specified?\"
 
 If they correct a line, change it, then Part 2 and the specifications
 that it touches. Show the changed parts, and ask again.
+
+On their word, for a feature with another brief in work, first run
+`emrys map queue <feature> <name>...` on the main branch, and commit
+only the map, with their name in the message. Do this before the
+advance: the command refuses on a planning branch.
 
 On their word, run
 `emrys brief advance <name> --by \"<their name>\" --fast-forward`.

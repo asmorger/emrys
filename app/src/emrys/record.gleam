@@ -2,12 +2,16 @@
 
 import emrys/document
 import emrys/feature_map
+import emrys/paths.{type Paths}
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
 
-pub const folder = "docs/records"
+/// The folder of the records, in the folder of the documents.
+pub fn folder(paths: Paths) -> String {
+  paths.docs(paths, "records")
+}
 
 /// The status of a record (engine record 0028). A superseded record names
 /// the record that replaces it.
@@ -87,6 +91,15 @@ pub type RecordFault {
 
 /// The words of a fault of the record of this path.
 pub fn describe_fault(path: String, fault: RecordFault) -> String {
+  describe_fault_at(paths.at_root(), path, fault)
+}
+
+/// The same, with the path of the map in this repository.
+pub fn describe_fault_at(
+  paths: Paths,
+  path: String,
+  fault: RecordFault,
+) -> String {
   path
   <> ": "
   <> case fault {
@@ -101,13 +114,13 @@ pub fn describe_fault(path: String, fault: RecordFault) -> String {
       "The folder \""
       <> id
       <> "\" is not a feature id in "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> "."
     NotAnAreaFolder(id) ->
       "The folder \""
       <> id
       <> "\" is not an area id in "
-      <> feature_map.path
+      <> feature_map.path(paths)
       <> "."
     NumberUsedTwice(own, others, next) ->
       "The number "
@@ -164,7 +177,19 @@ pub fn faults(
   exists: fn(String) -> Bool,
   ids: List(String),
 ) -> List(String) {
-  record_faults(path, text, exists, ids) |> list.map(describe_fault(path, _))
+  faults_at(paths.at_root(), path, text, exists, ids)
+}
+
+/// The same, for a record at its place in this repository.
+pub fn faults_at(
+  paths: Paths,
+  path: String,
+  text: String,
+  exists: fn(String) -> Bool,
+  ids: List(String),
+) -> List(String) {
+  record_faults_at(paths, path, text, exists, ids)
+  |> list.map(describe_fault_at(paths, path, _))
 }
 
 /// Each fault of the record, as values.
@@ -174,11 +199,22 @@ pub fn record_faults(
   exists: fn(String) -> Bool,
   ids: List(String),
 ) -> List(RecordFault) {
+  record_faults_at(paths.at_root(), path, text, exists, ids)
+}
+
+/// The same, for a record at its place in this repository.
+pub fn record_faults_at(
+  paths: Paths,
+  path: String,
+  text: String,
+  exists: fn(String) -> Bool,
+  ids: List(String),
+) -> List(RecordFault) {
   list.flatten([
     status_faults(text, exists),
     empty_fault(text, "Decision or non-goal", NoDecision),
     empty_fault(text, "Reason", NoReason),
-    folder_faults(path, ids),
+    folder_faults(paths, path, ids),
   ])
 }
 
@@ -212,22 +248,27 @@ fn empty_fault(
 /// The fault of a record in a folder of "areas" that is not an area of the
 /// map (engine record 0027).
 pub fn area_folder_faults(
+  paths: Paths,
   path: String,
   area_ids: List(String),
 ) -> List(String) {
-  case string.split(path, "/") {
-    ["docs", "records", "areas", id, ..] ->
+  case paths.below_docs(paths, path) {
+    Ok(["records", "areas", id, ..]) ->
       case list.contains(area_ids, id) {
         True -> []
-        False -> [describe_fault(path, NotAnAreaFolder(id))]
+        False -> [describe_fault_at(paths, path, NotAnAreaFolder(id))]
       }
     _ -> []
   }
 }
 
-fn folder_faults(path: String, ids: List(String)) -> List(RecordFault) {
-  case string.split(path, "/") {
-    ["docs", "records", "features", id, ..] ->
+fn folder_faults(
+  paths: Paths,
+  path: String,
+  ids: List(String),
+) -> List(RecordFault) {
+  case paths.below_docs(paths, path) {
+    Ok(["records", "features", id, ..]) ->
       case list.contains(ids, id) {
         True -> []
         False -> [NotAFeatureFolder(id)]

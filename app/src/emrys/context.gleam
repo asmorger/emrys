@@ -2,13 +2,18 @@
 
 import emrys/brief
 import emrys/checks
+import emrys/document
 import emrys/feature_map.{type AreaId, type Feature}
 import emrys/feature_work
 import emrys/files.{type Files}
+import emrys/git.{type Change, Deleted, Edited}
+import emrys/kind
 import emrys/new_records
+import emrys/paths
 import emrys/record
 import emrys/settings
 import emrys/specification
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -17,7 +22,8 @@ import gleam/string
 /// The lines, or the fault that a person corrects first.
 pub fn lines(files: Files, name: String) -> Result(List(String), String) {
   use features <- result.try(feature_map.read(files))
-  let path = checks.brief_path(name)
+  let places = paths.read(files)
+  let path = checks.brief_path(files, name)
   case files.read(path), has(features, name) {
     Ok(text), _ ->
       Ok(
@@ -28,12 +34,13 @@ pub fn lines(files: Files, name: String) -> Result(List(String), String) {
               <> ". Do not read other records or deleted briefs.",
             "AGENTS.md",
             path,
-            feature_map.path,
+            feature_map.path(places),
           ],
           records(files, feature_work.stacks(text, settings.read(files))),
           area_records(files, brief.feature_of_text(text)),
           model(files, text, "this brief"),
           feature_lines(files, brief.feature_of_text(text), features),
+          since_the_plan(files, brief.parse(path, text)),
         ]),
       )
     Error(Nil), True ->
@@ -46,7 +53,7 @@ pub fn lines(files: Files, name: String) -> Result(List(String), String) {
               <> name
               <> "\".",
             "AGENTS.md",
-            feature_map.path,
+            feature_map.path(places),
           ],
           records(files, feature_work.stacks("", settings.read(files))),
           area_records(files, brief.OfFeature(name)),
@@ -58,10 +65,118 @@ pub fn lines(files: Files, name: String) -> Result(List(String), String) {
       Error(
         "\""
         <> name
-        <> "\" is not a brief in docs/briefs and not a feature id in "
-        <> feature_map.path
+        <> "\" is not a brief in "
+        <> paths.docs(places, "briefs")
+        <> " and not a feature id in "
+        <> feature_map.path(places)
         <> ".",
       )
+  }
+}
+
+/// For a brief with the last status, the files that its plan names and that
+/// changed since the last commit of the brief. None before that status, with
+/// no git, and with no commit of the brief.
+fn since_the_plan(files: Files, found: brief.Brief) -> List(String) {
+  case brief.status(found) == kind.last(feature_work.shape()) {
+    False -> []
+    True ->
+      case git.last_commit_of(files, brief.path(found)) {
+        Error(Nil) -> []
+        Ok(commit) ->
+          plan_lines(
+            brief.text(found),
+            commit,
+            git.changes_since(files, commit),
+          )
+      }
+  }
+}
+
+/// The lines about the plan of a brief: each changed file that the text of
+/// the brief names, with each row of "Verified facts" that names it.
+pub fn plan_lines(
+  text: String,
+  commit: String,
+  changes: List(Change),
+) -> List(String) {
+  let id = string.slice(commit, 0, 7)
+  let facts = document.section(text, "Verified facts") |> document.rows
+  case
+    list.filter(changes, fn(change) { names(text, git.changed_path(change)) })
+  {
+    [] -> [
+      "# No file that the plan of this brief names changed since the plan (commit "
+      <> id
+      <> ").",
+    ]
+    named -> {
+      let #(count, one) = case named {
+        [_] -> #("1 file that it names", "it")
+        _ -> #(
+          int.to_string(list.length(named)) <> " files that it names",
+          "one",
+        )
+      }
+      [
+        "# Since the plan of this brief (commit "
+          <> id
+          <> "), "
+          <> count
+          <> " changed. Verify again each fact that names "
+          <> one
+          <> ", before you write code:",
+        ..list.flat_map(named, fn(change) {
+          let path = git.changed_path(change)
+          let line = case change {
+            Edited(_) -> path
+            Deleted(_) -> "# " <> path <> " is deleted"
+          }
+          let rows =
+            list.filter(facts, fn(row) { names(string.join(row, "|"), path) })
+          [
+            line,
+            ..case rows {
+              [] -> ["#   no row of \"Verified facts\" names it"]
+              _ ->
+                list.map(rows, fn(row) {
+                  "#   the fact \"" <> document.cell_text(row, 1) <> "\""
+                })
+            }
+          ]
+        })
+      ]
+    }
+  }
+}
+
+/// A text names a path when it has the whole path: no letter, digit, "/",
+/// "_", "-" or "." is before it, and no letter, digit, "/", "_" or "-" is
+/// after it. A "." after it ends a sentence, when no such character follows.
+pub fn names(text: String, path: String) -> Bool {
+  case path {
+    "" -> False
+    _ ->
+      string.split(text, path)
+      |> list.window_by_2
+      |> list.any(fn(pair) {
+        let before = string.last(pair.0) |> result.unwrap(" ")
+        let after = case string.to_graphemes(string.slice(pair.1, 0, 2)) {
+          [".", next] -> next
+          [next, ..] -> next
+          [] -> " "
+        }
+        !in_a_path(before) && before != "." && !in_a_path(after)
+      })
+  }
+}
+
+fn in_a_path(character: String) -> Bool {
+  case character {
+    "/" | "_" | "-" -> True
+    _ ->
+      string.lowercase(character) != string.uppercase(character)
+      || result.is_ok(int.parse(character))
   }
 }
 
@@ -71,7 +186,7 @@ fn has(features: List(Feature), id: String) -> Bool {
 
 fn records(files: Files, stacks: List(String)) -> List(String) {
   list.flat_map(["product", ..stacks], fn(level) {
-    in_force(files, record.folder <> "/" <> level)
+    in_force(files, record.folder(paths.read(files)) <> "/" <> level)
   })
 }
 
@@ -111,7 +226,12 @@ fn area_section(
   case area {
     None -> []
     Some(area) ->
-      case in_force(files, record.folder <> "/areas/" <> area.text) {
+      case
+        in_force(
+          files,
+          record.folder(paths.read(files)) <> "/areas/" <> area.text,
+        )
+      {
         [] -> []
         paths -> [
           "# The records of the area \""
@@ -207,7 +327,7 @@ fn feature_lines(
 }
 
 fn feature_records(files: Files, id: String) -> List(String) {
-  in_force(files, record.folder <> "/features/" <> id)
+  in_force(files, record.folder(paths.read(files)) <> "/features/" <> id)
 }
 
 fn specifications(files: Files, id: String) -> List(String) {

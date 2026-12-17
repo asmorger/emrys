@@ -22,7 +22,7 @@ import gleam/string
 /// What a person reads when the brief is deleted, or the lines that stop the
 /// close.
 pub fn close(files: Files, name: String) -> Result(List(Said), List(Said)) {
-  let path = checks.brief_path(name)
+  let path = checks.brief_path(files, name)
   use found <- result.try(
     brief.read(files, path)
     |> result.replace_error([
@@ -291,13 +291,8 @@ fn test_names(files: Files, feature: String) -> Result(List(String), String) {
           }
         })
       })
-    NoAdapter(setting:, ..) ->
-      Error(
-        settings.path
-        <> " has no "
-        <> setting
-        <> ", and the full page of the feature comes from it",
-      )
+    NoAdapter(lacks:, ..) ->
+      Error(lacks <> ", and the full page of the feature comes from it")
   }
 }
 

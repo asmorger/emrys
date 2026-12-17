@@ -86,7 +86,7 @@ pub fn tests() {
       )
       |> should
       |> be_equal(Terminal(
-        "brief   docs/briefs/x.md\nstatus  specified\nnext    Open the planning pull request for this branch. After a person merges it: emrys brief advance x --by <that person>\nwho     a person approves the merge\n",
+        "brief   docs/briefs/x.md\nstatus  specified\nnext    Merge the planning into main: emrys brief advance x --by <the person who decided \"specified\">\nwho     the person who decided \"specified\"\n",
         0,
       ))
       |> or_fail_with("a brief that is not on main, below the top")

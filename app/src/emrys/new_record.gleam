@@ -4,6 +4,7 @@ import emrys/commands
 import emrys/document
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/paths.{type Paths}
 import emrys/record
 import emrys/settings
 import emrys/stacks
@@ -11,8 +12,6 @@ import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
-
-const template = "templates/record.md"
 
 /// The path and the text of a new record, or the fault that stops it. The
 /// feature is the id of the feature or of the area, or "" when there is none.
@@ -22,7 +21,9 @@ pub fn new(
   slug: String,
   feature: String,
 ) -> Result(#(String, String), String) {
-  use folder <- result.try(folder(files, level, feature))
+  let paths = paths.read(files)
+  let template = paths.templates(paths, "record.md")
+  use folder <- result.try(folder(files, paths, level, feature))
   use Nil <- result.try(case feature_map.is_slug(slug) {
     True -> Ok(Nil)
     False -> Error("The name must be lower case words with hyphens.")
@@ -43,12 +44,13 @@ pub fn new(
 
 fn folder(
   files: Files,
+  paths: Paths,
   level: String,
   feature: String,
 ) -> Result(String, String) {
   let stack_levels = settings.read(files) |> stacks.names
   case level, feature {
-    "product", _ -> Ok(record.folder <> "/" <> level)
+    "product", _ -> Ok(record.folder(paths) <> "/" <> level)
     "area", "" ->
       Error(
         "An area record needs the area id: emrys record new area <area> <name>",
@@ -56,17 +58,17 @@ fn folder(
     "area", id -> {
       use map <- result.try(feature_map.read_map(files))
       case list.any(map.areas, fn(area) { area.id.text == id }) {
-        True -> Ok(record.folder <> "/areas/" <> id)
+        True -> Ok(record.folder(paths) <> "/areas/" <> id)
         False ->
           Error(
-            feature_map.area_not_in_map(id)
+            feature_map.area_not_in_map(paths, id)
             <> " The id comes before the name: emrys record new area <area> <name>",
           )
       }
     }
     _, _ if level != "feature" ->
       case list.contains(stack_levels, level) {
-        True -> Ok(record.folder <> "/" <> level)
+        True -> Ok(record.folder(paths) <> "/" <> level)
         False -> Error(commands.use_form(commands.RecordNew))
       }
     "feature", "" ->
@@ -76,10 +78,10 @@ fn folder(
     "feature", id -> {
       use features <- result.try(feature_map.read(files))
       case list.any(features, fn(feature) { feature.id == id }) {
-        True -> Ok(record.folder <> "/features/" <> id)
+        True -> Ok(record.folder(paths) <> "/features/" <> id)
         False ->
           Error(
-            feature_map.not_in_map(id)
+            feature_map.not_in_map(paths, id)
             <> " The id comes before the name: emrys record new feature <id> <name>",
           )
       }

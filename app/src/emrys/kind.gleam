@@ -28,9 +28,44 @@ pub type Status(fault) {
   )
 }
 
-/// The step for a brief with this name, that waits for a merge or not.
+/// The step for a brief with this name, and where its planning is.
 pub type Step =
-  fn(String, Bool) -> NextStep
+  fn(String, Planning) -> NextStep
+
+/// Where the planning of a brief is.
+pub type Planning {
+  /// On the main branch, or there is nothing to wait for.
+  OnMain
+  /// Not on the main branch, in a repository where a person merges a pull
+  /// request.
+  WaitsForPullRequest
+  /// Not on the main branch, in a repository where the advance merges.
+  WaitsForMerge
+  /// On the main branch, and another brief of the feature is first: it is
+  /// before this one in the queue, or its implementation is in work.
+  WaitsForBrief(before: String, feature: String, why: WhyFirst)
+  /// On the main branch, with other open briefs of the feature, and the
+  /// queue of the feature does not name this brief.
+  WaitsForOrder(feature: String)
+}
+
+/// Why another brief is first.
+pub type WhyFirst {
+  BeforeInQueue
+  ImplementationInWork
+}
+
+/// Where the planning is, from what the files and the settings say.
+pub fn planning(
+  on_main on_main: Bool,
+  pull_requests pull_requests: Bool,
+) -> Planning {
+  case on_main, pull_requests {
+    True, _ -> OnMain
+    False, True -> WaitsForPullRequest
+    False, False -> WaitsForMerge
+  }
+}
 
 /// What comes next for a brief (engine record 0008): the lines of the next
 /// action, the skill of the step if it has one, and who does it.
@@ -87,8 +122,12 @@ pub fn later(position: Position(fault)) -> List(String) {
 }
 
 /// The step of a brief with this name, at this position.
-pub fn step(position: Position(fault), name: String, waits: Bool) -> NextStep {
-  position.status.step(name, waits)
+pub fn step(
+  position: Position(fault),
+  name: String,
+  planning: Planning,
+) -> NextStep {
+  position.status.step(name, planning)
 }
 
 /// A move of a brief to the next status, that the kind allowed: only `move`

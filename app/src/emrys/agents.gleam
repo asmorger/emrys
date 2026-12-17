@@ -4,6 +4,7 @@
 
 import emrys/feature_map
 import emrys/files.{type Files}
+import emrys/paths
 import emrys/report
 import emrys/starting_files
 import gleam/int
@@ -197,11 +198,12 @@ pub fn describe_fault(fault: MarkFault) -> String {
 }
 
 pub fn run(files: Files) -> Ending {
-  case files.read(feature_map.path) {
+  let map = feature_map.path(paths.read(files))
+  case files.read(map) {
     Error(Nil) ->
       Failed(
         report.render(report.Failed(
-          feature_map.path
+          map
           <> " does not exist: this folder is not a root of emrys. Start one with: emrys init",
         )),
       )

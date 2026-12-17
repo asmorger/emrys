@@ -1,2 +1,2 @@
-work   a (A): docs/briefs/y.md is "proposed". Run: emrys brief next y
+wait   a (A): the briefs x and y have no order. The Product Owner decides it. Then: emrys map queue a <names in order>
 exit code 0

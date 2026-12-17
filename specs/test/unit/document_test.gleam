@@ -148,6 +148,19 @@ pub fn tests() {
       |> be_equal(["- one"])
       |> or_fail_with("written keeps a list item")
     }),
+    it(
+      "a bar after a backslash in a row is a bar of the text of its cell, and does not end the cell",
+      fn() {
+        document.rows([
+          "| H | I |",
+          "|---|---|",
+          "| a \\| b | (spec: \\| c \\|) |",
+        ])
+        |> should
+        |> be_equal([["", " a | b ", " (spec: | c |) ", ""]])
+        |> or_fail_with("an escaped bar stays in the cell")
+      },
+    ),
     it("written of nothing is nothing", fn() {
       document.written([])
       |> should

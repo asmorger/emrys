@@ -3,6 +3,7 @@
 //// belong to the team: emrys does not read or update them.
 
 import emrys/files.{type Files}
+import emrys/paths.{type Paths}
 import emrys/report.{type Said, Done, Failed, Text}
 import emrys/settings
 import emrys/stack_templates.{type Template}
@@ -38,7 +39,45 @@ pub fn plan(
   word: String,
   today: String,
 ) -> Plan {
-  let env = settings.parse(settings_text)
+  decide(
+    settings.parse(settings_text),
+    paths.at_root(),
+    with_stack(settings_text, name, _),
+    exists,
+    name,
+    word,
+    today,
+  )
+}
+
+/// The decision for a repository with emrys.toml, whose text this is.
+pub fn plan_in_toml(
+  toml_text: String,
+  exists: fn(String) -> Bool,
+  name: String,
+  word: String,
+  today: String,
+) -> Plan {
+  decide(
+    settings.parse_toml(toml_text),
+    paths.of(settings.parse_toml(toml_text)),
+    with_stack_in_toml(toml_text, name, _),
+    exists,
+    name,
+    word,
+    today,
+  )
+}
+
+fn decide(
+  env: settings.Settings,
+  places: Paths,
+  new_settings: fn(Template) -> String,
+  exists: fn(String) -> Bool,
+  name: String,
+  word: String,
+  today: String,
+) -> Plan {
   case stack_templates.parse(word) {
     Error(Nil) -> NoTemplate(word)
     Ok(template) ->
@@ -46,15 +85,17 @@ pub fn plan(
         False, _ -> BadName(name)
         True, True -> StackExists(name)
         True, False -> {
-          let written = stack_templates.files(template, name, today)
+          // A template names the folders at the root: each path and each text
+          // gets the places of this repository (engine record 0046).
+          let written =
+            stack_templates.files(template, name, today)
+            |> list.map(fn(file) {
+              #(paths.in_text(places, file.0), paths.in_text(places, file.1))
+            })
           case list.find(written, fn(file) { exists(file.0) }) {
             Ok(#(path, _)) -> FileExists(path)
             Error(Nil) ->
-              Add(
-                written,
-                with_stack(settings_text, name, template),
-                next(template, name),
-              )
+              Add(written, new_settings(template), next(places, template, name))
           }
         }
       }
@@ -123,9 +164,62 @@ pub fn with_stack(text: String, name: String, template: Template) -> String {
   before <> string.join(block, "\n")
 }
 
-fn next(template: Template, name: String) -> String {
+/// The text of emrys.toml with the stack: its table at the end, below the
+/// notes of the template. A file that lists no stack gets a table for engine
+/// and for client first, because the first table ends that default.
+pub fn with_stack_in_toml(
+  text: String,
+  name: String,
+  template: Template,
+) -> String {
+  let block =
+    paths.in_text(
+      paths.of(settings.parse_toml(text)),
+      stack_templates.settings(template, name),
+    )
+  let of_template = settings.parse("STACKS=" <> name <> "\n" <> block)
+  let values =
+    list.filter_map(settings.stack_settings, fn(setting) {
+      settings.of_stack(of_template, name, setting)
+      |> result.map(fn(value) { #(setting, value) })
+    })
+  let notes =
+    string.split(block, "\n")
+    |> list.take_while(fn(one) { string.starts_with(one, "#") })
+  let defaults = case stacks.listed(settings.parse_toml(text)) {
+    True -> []
+    False ->
+      list.map(stacks.names(settings.parse_toml(text)), fn(known) {
+        settings.stack_table(known, []) <> "\n"
+      })
+  }
+  let before = case string.replace(text, "\r\n", "\n") {
+    "" -> ""
+    text ->
+      case string.ends_with(text, "\n") {
+        True -> text <> "\n"
+        False -> text <> "\n\n"
+      }
+  }
+  before
+  <> string.join(
+    list.flatten([
+      defaults,
+      [
+        string.join(
+          list.append(notes, [settings.stack_table(name, values)]),
+          "\n",
+        ),
+      ],
+    ]),
+    "\n",
+  )
+  <> "\n"
+}
+
+fn next(places: Paths, template: Template, name: String) -> String {
   "Next: give "
-  <> stack_templates.prompt(name)
+  <> paths.in_text(places, stack_templates.prompt(name))
   <> " to an agent, which creates the "
   <> stack_templates.tool(template)
   <> " specification project. Then run: emrys ready"
@@ -141,9 +235,24 @@ pub type Ending {
 }
 
 pub fn run(files: Files, name: String, word: String) -> Ending {
-  let text = files.read(settings.path) |> result.unwrap("")
   let exists = fn(path) { result.is_ok(files.read(path)) }
-  case plan(text, exists, name, word, files.today()) {
+  let #(path, planned) = case files.read(settings.toml_path) {
+    Ok(text) -> #(
+      settings.toml_path,
+      plan_in_toml(text, exists, name, word, files.today()),
+    )
+    Error(Nil) -> #(
+      settings.path,
+      plan(
+        files.read(settings.path) |> result.unwrap(""),
+        exists,
+        name,
+        word,
+        files.today(),
+      ),
+    )
+  }
+  case planned {
     NoTemplate(word) -> Refused(no_template(word))
     BadName(name) ->
       Refused(
@@ -160,11 +269,7 @@ pub fn run(files: Files, name: String, word: String) -> Ending {
         list.append(
           list.map(written, fn(file) { #(file.0, file.1, "wrote " <> file.0) }),
           [
-            #(
-              settings.path,
-              new,
-              "added the stack " <> name <> " to " <> settings.path,
-            ),
+            #(path, new, "added the stack " <> name <> " to " <> path),
           ],
         )
       case write_each(files, writes, []) {

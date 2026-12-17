@@ -3,8 +3,8 @@
 import emrys/files
 import emrys/settings.{type Settings}
 import gleam/list
+import gleam/option
 import gleam/result
-import gleam/string
 
 /// The form of the feature id of a stack with no setting (engine record 0019).
 pub const default_form = "feature(\"{id}\""
@@ -24,24 +24,14 @@ pub type Stack {
   )
 }
 
-/// The names of the stacks: STACKS, or engine and client.
+/// The names of the stacks: those of the settings, or engine and client.
 pub fn names(env: Settings) -> List(String) {
-  case listed(env) {
-    True ->
-      settings.value(env, "STACKS")
-      |> result.unwrap("")
-      |> string.split(" ")
-      |> list.filter(fn(word) { word != "" })
-    False -> ["engine", "client"]
-  }
+  settings.stack_names(env) |> option.unwrap(["engine", "client"])
 }
 
 /// The settings list the stacks.
 pub fn listed(env: Settings) -> Bool {
-  case settings.value(env, "STACKS") {
-    Ok(value) -> string.trim(value) != ""
-    Error(Nil) -> False
-  }
+  option.is_some(settings.stack_names(env))
 }
 
 /// The stacks, in the order of the settings.
@@ -52,17 +42,17 @@ pub fn all(env: Settings) -> List(Stack) {
       "client" -> #("specs/test/command", "*_test.gleam")
       _ -> #(name, "*")
     }
-    let value = fn(suffix, other) {
-      settings.value(env, setting(name, suffix)) |> result.unwrap(other)
+    let value = fn(setting, other) {
+      settings.of_stack(env, name, setting) |> result.unwrap(other)
     }
     Stack(
       name:,
-      folder: value("DIR", folder),
-      pattern: value("SPEC_FILES", pattern),
-      form: value("FEATURE_ID", default_form),
-      adapter: settings.command(env, setting(name, "ADAPTER")),
-      install: settings.command(env, setting(name, "INSTALL")),
-      root: case value("ROOT", "") {
+      folder: value(settings.Folder, folder),
+      pattern: value(settings.SpecFiles, pattern),
+      form: value(settings.FeatureId, default_form),
+      adapter: settings.words(value(settings.Adapter, "")),
+      install: settings.words(value(settings.Install, "")),
+      root: case value(settings.Root, "") {
         "" -> files.root
         folder -> folder
       },
@@ -75,15 +65,16 @@ pub fn find(env: Settings, name: String) -> Result(Stack, Nil) {
   list.find(all(env), fn(stack) { stack.name == name })
 }
 
-/// The name of a setting of a stack: its name in capitals, "_" for "-".
+/// The name of a setting of a stack in the file with lines "NAME=value": its name in
+/// capitals, "_" for "-".
 pub fn setting(name: String, suffix: String) -> String {
-  string.uppercase(string.replace(name, "-", "_")) <> "_" <> suffix
+  settings.env_name(name, suffix)
 }
 
-/// The stack whose adapter gives the page of the tests: TESTS_STACK, or the
-/// first stack.
+/// The stack whose adapter gives the page of the tests: the one of the
+/// settings, or the first stack.
 pub fn tests_stack(env: Settings) -> String {
-  case settings.value(env, "TESTS_STACK") {
+  case settings.tests_stack(env) {
     Ok(name) if name != "" -> name
     _ -> names(env) |> list.first |> result.unwrap("engine")
   }

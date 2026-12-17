@@ -45,6 +45,10 @@ Write each text of the process in ASD-STE100, Simplified Technical English, Issu
    words with hyphens.
 4. Run `emrys context <name>` and read the files that it prints.
 
+Start on the main branch, or on the branch that a harness made for its
+worktree. Do not commit the brief there, and do not create a branch:
+`emrys brief advance` creates the planning branch and makes the commit.
+
 ## Steps
 
 The Product Owner approves the intent. They do not need to compose it.
@@ -91,6 +95,23 @@ Propose, then ask.
    "The brief is proposed, and the developers can see it."
    When it did not push, say:
    "The brief is proposed and saved on this computer. A developer writes the plan next."
+
+## The queue of a feature
+
+Run `emrys map next`. If the feature has another brief in work, the
+briefs of the feature need an order. Do this before "proposed":
+
+1. Propose the order of the briefs of the feature, with one reason for
+   each place: a brief that the others build on, a brief that removes
+   the most risk, a brief that is small.
+2. Ask the Product Owner: "Is this the order?" The order is their
+   decision.
+3. On their word, run `emrys map queue <feature> <name>...` on the main
+   branch, with the name of each brief in order. Commit only the map,
+   with the name of the Product Owner in the message.
+
+The command refuses on a planning branch: two planning branches that
+change the order collide in the map.
 
 ## Stop
 

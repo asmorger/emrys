@@ -87,6 +87,7 @@ pub fn tests() {
             ["brief", "next", "x"],
             files_and_git([], [
               #("config --get branch.main.remote", Ok("origin\n")),
+              #("worktree list --porcelain", Ok("")),
               #("fetch -q origin", Ok("")),
               #("show origin/plan/x:./docs/briefs/x.md", Error("fatal")),
               #(
@@ -110,6 +111,7 @@ pub fn tests() {
             ["brief", "next", "x"],
             files_and_git([], [
               #("config --get branch.main.remote", Ok("origin\n")),
+              #("worktree list --porcelain", Ok("")),
               #("fetch -q origin", Error("fatal: no network")),
               #(
                 "show origin/plan/x:./docs/briefs/x.md",

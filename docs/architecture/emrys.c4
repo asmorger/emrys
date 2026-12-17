@@ -60,7 +60,7 @@ model {
       description 'The rules of the process, as functions: no file, no program, no clock'
       metadata {
         paths 'app/src/emrys/'
-        uses 'gleam/int gleam/json gleam/list gleam/option gleam/result gleam/string nakai yamleam'
+        uses 'gleam/dict gleam/int gleam/json gleam/list gleam/option gleam/result gleam/string nakai tom yamleam'
       }
     }
     specs = container 'Specifications and tests' {
@@ -123,6 +123,13 @@ model {
       color gray
     }
   }
+  gh = system 'gh' {
+    #external
+    description 'The command line of GitHub. emrys starts it only with CREATE_TICKETS=yes (engine record 0047).'
+    style {
+      color gray
+    }
+  }
   tools = system 'Gleam, Erlang and Node' {
     #external
     style {
@@ -139,6 +146,7 @@ model {
 
   edge -> repository 'reads and writes, writes the starting files of a root on emrys init, and its section of AGENTS.md on emrys agents sync'
   edge -> git 'starts'
+  edge -> gh 'starts, to create the issue of a brief at a decision, and to check the sign-in on emrys ready, only with CREATE_TICKETS=yes'
   edge -> skills 'writes on emrys skills install, writes again on emrys skills sync, removes on emrys skills remove'
   agent -> skills 'reads'
   gate -> package 'builds with tools/bundle'

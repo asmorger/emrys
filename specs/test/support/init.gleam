@@ -38,6 +38,9 @@ pub fn in_new_folder(
         write(at(path), text)
         Ok(Nil)
       },
+      remove: fn(path) {
+        simplifile.delete(at(path)) |> result.replace_error(Nil)
+      },
       list: fn(folder) {
         simplifile.get_files(at(folder))
         |> result.unwrap([])

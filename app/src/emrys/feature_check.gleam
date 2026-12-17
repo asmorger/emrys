@@ -6,6 +6,7 @@ import emrys/brief
 import emrys/checks.{type Printed, Fault, Line}
 import emrys/feature_map.{type Feature}
 import emrys/files.{type Files}
+import emrys/paths
 import emrys/report.{Done, Skipped, Text, Warned}
 import emrys/settings
 import gleam/int
@@ -23,7 +24,7 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
   use features <- result.try(feature_map.read(files))
   use feature <- result.map(
     list.find(features, fn(feature) { feature.id == id })
-    |> result.replace_error(feature_map.not_in_map(id)),
+    |> result.replace_error(feature_map.not_in_map(paths.read(files), id)),
   )
   let adapters = adapter.all(files)
   let ran =
@@ -42,7 +43,7 @@ pub fn lines(files: Files, id: String) -> Result(List(Printed), String) {
           "feature verify for \""
           <> id
           <> "\": no adapters in "
-          <> settings.path
+          <> settings.file(settings.read(files))
           <> ".",
         )),
       ])
@@ -56,10 +57,10 @@ fn results(
   id: String,
 ) -> #(List(Printed), Counts) {
   case adapter {
-    NoAdapter(stack:, setting:) -> #(
+    NoAdapter(stack:, lacks:) -> #(
       [
         Line(Warned(
-          adapter.missing(stack, setting)
+          adapter.missing(stack, lacks)
           <> " The "
           <> stack
           <> " specifications are not checked.",

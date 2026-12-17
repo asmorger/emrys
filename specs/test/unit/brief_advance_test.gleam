@@ -87,10 +87,10 @@ pub fn tests() {
         |> or_fail_with("a status that is not valid")
       }),
       it("a draft on a different branch", fn() {
-        advance("other", [draft()], [plan_exists(False)])
+        advance("impl/other", [draft()], [plan_exists(False)])
         |> should
         |> be_equal(Report(
-          "FAIL  The planning of this brief belongs on the branch plan/x. You are on \"other\".",
+          "FAIL  The planning of this brief belongs on the branch plan/x. You are on \"impl/other\".",
         ))
         |> or_fail_with("a draft on a different branch")
       }),
@@ -230,10 +230,23 @@ pub fn tests() {
               plan_exists(True),
               #("rev-parse --verify -q impl/x", Error("")),
               #("cat-file -e main:./docs/briefs/x.md", Error("")),
+              #("show main:./docs/feature-map.yml", Error("")),
+              #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+              #("rev-list --count HEAD..main", Ok("0\n")),
+              #("branch --merged main --format=%(refname:short)", Ok("")),
+              #("worktree list --porcelain", Ok("")),
               #("checkout -q main", Ok("")),
               #(
-                "merge -q --no-ff plan/x -m Merge the planning of x (specified by P)",
+                "merge -q --no-ff plan/x -m Merge the planning of x (specified by P)\n\nEmrys-Event: none/x planning-merged\nEmrys-Decided-By: P\nEmrys-Format: 1",
                 Error("CONFLICT\r\nfix it"),
+              ),
+              #(
+                "-c core.quotepath=off diff --name-only --relative --diff-filter=A main...HEAD -- docs/records/engine docs/records/client",
+                Ok(""),
+              ),
+              #(
+                "-c core.quotepath=off ls-files --others --exclude-standard -- docs/records/engine docs/records/client",
+                Ok(""),
               ),
               ..committed("specified")
             ],
@@ -250,9 +263,15 @@ pub fn tests() {
         fn() {
           advance("impl/x", [], [
             clean(),
+            #("show main:./docs/feature-map.yml", Error("")),
+            #("ls-tree --name-only main ./docs/briefs/", Ok("")),
+            #("rev-list --count HEAD..main", Ok("0\n")),
+            #("branch --merged main --format=%(refname:short)", Ok("")),
+            #("worktree list --porcelain", Ok("")),
             #("checkout -q main", Ok("")),
+            #("show main:./docs/briefs/x.md", Error("")),
             #(
-              "merge -q --no-ff impl/x -m Merge the implementation of x (approved by P)",
+              "merge -q --no-ff impl/x -m Merge the implementation of x (approved by P)\n\nEmrys-Event: none/x implementation-merged\nEmrys-Decided-By: P\nEmrys-Format: 1",
               Error(""),
             ),
           ])
@@ -266,6 +285,8 @@ pub fn tests() {
       it("the end, with pull requests", fn() {
         advance("impl/x", [#("tools/settings.env", "PULL_REQUESTS=yes")], [
           clean(),
+          // Main does not have the brief: it has no feature, and no queue.
+          #("show main:./docs/briefs/x.md", Error("")),
         ])
         |> should
         |> be_equal(Answer(
@@ -355,7 +376,14 @@ fn clean() -> #(String, Result(String, String)) {
 fn committed(status: String) -> List(#(String, Result(String, String))) {
   [
     #("add -A -- .", Ok("")),
-    #("commit -q -m Brief x: " <> status <> " (decided by P)", Ok("")),
+    #(
+      "commit -q -m Brief x: "
+        <> status
+        <> " (decided by P)\n\nEmrys-Event: none/x "
+        <> status
+        <> "\nEmrys-Decided-By: P\nEmrys-Format: 1",
+      Ok(""),
+    ),
     #("show --name-only --format= HEAD", Ok("docs/briefs/x.md\nother.md\n")),
   ]
 }

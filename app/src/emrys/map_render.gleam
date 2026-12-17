@@ -18,8 +18,9 @@ pub fn lines(
   records: fn(String) -> Int,
 ) -> List(String) {
   let feature_map.Map(areas:, features:) = map
+  let tickets = tickets_of(features)
   let tables = case areas {
-    [] -> table(features, briefs, records)
+    [] -> table(features, briefs, records, tickets)
     _ -> {
       let ids = list.map(areas, fn(area) { area.id })
       let sections =
@@ -48,7 +49,7 @@ pub fn lines(
         list.flatten([
           ["## " <> section.0, ""],
           owner,
-          table(section.2, briefs, records),
+          table(section.2, briefs, records, tickets),
         ])
       })
       |> list.intersperse([""])
@@ -62,18 +63,42 @@ fn table(
   features: List(Feature),
   briefs: List(Brief),
   records: fn(String) -> Int,
+  tickets: Tickets,
 ) -> List(String) {
   [
-    "| Feature | Id | Horizon | After | Brief | Records |",
-    "| --- | --- | --- | --- | --- | --- |",
-    ..list.map(features, row(_, briefs, records))
+    "| Feature | Id | Horizon | After | Brief | Records |"
+      <> case tickets {
+      WithTickets -> " Ticket |"
+      NoTickets -> ""
+    },
+    "| --- | --- | --- | --- | --- | --- |"
+      <> case tickets {
+      WithTickets -> " --- |"
+      NoTickets -> ""
+    },
+    ..list.map(features, row(_, briefs, records, tickets))
   ]
+}
+
+/// The column "Ticket" is in each table of the list when one feature of the
+/// map has a line "ticket" (feature feature-tickets).
+type Tickets {
+  WithTickets
+  NoTickets
+}
+
+fn tickets_of(features: List(Feature)) -> Tickets {
+  case list.any(features, fn(f) { f.ticket != feature_map.NoTicket }) {
+    True -> WithTickets
+    False -> NoTickets
+  }
 }
 
 fn row(
   feature: Feature,
   briefs: List(Brief),
   records: fn(String) -> Int,
+  tickets: Tickets,
 ) -> String {
   let cells = [
     feature.name,
@@ -91,6 +116,13 @@ fn row(
       Error(Nil) -> "none"
     },
     int.to_string(records(feature.id)),
+    ..case tickets, feature.ticket {
+      NoTickets, _ -> []
+      WithTickets, feature_map.NoTicket -> ["none"]
+      WithTickets, feature_map.Ticket(text:)
+      | WithTickets, feature_map.NotATicket(text:)
+      -> [text]
+    }
   ]
   "| " <> string.join(cells, " | ") <> " |"
 }

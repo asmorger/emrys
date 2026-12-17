@@ -96,19 +96,38 @@ pub fn tests() {
       |> or_fail_with("no position for a status of a different kind")
     }),
     it("a bug has its own step", fn() {
-      step_at("reported", False)
+      step_at("reported", kind.OnMain)
       |> should
       |> be_equal(Ok(next_step("confirm b")))
       |> or_fail_with("a bug has its own step")
     }),
+    it(
+      "where a planning is: on main with each setting, and off main it waits for a pull request or for the merge of the command",
+      fn() {
+        [
+          kind.planning(on_main: True, pull_requests: True),
+          kind.planning(on_main: True, pull_requests: False),
+          kind.planning(on_main: False, pull_requests: True),
+          kind.planning(on_main: False, pull_requests: False),
+        ]
+        |> should
+        |> be_equal([
+          kind.OnMain,
+          kind.OnMain,
+          kind.WaitsForPullRequest,
+          kind.WaitsForMerge,
+        ])
+        |> or_fail_with("the four cases")
+      },
+    ),
     it("a step of a bug that waits", fn() {
-      step_at("confirmed", True)
+      step_at("confirmed", kind.WaitsForPullRequest)
       |> should
       |> be_equal(Ok(next_step("merge b")))
       |> or_fail_with("a step of a bug that waits")
     }),
     it("a step of a bug that does not wait", fn() {
-      step_at("confirmed", False)
+      step_at("confirmed", kind.OnMain)
       |> should
       |> be_equal(Ok(next_step("correct b")))
       |> or_fail_with("a step of a bug that does not wait")
@@ -212,7 +231,7 @@ fn at_with(status: String, more: String) -> brief.Brief {
   brief.parse("docs/briefs/b.md", "Status: " <> status <> more)
 }
 
-fn step_at(status: String, waits: Bool) {
+fn step_at(status: String, waits: kind.Planning) {
   kind.locate(bug(), at(status))
   |> result.map(kind.step(_, "b", waits))
 }
@@ -246,8 +265,11 @@ fn bug() -> kind.Kind(BugFault) {
         notes: [fn(_) { ["seen"] }],
         step: fn(name, waits) {
           case waits {
-            True -> next_step("merge " <> name)
-            False -> next_step("correct " <> name)
+            kind.WaitsForPullRequest | kind.WaitsForMerge ->
+              next_step("merge " <> name)
+            kind.WaitsForBrief(..) | kind.WaitsForOrder(..) ->
+              next_step("wait " <> name)
+            kind.OnMain -> next_step("correct " <> name)
           }
         },
         entered: fn() { ["a person confirmed it"] },
