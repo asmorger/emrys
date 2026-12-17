@@ -9,6 +9,7 @@ import gleam/bool
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import gleam/time/calendar
@@ -110,13 +111,10 @@ fn today() -> String {
 }
 
 fn write(path: String, text: String) -> Result(Nil, simplifile.FileError) {
-  let folder =
-    string.split(path, "/")
-    |> list.reverse
-    |> list.drop(1)
-    |> list.reverse
-    |> string.join("/")
-  use _ <- result.try(simplifile.create_directory_all(folder))
+  use _ <- result.try(case root.folder_of(path) {
+    Some(folder) -> simplifile.create_directory_all(folder)
+    None -> Ok(Nil)
+  })
   simplifile.write(to: path, contents: text)
 }
 

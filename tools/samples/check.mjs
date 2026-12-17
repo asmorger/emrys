@@ -39,6 +39,15 @@ expect(emrysRun(["init"]), 0, "Next: emrys ready");
 const added = emrysRun(["stack", "new", "sample", template]);
 expect(added, 0, "Next: give tools/adapters/sample.md to an agent");
 
+// The migration writes a file directly in the root. Windows refuses to create the folder "/"
+// (finding 2026-12-17-windows-refuses-a-write-at-the-root).
+const old = mkdtempSync(join(tmpdir(), "emrys-old-settings-"));
+mkdirSync(join(old, "docs"));
+mkdirSync(join(old, "tools"));
+writeFileSync(join(old, "docs", "feature-map.yml"), "features: []\n");
+writeFileSync(join(old, "tools", "settings.env"), "NOW_LIMIT=2\n");
+expect(emrysRun(["settings", "migrate"], old), 0, "ok    deleted tools/settings.env");
+
 // What an agent creates from the prompt.
 cpSync(join(repository, "tools", "samples", template), root, { recursive: true });
 
@@ -75,8 +84,8 @@ console.log("ok    the adapter gives the results of advance");
 expect(emrysRun(["report", "tests", "advance"]), 0, "advance");
 console.log(`ok    the template ${template} works on its sample`);
 
-function emrysRun(words) {
-  const ran = spawnSync(process.execPath, [emrys, ...words], { cwd: root, encoding: "utf8" });
+function emrysRun(words, folder = root) {
+  const ran = spawnSync(process.execPath, [emrys, ...words], { cwd: folder, encoding: "utf8" });
   console.log(`$ emrys ${words.join(" ")}\n${ran.stdout}${ran.stderr}`);
   return ran;
 }

@@ -2,6 +2,7 @@
 //// upward, that holds the Feature Map (feature record check/0003).
 
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -28,6 +29,22 @@ pub fn to_root(prefix: String, path: String) -> String {
   case string.starts_with(path, "/") || string.contains(path, ":") {
     True -> path
     False -> string.drop_start(path, string.length(prefix))
+  }
+}
+
+/// The folder of a file, which a write creates first. A file in the current
+/// folder has none to create: "" is not a folder, and Windows refuses to
+/// create "/".
+pub fn folder_of(path: String) -> Option(String) {
+  let folder =
+    string.split(path, "/")
+    |> list.reverse
+    |> list.drop(1)
+    |> list.reverse
+    |> string.join("/")
+  case folder {
+    "" -> None
+    _ -> Some(folder)
   }
 }
 

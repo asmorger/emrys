@@ -138,7 +138,7 @@ features:
   - id: settings-file
     name: Keep the settings in one file
     outcome: A team keeps its settings in emrys.toml, the one settings file of emrys, and each text of emrys uses the names of that file.
-    horizon: now
+    horizon: shipped
     area: set-up
     after: [init, stack-templates]
     ticket: "#12"

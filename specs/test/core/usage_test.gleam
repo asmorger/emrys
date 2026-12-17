@@ -47,7 +47,7 @@ pub fn tests() {
         |> should
         |> have_exit_code(0)
         |> be_an_answer()
-        |> be_equal("emrys 0.12.0")
+        |> be_equal("emrys 0.12.1")
         |> or_fail_with("the answer should be the name and the version")
       }),
       it("refuses a word that is not a command, with exit code 2", fn() {
@@ -233,13 +233,13 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys --version gives \"emrys 0.12.0\", with exit code 0, the same as emrys version",
+        "emrys --version gives \"emrys 0.12.1\", with exit code 0, the same as emrys version",
         fn() {
           cli.run(["--version"], no_files())
           |> should
           |> have_exit_code(0)
           |> be_an_answer()
-          |> be_equal("emrys 0.12.0")
+          |> be_equal("emrys 0.12.1")
           |> or_fail_with("--version should answer the version")
         },
       ),
@@ -281,7 +281,7 @@ pub fn tests() {
         },
       ),
       it(
-        "emrys help --json gives one JSON document, with exit code 0: opencli is the version of the draft that it follows, info has the title emrys and the version 0.12.0, a root command emrys has subcommands that follow the groups, acceptedValues give the level of record new, the options are --by, which brief advance requires, --reason, which brief drop requires, --fast-forward, --all, --pending and --changed, and exitCodes give 0, 1 and 2, each with its meaning",
+        "emrys help --json gives one JSON document, with exit code 0: opencli is the version of the draft that it follows, info has the title emrys and the version 0.12.1, a root command emrys has subcommands that follow the groups, acceptedValues give the level of record new, the options are --by, which brief advance requires, --reason, which brief drop requires, --fast-forward, --all, --pending and --changed, and exitCodes give 0, 1 and 2, each with its meaning",
         fn() {
           cli.run(["help", "--json"], no_files())
           |> should
@@ -289,7 +289,7 @@ pub fn tests() {
           |> be_an_answer()
           |> contain_string("\"opencli\":\"0.1\"")
           |> contain_string("\"info\":{\"title\":\"emrys\",")
-          |> contain_string("\"version\":\"0.12.0\"")
+          |> contain_string("\"version\":\"0.12.1\"")
           |> contain_string(
             "{\"name\":\"brief\",\"description\":\"Start and follow a brief.\",\"commands\":[{\"name\":\"advance\"",
           )

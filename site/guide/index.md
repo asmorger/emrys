@@ -47,5 +47,5 @@ engineering practice, a test strategy, or the checks of quality. See
 
 ## The name
 
-Emrys is a Welsh name of Merlin. The project is young, at version 0.12.0,
+Emrys is a Welsh name of Merlin. The project is young, at version 0.12.1,
 and it builds itself with its own process.

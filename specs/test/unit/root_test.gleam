@@ -2,10 +2,26 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import emrys/root
 import gleam/list
+import gleam/option.{None, Some}
 import support/terminal.{type Terminal, Terminal, emrys_in_folder}
 
 pub fn tests() {
   describe("root", [
+    it("the folder that a write creates: none for a file at the root", fn() {
+      list.map(
+        [
+          "emrys.toml",
+          "/emrys.toml",
+          "docs/briefs/x.md",
+          "../AGENTS.md",
+          "C:/r/a",
+        ],
+        root.folder_of,
+      )
+      |> should
+      |> be_equal([None, None, Some("docs/briefs"), Some(".."), Some("C:/r")])
+      |> or_fail_with("Windows refuses to create the folder \"/\"")
+    }),
     it("a found path from a folder below the root: the prefix goes", fn() {
       root.to_root("../", "../docs/records/0001.md")
       |> should
