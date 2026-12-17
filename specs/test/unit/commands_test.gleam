@@ -44,6 +44,7 @@ pub fn tests() {
         commands.AgentsSync,
         commands.BriefAdvance,
         commands.BriefClose,
+        commands.BriefDrop,
         commands.BriefNew,
         commands.BriefNext,
         commands.BriefSync,
@@ -70,6 +71,7 @@ pub fn tests() {
         "Use: emrys agents sync",
         "Use: emrys brief advance <name> --by <person> [--fast-forward]",
         "Use: emrys brief close <name>",
+        "Use: emrys brief drop <name> --by <person> --reason <text>",
         "Use: emrys brief new <name> [feature]",
         "Use: emrys brief next <name>",
         "Use: emrys brief sync <name>",
@@ -97,7 +99,7 @@ pub fn tests() {
       |> list.filter(fn(command) { command.wrong_form == commands.ShowForm })
       |> list.length
       |> should
-      |> be_equal(23)
+      |> be_equal(24)
       |> or_fail_with("the commands that show their form are the ones above")
     }),
     it("a wrong form of brief new shows its form", fn() {
@@ -128,6 +130,9 @@ pub fn tests() {
                                   Do the bookkeeping of a decision: status, commit, branch.
   emrys brief check [name ...]    Check some briefs, or all briefs.
   emrys brief close <name>        Check the endings of a brief, and delete it.
+  emrys brief drop <name> --by <person> --reason <text>
+                                  Delete a brief in its planning: the decision that
+                                  the change does not continue.
   emrys brief new <name> [feature]
                                   Create a brief from the template.
   emrys brief next <name>         Print the next step for a brief.

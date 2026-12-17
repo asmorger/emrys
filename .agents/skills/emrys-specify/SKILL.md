@@ -98,6 +98,18 @@ person you work with has that role, continue with the skill emrys-implement now:
 do not need to name the step. If not, stop and give them that line for
 the next person.
 
+## When the Product Owner says no
+
+The Product Owner can decide that this change does not continue. That is
+a decision, as each status is. Ask for the reason in one sentence. On
+their word, run
+`emrys brief drop <name> --by "<their name>" --reason "<their words>"`.
+It deletes the brief, and its commit keeps the person and the reason.
+Then do each thing that it names, such as the ticket to close.
+
+A brief with the status "draft" has no decision: delete its file. When
+the planning is merged, the command refuses, and names the work to do.
+
 ## Do not
 
 - Do not add an example that is not in the brief. If an example is

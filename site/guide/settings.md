@@ -68,6 +68,7 @@ Some settings do nothing alone:
 | --- | --- |
 | Pull requests that a person merges | `PULL_REQUESTS=yes` |
 | A draft pull request from the start of the work | `PULL_REQUESTS=yes` and `DRAFT_PULL_REQUESTS=yes` |
+| Pull requests, and each decision on the host with no push by hand | `PULL_REQUESTS=yes` and `HAND_OFF=yes` |
 | The words for GitHub Issues | `TICKET_SYSTEM=github-issues` |
 | Issues that emrys creates | `TICKET_SYSTEM=github-issues` and `CREATE_TICKETS=yes` |
 | A first status on those issues | The two lines above, and `FIRST_TICKET_STATUS='In progress'` |

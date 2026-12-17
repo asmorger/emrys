@@ -45,6 +45,7 @@ Day to day, a few commands answer the questions you have:
 | Is everything correct? | `emrys check`, and your gate |
 | A person decided: record it | `emrys brief advance <name> --by "<person>"` |
 | End a change | `emrys brief close <name>` |
+| The Product Owner says no in the planning | `emrys brief drop <name> --by "<person>" --reason "<text>"` |
 | The process did not work | `emrys finding new <name>` |
 
 [Working with an agent](/guide/agents) shows how a session goes, and

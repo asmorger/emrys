@@ -93,6 +93,16 @@ pub fn commit_without(
   }
 }
 
+/// Make a commit with this message that changes no file.
+pub fn commit_nothing(files: Files, message: String) -> Result(Nil, String) {
+  act(files, ["commit", "-q", "--allow-empty", "-m", message])
+}
+
+/// The whole message of the last commit, or "" when git gives none.
+pub fn last_message(files: Files) -> String {
+  files.git(["log", "-1", "--format=%B"]) |> result.unwrap("")
+}
+
 /// Stage the text of one path as it is now.
 pub fn stage(files: Files, path: String) -> Result(Nil, String) {
   act(files, ["add", "--", path])

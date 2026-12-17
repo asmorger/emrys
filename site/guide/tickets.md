@@ -114,7 +114,7 @@ This is one change, for a team that reviews in pull requests and has
 | "Proposed" | It creates the issue of the feature, when the map has no ticket for it. It creates the issue of the brief below it. It writes `ticket: "#34"` into the map and `Ticket: #35` into the brief, and commits with "Refs #35" | Two new issues, the second a sub-issue of the first, each "In progress" |
 | "Accepted", then "specified" | It commits each decision with "Refs #35". It names a draft pull request for the planning, with "#35", and says to mark it ready at "specified" | The issue shows each commit. A planning does not move it |
 | Nothing: the code starts | It names a draft pull request with "Closes #35" at the first commit | "In progress", now with a linked pull request |
-| "Approved" | It says to mark the pull request ready for review | "In review" |
+| "Approved" | It commits the approval with "Refs #35", and says to mark the pull request ready for review | "In review" |
 | A person merges on the host | Nothing | The issue closes, with the status "Done" |
 
 A team with no pull requests, `PULL_REQUESTS=no`, has a shorter way.

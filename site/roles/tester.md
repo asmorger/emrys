@@ -74,8 +74,8 @@ agent:
   does not name, such as a write, a message or an exit code, is a
   question to ask.
 - **Each feature carries an id.** Every specification and test names its
-  feature, so a gap is a feature with few cases, and `emrys feature
-  specs` shows it.
+  feature, so a gap is a feature with few cases, and
+  `emrys spec list <feature>` shows it.
 - **An agent can draft the variations.** Give it the page of a feature
   and ask for the edges that it does not cover. The person who owns the
   decision still decides which ones become rows: the Product Owner, or

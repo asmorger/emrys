@@ -106,7 +106,10 @@ Stop and ask one question: "Does the architect or the lead developer
 approve this implementation?" On their word, run
 `emrys brief advance <name> --by "<their name>"`. With
 `PULL_REQUESTS=no`, it merges `impl/<name>` into the main branch. With
-`PULL_REQUESTS=yes`, it names the pull request to open.
+`PULL_REQUESTS=yes`, it records the approval in a commit on
+`impl/<name>`, and names the pull request to open. That commit must be
+on the host before a person merges. Push the branch when the command
+says so.
 
 When the line of the pull request names a base, the branch builds on
 the branch of the brief before it, which main does not have yet. Give

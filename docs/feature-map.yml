@@ -73,6 +73,8 @@ features:
     horizon: shipped
     area: run-a-change
     after: [brief, feature]
+    queue: [approval-with-pull-requests, drop-a-brief]
+    ticket: "#9"
   - id: ready
     name: Check that a repository is ready
     outcome: A person sees which conditions of the process are not complete.

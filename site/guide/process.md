@@ -80,7 +80,9 @@ status, commits with the name of that person, and keeps the branches:
 `plan/<name>` for the planning, `impl/<name>` for the implementation. A
 planning can start on the branch that a harness made for its worktree. A
 setting says whether emrys merges, or names a pull request for a person
-to merge.
+to merge. With pull requests, the approval of an implementation is a
+commit on its branch that changes no file, so that the history of main
+names who approved it. A merge with a squash loses it.
 
 With pull requests, the next brief of a queue can start before the
 merge of the brief before it, when that one is closed. Its branch builds
@@ -94,6 +96,11 @@ For a brief with a ticket, each commit of a decision names it, and each
 step of a pull request names the words that link it. For GitHub Issues,
 a decision can also create the issue. See
 [Tickets and boards](/guide/tickets).
+
+The Product Owner can also say no. Before the planning merges,
+`emrys brief drop <name> --by "<person>" --reason "<text>"` deletes the
+brief in a commit on its planning branch, which keeps the person and the
+reason. It names the ticket and the pull request that a person closes.
 
 In a new session, `emrys brief next <name>` says where a change stands,
 and `emrys map next` says what can start. The

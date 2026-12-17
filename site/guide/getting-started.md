@@ -166,9 +166,9 @@ emrys role product-owner
 emrys keeps the role in `~/.config/emrys/role`, and no file of the
 repository changes. Then `emrys ready` checks only what your steps
 need: git, the feature map, the templates, the settings and your
-skills. It does not run the gate or a test adapter. `emrys feature
-pending <feature>` gives the page that a developer wrote into the brief
-with `emrys brief sync <name>`. A command that needs a tool of a
+skills. It does not run the gate or a test adapter.
+`emrys spec list <feature> --pending` gives the page that a developer
+wrote into the brief with `emrys brief sync <name>`. A command that needs a tool of a
 stack, such as `emrys feature verify`, says that a developer runs it.
 `emrys role developer` sets the role back: with no role, you are a
 developer. See [Work as a Product Owner](/reference/features/product-owner-mode).

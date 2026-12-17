@@ -60,6 +60,7 @@ each group.
 | `queue` | Write the order of the briefs of a feature in the map. | Yes |
 | `prune` | Delete the branches of closed briefs that the main branch has in full. It changes no file: the commits stay in the main branch. | No |
 | `advance` | Do the bookkeeping of a decision of a person: the status, the commit, the branch. | Yes |
+| `drop` | Delete a brief in its planning, on the decision that the change does not continue. The commit keeps the person and the reason. | Yes |
 | `close` | Check the endings of a brief, and delete it. | Yes |
 | `install` | Put tools or skills on this computer or in this repository. | Yes |
 | `remove` | Take away what `install` wrote. | Yes |
@@ -73,6 +74,7 @@ whole: `ready`, `check`, `context`, `init`, `role`, `help` and `version`.
 | --- | --- |
 | `<name>` | The file name of an artifact, with no ending: lower case words with hyphens. |
 | `<feature>` | The id of a feature of the map. |
+| `<text>` | Words of a person, in quotes: the reason of a decision. |
 | `[area]` | The id of an area of the map. |
 | `<stack>` | A stack of the settings. `foundation new` also takes `project`. |
 | `<level>` | The level of a record: `product`, a stack, `area` or `feature`. |
@@ -111,7 +113,7 @@ whole: `ready`, `check`, `context`, `init`, `role`, `help` and `version`.
 | Harness | A tool that runs an agent, and makes a worktree for it on a branch with a name of its own. `advance` starts a planning from that branch: it creates the planning branch there, when the branch has no commit that main does not have. |
 | Worktree | A second folder of one git repository, with its own branch: the word of git. When another worktree holds main, `advance` makes the merge in that worktree, and names it. |
 | Trailer | A line for a program, in the last paragraph of the message of a commit that `advance` makes: `Emrys-Event`, `Emrys-Decided-By` and `Emrys-Format`. |
-| Event | What a commit of `advance` records: a status, `planning-merged` or `implementation-merged`. In a fast-forward, the word `fast-forward` comes after it. |
+| Event | What a commit of `advance` records: a status, `planning-merged`, `implementation-merged`, `implementation-approved` or `dropped`. With pull requests, emrys records `implementation-approved` on the branch, because a person makes the merge. In a fast-forward, the word `fast-forward` comes after it. |
 
 ## The words of the map
 
@@ -120,7 +122,7 @@ whole: `ready`, `check`, `context`, `init`, `role`, `help` and `version`.
 | Horizon | When a feature is in work: `now`, `next` or `later`. Or how it ended: `shipped`, `built` or `dropped`. |
 | `shipped` | The Product Owner accepted the result. |
 | `built` | The feature worked before the team used emrys, and has no specification yet. |
-| `dropped` | The team does not build the feature. |
+| `dropped` | The team does not build the feature. The event `dropped` is about one brief, and does not change the horizon of its feature. |
 | After | The features that a feature waits for. |
 | Join | The merge of the main branch into a planning branch or an implementation branch, before that branch lands. `advance` makes it when main has commits that the branch does not have. Then it runs the checks on the joined files of a planning, and the gate on the joined files of an implementation. |
 | Queue | The names of the briefs of one feature, in the order of their work: the line `queue` of the feature. A person decides it, and `emrys map queue` writes it. A feature with one brief needs none. |

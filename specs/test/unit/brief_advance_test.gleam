@@ -282,18 +282,21 @@ pub fn tests() {
           |> or_fail_with("the end, with a conflict")
         },
       ),
-      it("the end, with pull requests", fn() {
-        advance("impl/x", [#("tools/settings.env", "PULL_REQUESTS=yes")], [
-          clean(),
-          // Main does not have the brief: it has no feature, and no queue.
-          #("show main:./docs/briefs/x.md", Error("")),
-        ])
-        |> should
-        |> be_equal(Answer(
-          "next    Open the implementation pull request for the branch impl/x. The architect or the lead developer approves it.",
-        ))
-        |> or_fail_with("the end, with pull requests")
-      }),
+      it(
+        "the end, with pull requests, when main does not have the brief: records no approval",
+        fn() {
+          advance("impl/x", [#("tools/settings.env", "PULL_REQUESTS=yes")], [
+            clean(),
+            // Main does not have the brief: it has no feature, and no queue.
+            #("show main:./docs/briefs/x.md", Error("")),
+          ])
+          |> should
+          |> be_equal(Answer(
+            "next    Open the implementation pull request for the branch impl/x. The architect or the lead developer approves it.",
+          ))
+          |> or_fail_with("the end, with pull requests")
+        },
+      ),
       it("the end, not clean", fn() {
         advance("impl/x", [], [#("status --porcelain -- .", Ok("D  x"))])
         |> should

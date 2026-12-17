@@ -90,6 +90,7 @@ yours:
 | Part 1 is written | **Propose** the brief |
 | Part 2 is written | **Accept** the plan |
 | The stubs are written | Set the brief to **specified**: the sentences say what you meant |
+| Before the planning merges | Say **no**: the change does not continue, and why |
 | At the close | Answer each open question, and agree before a non-goal expires |
 | After the merge | Compare the result with "Done when", and set the **horizon** of the feature |
 
@@ -98,6 +99,11 @@ You answer in plain words: "proposed", "accepted, by Ana Ruiz",
 the agent to suggest each line, ask for a
 [fast-forward](/guide/process#the-fast-forward): Part 1, Part 2 and the
 stubs in one review, and one word from you for the three decisions.
+
+A "no" is a decision too. Say it with your reason, in one sentence. The
+agent deletes the brief, and the history keeps your name and your
+reason. It tells you which ticket a person must close. After the
+planning merges, a developer removes the change by hand.
 
 When your team uses GitHub Issues and lets emrys create them, your
 word "proposed" also creates the issue of the brief, and the issue of

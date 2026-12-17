@@ -16,6 +16,7 @@ pub type Id {
   BriefAdvance
   BriefCheck
   BriefClose
+  BriefDrop
   BriefNew
   BriefNext
   BriefSync
@@ -240,6 +241,31 @@ pub fn all() -> List(Command) {
       [],
       ["Check the endings of a brief, and delete it."],
       "emrys brief close help-for-agents",
+      ShowForm,
+    ),
+    Command(
+      BriefDrop,
+      ["brief", "drop"],
+      [required("name", brief_name)],
+      [
+        Flag(
+          "--by",
+          Some("person"),
+          True,
+          "The person who made the decision. An agent does not drop a brief.",
+        ),
+        Flag(
+          "--reason",
+          Some("text"),
+          True,
+          "Why the change does not continue, in the words of the person.",
+        ),
+      ],
+      [
+        "Delete a brief in its planning: the decision that",
+        "the change does not continue.",
+      ],
+      "emrys brief drop help-for-agents --by \"Sir Approvesalot\" --reason \"Too costly\"",
       ShowForm,
     ),
     Command(

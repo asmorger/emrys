@@ -100,7 +100,13 @@ pub fn tests() {
         fn() {
           // git has no answer for the count of the commits of main, and no
           // program has an answer: each question stops this test.
-          approve("PULL_REQUESTS=yes\nGATE='sh gate.sh'\n", [], [])
+          approve("PULL_REQUESTS=yes\nGATE='sh gate.sh'\n", [], [
+            // The approval is recorded already.
+            #(
+              "log -1 --format=%B",
+              Ok("Emrys-Event: none/y implementation-approved\n"),
+            ),
+          ])
           |> should
           |> be_equal(Answer(
             "next    Open the implementation pull request for the branch impl/y. The architect or the lead developer approves it.",

@@ -15,6 +15,11 @@ you only when a change needs you, through its review triggers.
 A fast-forward of the Product Owner does not accept a record of a stack:
 the change stops at `accepted` until you do.
 
+When your team merges with pull requests, your word "approved" is a
+commit on the branch of the implementation, with your name. It changes
+no file. It must be on the host before a person merges: the command says
+when to push it. Use a merge commit, because a squash loses your approval.
+
 ## Records of the stacks
 
 A record keeps one decision and its reason, in `docs/records/<stack>`,

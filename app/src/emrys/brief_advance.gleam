@@ -324,17 +324,21 @@ fn start(files: Files, name: String, by: String, mode: Mode) -> Steps {
   }
 }
 
-/// The branches that the lines of a run say it changed: the planning, when a
-/// status was committed on it, and main, when a branch was merged into it.
+/// The branches that the lines of a run say it changed: each of these
+/// branches of the brief, when a decision was committed on it, and main, when
+/// a branch was merged into it.
 /// These are the lines that the gate of the model reads too (engine record
 /// 0016). A branch that the run only created or switched to is not there.
-pub fn pushes(lines: List(Said), plan: String) -> List(String) {
+pub fn pushes(lines: List(Said), branches: List(String)) -> List(String) {
   let committed =
-    list.any(lines, fn(line) {
-      case line {
-        Done(text) -> string.starts_with(text, "committed on " <> plan <> ":")
-        _ -> False
-      }
+    list.filter(branches, fn(branch) {
+      list.any(lines, fn(line) {
+        case line {
+          Done(text) ->
+            string.starts_with(text, "committed on " <> branch <> ":")
+          _ -> False
+        }
+      })
     })
   let merged =
     list.any(lines, fn(line) {
@@ -343,25 +347,25 @@ pub fn pushes(lines: List(Said), plan: String) -> List(String) {
         _ -> False
       }
     })
-  list.flatten([
-    case committed {
-      True -> [plan]
-      False -> []
-    },
-    case merged {
-      True -> ["main"]
-      False -> []
-    },
-  ])
+  list.append(committed, case merged {
+    True -> ["main"]
+    False -> []
+  })
 }
 
 /// With HAND_OFF=yes, each branch that the run changed is pushed to the
 /// remote of main, and the lines of the pushes come before the next step. A
 /// push that fails is a warning: the decision stays (engine record 0036).
 fn with_pushes(steps: Steps, work: Work) -> Steps {
+  // With no pull requests, emrys merges the implementation and deletes its
+  // branch: only main is pushed then.
+  let branches = case work.pull_requests {
+    True -> [work.plan, work.impl]
+    False -> [work.plan]
+  }
   case steps, work.hand_off {
     Ok(lines), True ->
-      case pushes(lines, work.plan) {
+      case pushes(lines, branches) {
         [] -> steps
         branches -> {
           let #(done, rest) =
@@ -371,15 +375,17 @@ fn with_pushes(steps: Steps, work: Work) -> Steps {
                 _ -> False
               }
             })
-          Ok(list.flatten([done, push_each(work, branches), rest]))
+          Ok(list.flatten([done, push_each(work.files, branches), rest]))
         }
       }
     _, _ -> steps
   }
 }
 
-fn push_each(work: Work, branches: List(String)) -> List(Said) {
-  case git.remote_of(work.files, "main") {
+/// Push each of these branches to the remote of main, and say what was
+/// pushed. A push that fails is a warning.
+pub fn push_each(files: Files, branches: List(String)) -> List(Said) {
+  case git.remote_of(files, "main") {
     None -> [
       Warned(
         "HAND_OFF is yes, but main has no remote: nothing was pushed, and the brief stays on this computer.",
@@ -387,7 +393,7 @@ fn push_each(work: Work, branches: List(String)) -> List(Said) {
     ]
     Some(remote) ->
       list.map(branches, fn(branch) {
-        case git.push(work.files, remote, branch) {
+        case git.push(files, remote, branch) {
           Ok(Nil) -> Done("pushed " <> branch <> " to " <> remote)
           Error(said) ->
             Warned(
@@ -1886,6 +1892,53 @@ pub fn landing(
   }
 }
 
+/// With pull requests, the approval of an implementation is a commit of its
+/// branch that changes no file: the merge of a person on the host has no
+/// trailers. It is recorded one time: not when the last commit is the
+/// approval of this brief, and not when main does not have the brief, because
+/// the implementation is merged then.
+fn approval(work: Work, brief_on_main: Bool) -> Steps {
+  let is_recorded = fn() {
+    git.last_message(work.files)
+    |> trailers.records(
+      work.feature,
+      work.name,
+      trailers.ImplementationApproved,
+    )
+  }
+  case brief_on_main && !is_recorded() {
+    False -> Ok([])
+    True -> {
+      let subject =
+        commit_message(work.name, "approved", work.by, work.mode, None)
+      use lines <- result.map(
+        acted(
+          git.commit_nothing(
+            work.files,
+            with_trailers(work, subject, trailers.ImplementationApproved),
+          ),
+          [],
+          fn() { "The approval was not recorded: the commit failed." },
+        ),
+      )
+      list.flatten([
+        lines,
+        [Done("committed on " <> work.impl <> ": \"" <> subject <> "\"")],
+        case work.hand_off {
+          True -> []
+          False -> [
+            Noted(
+              "Push "
+              <> work.impl
+              <> " before a person merges the pull request: its last commit is the approval.",
+            ),
+          ]
+        },
+      ])
+    }
+  }
+}
+
 /// After the close, the brief is gone. What remains is to land the
 /// implementation.
 fn land(work: Work, branch: String) -> Steps {
@@ -1921,7 +1974,11 @@ fn land(work: Work, branch: String) -> Steps {
           feature: on_main
             |> result.map(brief.feature_of_text)
             |> result.unwrap(brief.NoFeature),
+          ticket: on_main
+            |> option.from_result
+            |> option.then(in_message(_, settings.read(work.files))),
         )
+      use lines <- result.map(approval(work, result.is_ok(on_main)))
       // The words for the description, from the ticket of the brief of main.
       let words = case
         ticket_words.of_brief(
@@ -1971,7 +2028,7 @@ fn land(work: Work, branch: String) -> Steps {
             None -> ""
           }
       }
-      Ok([
+      list.append(lines, [
         Field(
           "next",
           start <> words <> " The architect or the lead developer approves it.",

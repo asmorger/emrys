@@ -128,6 +128,7 @@ javascript)`.
 | A person made a decision: do the bookkeeping | `emrys brief advance <name> --by "<person>"` |
 | Keep a reason | `emrys record new <level> [id] <name>` |
 | End a change | `emrys brief close <name>` |
+| The Product Owner says no to a change in its planning | `emrys brief drop <name> --by "<person>" --reason "<text>"` |
 | Delete the merged branches of closed briefs | `emrys branch prune` |
 | A request that is not a feature of the map yet | `emrys discovery new <name>`, then the skill emrys-discover |
 | Which discovery notes wait? | `emrys discovery list` |
@@ -251,7 +252,8 @@ A person types decisions, not step names and not git commands.
 `PULL_REQUESTS` in `tools/settings.env` says who merges. With "no",
 `advance` merges into the main branch, because the word of the person
 is the approval. With "yes", it names the pull request to open, and a
-person merges it.
+person merges it. The approval of an implementation is then a commit on
+its branch, with no file: push it before the merge.
 With `DRAFT_PULL_REQUESTS=yes` too, a step names a draft pull request
 when a planning starts, and when an implementation has its first
 commit: the work is visible on the host from its start. At "specified"

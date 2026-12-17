@@ -22,7 +22,7 @@ pub fn tests() {
             Text(""),
             Field("next", "x"),
           ],
-          "plan/x",
+          ["plan/x"],
         )
         |> should
         |> be_equal(["plan/x", "main"])
@@ -34,7 +34,7 @@ pub fn tests() {
             Done("created the branch impl/x from main"),
             Done("switched to the branch impl/x"),
           ],
-          "plan/x",
+          ["plan/x"],
         )
         |> should
         |> be_equal([])
@@ -43,7 +43,7 @@ pub fn tests() {
       it("a commit on the planning branch in a folder of branches", fn() {
         brief_advance.pushes(
           [Done("committed on samples/demo/plan/x: \"m\" (1 file(s))")],
-          "samples/demo/plan/x",
+          ["samples/demo/plan/x"],
         )
         |> should
         |> be_equal(["samples/demo/plan/x"])
@@ -57,18 +57,26 @@ pub fn tests() {
               Done("committed on plan/x: \"a\" (1 file(s))"),
               Done("committed on plan/x: \"b\" (1 file(s))"),
             ],
-            "plan/x",
+            ["plan/x"],
           )
           |> should
           |> be_equal(["plan/x"])
           |> or_fail_with("one time")
         },
       ),
-      it("a merge of the implementation: main", fn() {
+      it("an approval on the branch of the implementation: that branch", fn() {
         brief_advance.pushes(
-          [Done("merged impl/x into main (approved by P)")],
-          "plan/x",
+          [Done("committed on impl/x: \"Brief x: approved (decided by P)\"")],
+          ["plan/x", "impl/x"],
         )
+        |> should
+        |> be_equal(["impl/x"])
+        |> or_fail_with("the branch of the implementation")
+      }),
+      it("a merge of the implementation: main", fn() {
+        brief_advance.pushes([Done("merged impl/x into main (approved by P)")], [
+          "plan/x",
+        ])
         |> should
         |> be_equal(["main"])
         |> or_fail_with("main")

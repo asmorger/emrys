@@ -308,6 +308,11 @@ fn approve(settings: String) -> Outcome {
         #("rev-parse --is-inside-work-tree", Ok("true\n")),
         #("rev-parse --verify -q main", Ok("abc\n")),
         #("rev-parse --abbrev-ref HEAD", Ok("impl/z\n")),
+        // The approval is recorded already.
+        #(
+          "log -1 --format=%B",
+          Ok("Emrys-Event: none/z implementation-approved\n"),
+        ),
         #("status --porcelain -- .", Ok("")),
         #("show main:./docs/feature-map.yml", Ok("features: []\n")),
         #("ls-tree --name-only main ./docs/briefs/", Ok("docs/briefs/z.md\n")),

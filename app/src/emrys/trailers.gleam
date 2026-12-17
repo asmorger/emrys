@@ -3,7 +3,9 @@
 //// person (feature record advance/0008).
 
 import emrys/brief.{type FeatureRef, Maintenance, NoFeature, OfFeature}
+import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/string
 
 /// The format of the trailers. It changes only when a reader of this format
 /// would read a trailer wrongly.
@@ -17,6 +19,10 @@ pub type Event {
   PlanningMerged
   /// The implementation was merged into main.
   ImplementationMerged
+  /// The implementation was approved, and a person merges its pull request.
+  ImplementationApproved
+  /// The change does not continue, and the brief was deleted.
+  Dropped
 }
 
 /// One decision, or one of the decisions of a fast-forward.
@@ -31,6 +37,8 @@ pub fn word(event: Event) -> String {
     Reached(status:) -> status
     PlanningMerged -> "planning-merged"
     ImplementationMerged -> "implementation-merged"
+    ImplementationApproved -> "implementation-approved"
+    Dropped -> "dropped"
   }
 }
 
@@ -44,12 +52,7 @@ pub fn lines(
   by: String,
 ) -> List(String) {
   [
-    "Emrys-Event: "
-      <> feature_word(feature)
-      <> "/"
-      <> name
-      <> " "
-      <> word(event)
+    event_line(feature, name, event)
       <> case route {
       OneDecision -> ""
       InFastForward -> " fast-forward"
@@ -57,6 +60,21 @@ pub fn lines(
     "Emrys-Decided-By: " <> by,
     "Emrys-Format: " <> format,
   ]
+}
+
+/// The message of a commit records this event of this brief.
+pub fn records(
+  message: String,
+  feature: FeatureRef,
+  name: String,
+  event: Event,
+) -> Bool {
+  string.split(message, "\n")
+  |> list.contains(event_line(feature, name, event))
+}
+
+fn event_line(feature: FeatureRef, name: String, event: Event) -> String {
+  "Emrys-Event: " <> feature_word(feature) <> "/" <> name <> " " <> word(event)
 }
 
 /// The message of a commit: its subject, an empty line, and the trailers.

@@ -7,6 +7,7 @@ import emrys/branch_prune
 import emrys/brief
 import emrys/brief_advance
 import emrys/brief_close
+import emrys/brief_drop
 import emrys/brief_next
 import emrys/brief_pending
 import emrys/checks.{type Printed, Fault, FileFault, Line}
@@ -47,7 +48,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
-pub const version = "0.10.0"
+pub const version = "0.11.0"
 
 /// What a run of the command gives: the text to print, and the exit code.
 /// A refusal goes to the error stream, with a code that is not 0. A report is
@@ -358,6 +359,7 @@ fn for_anybody(
       })
     commands.BriefAdvance, words -> brief_advance(files, words)
     commands.BriefClose, [name] -> Ok(brief_close(files, name))
+    commands.BriefDrop, words -> brief_drop(files, words)
     commands.BriefNew, [name] -> Ok(brief_new(files, name, ""))
     commands.BriefNew, [name, feature] -> Ok(brief_new(files, name, feature))
     commands.BriefCheck, names ->
@@ -645,6 +647,19 @@ fn brief_advance(files: Files, words: List(String)) -> Result(Outcome, Nil) {
           Error(lines) -> Report(report.text(lines))
         },
       )
+  }
+}
+
+fn brief_drop(files: Files, words: List(String)) -> Result(Outcome, Nil) {
+  case brief_drop.asked(words) {
+    brief_drop.NotAsked -> Error(Nil)
+    brief_drop.NoPerson(name) -> Ok(Refusal(brief_drop.no_person(name)))
+    brief_drop.NoReason(name) -> Ok(Refusal(brief_drop.no_reason(name)))
+    brief_drop.Asked(name:, by:, reason:) ->
+      Ok(case brief_drop.drop(files, name, by, reason) {
+        Ok(lines) -> Answer(report.text(lines))
+        Error(lines) -> Report(report.text(lines))
+      })
   }
 }
 

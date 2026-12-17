@@ -12,6 +12,39 @@ pub fn tests() {
   describe(
     "the trailers of a decision",
     feature("advance", [
+      it(
+        "a message records an event: only for this brief, this feature and this event",
+        fn() {
+          let message =
+            trailers.message(
+              "Brief x: approved (decided by P)",
+              None,
+              trailers.lines(
+                brief.OfFeature("a"),
+                "x",
+                trailers.ImplementationApproved,
+                trailers.OneDecision,
+                "P",
+              ),
+            )
+          let records = fn(feature, name, event) {
+            trailers.records(message, feature, name, event)
+          }
+          [
+            records(brief.OfFeature("a"), "x", trailers.ImplementationApproved),
+            records(
+              brief.OfFeature("a"),
+              "x-two",
+              trailers.ImplementationApproved,
+            ),
+            records(brief.NoFeature, "x", trailers.ImplementationApproved),
+            records(brief.OfFeature("a"), "x", trailers.ImplementationMerged),
+          ]
+          |> should
+          |> be_equal([True, False, False, False])
+          |> or_fail_with("one brief, one event")
+        },
+      ),
       it("a status of a brief of a feature: the three lines, in order", fn() {
         trailers.lines(
           brief.OfFeature("a"),
