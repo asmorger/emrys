@@ -16,10 +16,11 @@ const featureItem = (f: Feature) => ({
   link: `/reference/features/${f.id}`,
 });
 
-// For GitHub Pages, the build sets SITE_BASE to "/<repository>/".
+// The site is at the root of its domain, emrys.works. A build for a folder, such as
+// "/<repository>/" of GitHub Pages with no domain, sets SITE_BASE.
 const base = process.env.SITE_BASE ?? "/";
 // The preview of a shared link needs full addresses.
-const site = `https://asmorger.github.io${base}`;
+const site = `https://emrys.works${base}`;
 const description = "Commands for a development process where agents type and people approve";
 
 // The first paragraph of a page, as plain text: the description of its link.

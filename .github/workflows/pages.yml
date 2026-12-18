@@ -1,6 +1,6 @@
 # Builds the documentation site (engine record 0022) and deploys it to GitHub
-# Pages, at https://asmorger.github.io/emrys/. It runs only in the public
-# repository: tools/publish copies main there.
+# Pages, at https://emrys.works/, the custom domain of the Pages settings of the
+# public repository. It runs only there: tools/publish copies main there.
 name: Documentation site
 
 on:
@@ -36,8 +36,6 @@ jobs:
       - run: gleam build --target javascript
         working-directory: app
       - run: npm run site:build
-        env:
-          SITE_BASE: /emrys/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
